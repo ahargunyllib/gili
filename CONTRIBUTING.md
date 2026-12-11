@@ -36,3 +36,14 @@ The project uses folder-synced groups: every file under `Gili/` is part of the a
 2. Add one line for it in [WidgetRegistry.swift](Gili/Widgets/WidgetRegistry.swift). The list order is the tab order.
 
 Keep data in an `@Observable` service that the widget owns, show pops with `island.pop(_:)`, and store settings and files through `WidgetStorage`. See PRODUCT.md, section **Widgets**.
+
+## Release
+
+Release once per milestone, after you have used it for a few days. M0 is `v0.1.0`, M1 is `v0.2.0`, and so on. A fix between milestones is a patch, for example `v0.2.1`.
+
+1. Run the **Release** workflow: `gh workflow run release.yml -f version=0.2.0`. To release an older commit on `main`, add `-f ref=<sha>`.
+2. The workflow tags the commit, writes the notes from the PR titles with [git-cliff](cliff.toml), and creates the GitHub Release.
+
+The [Releases page](https://github.com/ahargunyllib/gili/releases) is the changelog. A release has no download: signing for others is a non-goal, so build it yourself. `make build` stamps the latest tag as the version and the commit count as the build number. A build from Xcode shows the version in the project file instead.
+
+To preview the notes: `git cliff --unreleased --tag v0.2.0`.
