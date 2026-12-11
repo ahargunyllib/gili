@@ -29,3 +29,10 @@ The project uses folder-synced groups: every file under `Gili/` is part of the a
 1. Create a branch from `main`, named `type/short-name`.
 2. Make the change, with the docs it affects.
 3. Open a pull request with a Conventional Commits title, for example `feat(nowplaying): show album art in peek`. Squash merge it.
+
+## Add a widget
+
+1. Create `Gili/Widgets/<Name>/` with a class that conforms to `GiliWidget`. Copy [ClockWidget.swift](Gili/Widgets/Clock/ClockWidget.swift) as a start.
+2. Add one line for it in [WidgetRegistry.swift](Gili/Widgets/WidgetRegistry.swift). The list order is the tab order.
+
+Keep data in an `@Observable` service that the widget owns, show pops with `island.pop(_:)`, and store settings and files through `WidgetStorage`. See PRODUCT.md, section **Widgets**.

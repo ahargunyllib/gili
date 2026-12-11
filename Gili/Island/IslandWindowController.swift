@@ -12,6 +12,7 @@ final class IslandWindowController {
     static let closeDelay = Duration.milliseconds(150)
 
     private let island: Island
+    private let host: WidgetHost
     private let panel = IslandPanel()
     private var geometry: NotchGeometry?
     private var screenObserver: NSObjectProtocol?
@@ -20,8 +21,9 @@ final class IslandWindowController {
     /// Bumped on every resize, so a delayed shrink from an older mode is skipped.
     private var resizeGeneration = 0
 
-    init(island: Island) {
+    init(island: Island, host: WidgetHost) {
         self.island = island
+        self.host = host
         screenObserver = NotificationCenter.default.addObserver(
             forName: NSApplication.didChangeScreenParametersNotification,
             object: nil,
@@ -48,7 +50,7 @@ final class IslandWindowController {
     private func layout() {
         guard let geometry = NotchGeometry.current() else { return }
         self.geometry = geometry
-        let hosting = IslandHostingView(rootView: IslandView(island: island, geometry: geometry))
+        let hosting = IslandHostingView(rootView: IslandView(island: island, host: host, geometry: geometry))
         hosting.onHoverChange = { [weak self] inside in self?.hoverChanged(inside) }
         panel.contentView = hosting
         panel.setFrame(frame(for: island.mode, geometry: geometry), display: true)

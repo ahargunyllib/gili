@@ -4,6 +4,7 @@ import SwiftUI
 /// Its size and content follow `Island.mode`.
 struct IslandView: View {
     let island: Island
+    let host: WidgetHost
     let geometry: NotchGeometry
 
     static let motion = Animation.spring(duration: 0.35, bounce: 0.18)
@@ -43,7 +44,7 @@ struct IslandView: View {
                     .transition(.opacity.combined(with: .scale(scale: 0.9, anchor: .top)))
             }
         case .open:
-            OpenPanel(island: island, geometry: geometry)
+            OpenPanel(island: island, host: host, geometry: geometry)
                 .transition(.opacity.combined(with: .scale(scale: 0.95, anchor: .top)))
         }
     }
@@ -104,18 +105,61 @@ private struct PopView: View {
     }
 }
 
-/// The open panel. The tab bar and the widget pages arrive with the widget registry.
+/// The open panel: a tab per enabled widget along the top, and the selected widget's page.
 private struct OpenPanel: View {
     let island: Island
+    let host: WidgetHost
     let geometry: NotchGeometry
 
     var body: some View {
+        let widgets = host.enabledWidgets
+        let selected = widgets.first { $0.id == island.selectedTab } ?? widgets.first
+
         VStack(spacing: 0) {
             Color.clear.frame(height: geometry.notchSize.height)
-            Text("No widgets yet")
-                .font(.callout)
-                .foregroundStyle(.secondary)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            if let selected {
+                TabBar(widgets: widgets, selectedID: selected.id) { island.selectedTab = $0 }
+                    .padding(.horizontal, 16)
+                    .padding(.top, 6)
+                selected.pageView
+                    .id(selected.id)
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 10)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else {
+                WidgetUnavailableView(
+                    title: "No widgets",
+                    message: "Turn a widget on in Settings.",
+                    symbol: "square.grid.2x2"
+                )
+            }
+        }
+    }
+}
+
+private struct TabBar: View {
+    let widgets: [any GiliWidget]
+    let selectedID: String
+    let select: (String) -> Void
+
+    var body: some View {
+        HStack(spacing: 4) {
+            ForEach(widgets, id: \.id) { widget in
+                let isSelected = widget.id == selectedID
+                Button {
+                    select(widget.id)
+                } label: {
+                    Label(widget.title, systemImage: widget.symbol)
+                        .font(.callout.weight(.medium))
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 5)
+                        .background(isSelected ? Color.white.opacity(0.16) : .clear, in: Capsule())
+                        .foregroundStyle(isSelected ? .primary : .secondary)
+                        .contentShape(Capsule())
+                }
+                .buttonStyle(.plain)
+            }
+            Spacer(minLength: 0)
         }
     }
 }
