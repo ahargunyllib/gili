@@ -81,6 +81,15 @@ final class Island {
     /// The widgets' peeks. The widget layer sets this; it is read on every update.
     var widgetPeeks: () -> [PeekCandidate] = { [] }
 
+    /// Where files dragged onto the island go: a widget's tab, and what it does with them.
+    struct FileDropTarget {
+        var tab: String
+        var accept: ([URL]) -> Void
+    }
+
+    /// Set by the widget that takes dropped files (the Shelf). Nil: the island takes no drops.
+    var fileDropTarget: FileDropTarget?
+
     private var queue: [Pop] = []
     private var popTimer: Task<Void, Never>?
 
