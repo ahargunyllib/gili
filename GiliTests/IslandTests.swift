@@ -1,0 +1,82 @@
+import SwiftUI
+import Testing
+@testable import Gili
+
+struct IslandTests {
+    private func peek(_ priority: Int) -> PeekCandidate {
+        PeekCandidate(priority: priority, content: PeekContent { Text("\(priority)") } trailing: { EmptyView() })
+    }
+
+    @Test func emptyIslandIsClosed() {
+        let island = Island()
+        #expect(island.mode == .closed)
+        #expect(island.activePeek == nil)
+    }
+
+    @Test func highestPriorityWins() {
+        let winner = Island.winner(of: [
+            peek(PeekPriority.nowPlaying),
+            peek(PeekPriority.runningTask),
+            peek(PeekPriority.prayerCountdown),
+        ])
+        #expect(winner?.priority == PeekPriority.runningTask)
+    }
+
+    @Test func prayerCountdownBeatsNowPlaying() {
+        let winner = Island.winner(of: [peek(PeekPriority.nowPlaying), peek(PeekPriority.prayerCountdown)])
+        #expect(winner?.priority == PeekPriority.prayerCountdown)
+    }
+
+    @Test func runningTaskBeatsWidgetPeeks() {
+        let island = Island()
+        island.widgetPeeks = { [self.peek(PeekPriority.prayerCountdown)] }
+        #expect(island.mode == .peek)
+        #expect(island.activeCandidate?.priority == PeekPriority.prayerCountdown)
+        let task = island.startTask(title: "Download", symbol: "arrow.down")
+        #expect(island.activeCandidate?.priority == PeekPriority.runningTask)
+        island.endTask(task)
+        #expect(island.activeCandidate?.priority == PeekPriority.prayerCountdown)
+    }
+
+    @Test func popBeatsPeekAndOpenBeatsPop() {
+        let island = Island()
+        island.widgetPeeks = { [self.peek(PeekPriority.nowPlaying)] }
+        #expect(island.mode == .peek)
+        island.pop(Pop(title: "Hello"))
+        #expect(island.mode == .pop)
+        island.open()
+        #expect(island.mode == .open)
+        island.close()
+        #expect(island.mode == .pop)
+    }
+
+    @Test func popsShowOneAtATimeInOrder() {
+        let island = Island()
+        island.pop(Pop(title: "First"))
+        island.pop(Pop(title: "Second"))
+        #expect(island.currentPop?.title == "First")
+        island.dismissPop()
+        #expect(island.currentPop?.title == "Second")
+        island.dismissPop()
+        #expect(island.currentPop == nil)
+        #expect(island.mode == .closed)
+    }
+
+    @Test func popGoesBackToPeekAfterItsDuration() async throws {
+        let island = Island()
+        island.widgetPeeks = { [self.peek(PeekPriority.nowPlaying)] }
+        island.pop(Pop(title: "Quick", duration: .milliseconds(50)))
+        #expect(island.mode == .pop)
+        try await Task.sleep(for: .milliseconds(300))
+        #expect(island.mode == .peek)
+    }
+
+    @Test func popActionRunsAndClosesThePop() {
+        let island = Island()
+        var pressed = false
+        island.pop(Pop(title: "Water", action: PopAction(title: "+1") { pressed = true }))
+        island.performPopAction()
+        #expect(pressed)
+        #expect(island.currentPop == nil)
+    }
+}
