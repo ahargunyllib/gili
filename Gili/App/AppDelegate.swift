@@ -1,12 +1,23 @@
 import AppKit
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
-    let island = Island()
+    let island: Island
+    let host: WidgetHost
     private var islandWindow: IslandWindowController?
+
+    override init() {
+        let island = Island()
+        let host = WidgetHost(widgets: WidgetRegistry.makeAll(WidgetContext(island: island)))
+        island.widgetPeeks = { host.peekCandidates }
+        self.island = island
+        self.host = host
+        super.init()
+    }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         guard !RuntimeEnvironment.isRunningTests else { return }
-        let islandWindow = IslandWindowController(island: island)
+        host.startEnabled()
+        let islandWindow = IslandWindowController(island: island, host: host)
         islandWindow.show()
         self.islandWindow = islandWindow
     }

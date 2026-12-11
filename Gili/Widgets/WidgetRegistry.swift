@@ -1,0 +1,11 @@
+/// Every widget, in tab order.
+///
+/// To add a widget: create `Gili/Widgets/<Name>/` with a type that conforms to
+/// `GiliWidget`, then add one line here.
+enum WidgetRegistry {
+    static func makeAll(_ context: WidgetContext) -> [any GiliWidget] {
+        [
+            ClockWidget(context),
+        ]
+    }
+}
