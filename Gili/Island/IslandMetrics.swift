@@ -5,7 +5,7 @@ enum IslandMetrics {
     /// The width of the flare on each top corner.
     static let flare: CGFloat = 6
     /// The extra width on each side of the notch in peek.
-    static let wing: CGFloat = 40
+    static let wing: CGFloat = 52
     static let popBodyHeight: CGFloat = 56
     static let popMinWidth: CGFloat = 320
     static let openSize = CGSize(width: 640, height: 300)

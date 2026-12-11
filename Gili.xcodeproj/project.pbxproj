@@ -293,6 +293,8 @@
 				INFOPLIST_KEY_CFBundleDisplayName = Gili;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
 				INFOPLIST_KEY_LSUIElement = YES;
+				INFOPLIST_KEY_NSLocationUsageDescription = "Prayer times uses your location once, to pick the nearest kab/kota. It stays on this Mac.";
+				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Prayer times uses your location once, to pick the nearest kab/kota. It stays on this Mac.";
 				INFOPLIST_KEY_NSAppleEventsUsageDescription = "Gili reads what Spotify is playing and controls play, pause, skip and seek.";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -321,6 +323,8 @@
 				INFOPLIST_KEY_CFBundleDisplayName = Gili;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
 				INFOPLIST_KEY_LSUIElement = YES;
+				INFOPLIST_KEY_NSLocationUsageDescription = "Prayer times uses your location once, to pick the nearest kab/kota. It stays on this Mac.";
+				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Prayer times uses your location once, to pick the nearest kab/kota. It stays on this Mac.";
 				INFOPLIST_KEY_NSAppleEventsUsageDescription = "Gili reads what Spotify is playing and controls play, pause, skip and seek.";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
