@@ -4,8 +4,14 @@ A living notch for my MacBook Air, built from scratch in Swift. *Gili* is the Sa
 
 Gili turns the black notch into a small island. While it's closed, it shows what's happening right now (a song, a prayer countdown, a download). Hover over it and it opens into pages: music, files, AI usage, markets, notes and tools.
 
-**Status:** planning, see [PRODUCT.md](PRODUCT.md).
+**Status:** milestone M0 (the shell) in progress. See [PRODUCT.md](PRODUCT.md).
 
 ## Build from source
 
-Gili targets macOS 15+ on a notched Apple silicon MacBook, built with Xcode 26. Build steps will come with milestone M0.
+Gili targets macOS 15+ on a notched Apple silicon MacBook, built with Xcode 26.
+
+```sh
+make run
+```
+
+This builds the Debug app into `build/`, quits the running copy and opens the new one. See [CONTRIBUTING.md](CONTRIBUTING.md) for the other commands.
