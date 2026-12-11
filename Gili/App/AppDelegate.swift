@@ -3,6 +3,8 @@ import AppKit
 final class AppDelegate: NSObject, NSApplicationDelegate {
     let island: Island
     let host: WidgetHost
+    let launchAtLogin = LaunchAtLogin()
+    lazy var settings = SettingsWindowController(host: host, launchAtLogin: launchAtLogin)
     private var islandWindow: IslandWindowController?
 
     override init() {
