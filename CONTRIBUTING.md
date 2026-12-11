@@ -13,6 +13,15 @@ You need macOS 15 or later on a notched Apple silicon MacBook, and Xcode 26.
 
 You can also open `Gili.xcodeproj` in Xcode and run the `Gili` scheme.
 
+### Signing
+
+macOS remembers permissions (Keychain, Screen Recording, Automation, Location) by code signature. Ad-hoc signing changes the signature on every build, so the prompts would come back after each rebuild. So every build is signed with one stable identity: the owner's Apple Development certificate, team `W357R45696`.
+
+- **First build:** macOS asks whether `codesign` may use the key. Enter your login password and click **Always Allow**.
+- **Check:** `codesign -d -r- build/Build/Products/Debug/Gili.app` names the certificate, not a hash, so the requirement stays the same across builds.
+- **Without that certificate:** sign with your own team, `make run XCODEFLAGS="DEVELOPMENT_TEAM=<your team>"`, or ad-hoc, `make run XCODEFLAGS="CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM="`. With ad-hoc, the permission prompts come back after each build.
+- **CI** builds with `CODE_SIGNING_ALLOWED=NO`.
+
 The project uses folder-synced groups: every file under `Gili/` is part of the app target, and every file under `GiliTests/` is part of the test target. To add a file, create it in the right folder. You don't need to edit the project file.
 
 ## Make a change
