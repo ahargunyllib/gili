@@ -1,13 +1,22 @@
 import AppKit
 import SwiftUI
 
-/// Owns the island panel. It puts the panel on the notch, and sizes it to the island's
-/// mode: notch-sized when closed, so clicks beside the notch reach the menu bar.
+/// Owns the island panel. It puts the panel on the notch, sizes it to the island's mode
+/// (notch-sized when closed, so clicks beside the notch reach the menu bar), and opens
+/// and closes the island on hover.
 final class IslandWindowController {
+    /// How long the mouse must rest on the island before it opens,
+    /// so a mouse just passing by doesn't open it.
+    static let openDelay = Duration.milliseconds(120)
+    /// A short grace period before closing, so a brief slip outside doesn't close it.
+    static let closeDelay = Duration.milliseconds(150)
+
     private let island: Island
     private let panel = IslandPanel()
     private var geometry: NotchGeometry?
     private var screenObserver: NSObjectProtocol?
+    private var clickMonitor: Any?
+    private var hoverTask: Task<Void, Never>?
     /// Bumped on every resize, so a delayed shrink from an older mode is skipped.
     private var resizeGeneration = 0
 
@@ -20,6 +29,14 @@ final class IslandWindowController {
         ) { [weak self] _ in
             MainActor.assumeIsolated { self?.layout() }
         }
+        // A click in any other app closes the open island.
+        clickMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { [weak self] _ in
+            MainActor.assumeIsolated {
+                guard let self, self.island.isOpen else { return }
+                self.hoverTask?.cancel()
+                self.island.close()
+            }
+        }
     }
 
     func show() {
@@ -31,11 +48,34 @@ final class IslandWindowController {
     private func layout() {
         guard let geometry = NotchGeometry.current() else { return }
         self.geometry = geometry
-        let hosting = NSHostingView(rootView: IslandView(island: island, geometry: geometry))
-        hosting.sizingOptions = []
+        let hosting = IslandHostingView(rootView: IslandView(island: island, geometry: geometry))
+        hosting.onHoverChange = { [weak self] inside in self?.hoverChanged(inside) }
         panel.contentView = hosting
         panel.setFrame(frame(for: island.mode, geometry: geometry), display: true)
     }
+
+    // MARK: Hover
+
+    private func hoverChanged(_ inside: Bool) {
+        hoverTask?.cancel()
+        if inside {
+            // A pop stays a pop under the mouse, so its button can be clicked.
+            guard !island.isOpen, island.mode != .pop else { return }
+            hoverTask = after(Self.openDelay) { $0.island.open() }
+        } else if island.isOpen {
+            hoverTask = after(Self.closeDelay) { $0.island.close() }
+        }
+    }
+
+    private func after(_ delay: Duration, _ action: @escaping (IslandWindowController) -> Void) -> Task<Void, Never> {
+        Task { [weak self] in
+            try? await Task.sleep(for: delay)
+            guard !Task.isCancelled, let self else { return }
+            action(self)
+        }
+    }
+
+    // MARK: Size
 
     private func observeMode() {
         withObservationTracking {
