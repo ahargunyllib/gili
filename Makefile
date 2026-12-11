@@ -1,5 +1,9 @@
 APP := build/Build/Products/Debug/Gili.app
-XCODEBUILD := xcodebuild -project Gili.xcodeproj -scheme Gili -configuration Debug -derivedDataPath build -destination "platform=macOS,arch=arm64" $(XCODEFLAGS)
+# The latest release tag is the version, and the commit count is the build number.
+VERSION := $(patsubst v%,%,$(shell git describe --tags --abbrev=0 --match 'v[0-9]*' 2>/dev/null))
+BUILD_NUMBER := $(shell git rev-list --count HEAD 2>/dev/null)
+VERSIONFLAGS := $(if $(VERSION),MARKETING_VERSION=$(VERSION)) $(if $(BUILD_NUMBER),CURRENT_PROJECT_VERSION=$(BUILD_NUMBER))
+XCODEBUILD := xcodebuild -project Gili.xcodeproj -scheme Gili -configuration Debug -derivedDataPath build -destination "platform=macOS,arch=arm64" $(VERSIONFLAGS) $(XCODEFLAGS)
 
 .PHONY: build test run clean
 
