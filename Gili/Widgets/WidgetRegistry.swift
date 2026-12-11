@@ -5,6 +5,7 @@
 enum WidgetRegistry {
     static func makeAll(_ context: WidgetContext) -> [any GiliWidget] {
         [
+            NowPlayingWidget(context),
             ShelfWidget(context),
             WaterWidget(context),
             ClockWidget(context),
