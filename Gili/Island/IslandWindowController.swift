@@ -52,6 +52,8 @@ final class IslandWindowController {
         self.geometry = geometry
         let hosting = IslandHostingView(rootView: IslandView(island: island, host: host, geometry: geometry))
         hosting.onHoverChange = { [weak self] inside in self?.hoverChanged(inside) }
+        hosting.onFileDragChange = { [weak self] inside in self?.fileDragChanged(inside) }
+        hosting.onFileDrop = { [weak self] urls in self?.dropFiles(urls) ?? false }
         panel.contentView = hosting
         panel.setFrame(frame(for: island.mode, geometry: geometry), display: true)
     }
@@ -67,6 +69,26 @@ final class IslandWindowController {
         } else if island.isOpen {
             hoverTask = after(Self.closeDelay) { $0.island.close() }
         }
+    }
+
+    // MARK: File drops
+
+    /// A file dragged over the island opens it on the drop target's tab, even while closed.
+    private func fileDragChanged(_ inside: Bool) {
+        guard let target = island.fileDropTarget else { return }
+        hoverTask?.cancel()
+        if inside {
+            island.open(tab: target.tab)
+        } else {
+            hoverTask = after(Self.closeDelay) { $0.island.close() }
+        }
+    }
+
+    private func dropFiles(_ urls: [URL]) -> Bool {
+        guard let target = island.fileDropTarget, !urls.isEmpty else { return false }
+        target.accept(urls)
+        island.open(tab: target.tab)
+        return true
     }
 
     private func after(_ delay: Duration, _ action: @escaping (IslandWindowController) -> Void) -> Task<Void, Never> {
