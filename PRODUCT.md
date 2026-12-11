@@ -1,0 +1,246 @@
+# Gili
+
+A living notch for my MacBook Air. *Gili* is the Sasak word for a small island, so the name means a small island at the top of the screen.
+
+Gili turns the black notch into a small island. While it's closed, it shows what's happening right now (a song, a prayer countdown, a download). When I hover over it, it opens into pages: music, files, AI usage, markets, notes and tools.
+
+## Why this exists
+
+I used Oyenza Studio. It's good, but the features I want are behind a paywall, and I can't add the ideas I find while scrolling X. Gili is mine:
+
+- **Built from source, for one person.** No store, no sales, no accounts. Anyone else who wants it can build it from the repo.
+- **Easy to extend.** Every feature is one self-contained widget. Adding an idea means adding one folder and registering it once.
+- **Built from scratch.** It doesn't fork or wrap another notch app (Oyenza Studio, boring.notch, NotchDrop, DynamicNotchKit). It may use them as references, but not as code.
+
+## Scope
+
+### Target
+- **Machine:** one MacBook Air M4, using the built-in display with the notch.
+- **System:** macOS 15.7 now; it should keep working on macOS 26.
+- **Tools:** Xcode 26, Swift 6.
+
+### Non-goals (don't spend time here)
+- Macs without a notch, external or multiple displays.
+- Full-screen apps, switching Spaces, Stage Manager.
+- Windows, Linux, iPhone.
+- Code signing for others, notarization, auto-update, an installer, the App Store.
+- Accounts, sync, telemetry, ads, paywalls.
+- Localization. The UI is in English only, and prayer data is Indonesian.
+
+Build only the simple, normal path. If an edge case shows up, note it in the backlog. Don't fix it unless it gets in my way.
+
+## How it should feel
+
+- **Closed:** the island is the size of the notch and looks like hardware.
+- **Peek (live activity):** the island grows a little to the left and right of the notch to show one live thing. For example: album art on the left and audio bars on the right, or "Asr 12m" on the left.
+- **Open:** hovering over the notch expands it into a panel with tabs along the top. Moving the mouse away closes it. Clicking anywhere outside also closes it.
+- **Motion:** spring animations, fast (about 0.3–0.4 s), never blocking. Black background, white text, the SF fonts.
+- **Pop:** short messages (water reminder, download finished, prayer time) pop out of the notch for a few seconds, then go back to peek or closed.
+
+### Who gets the peek slot (highest first)
+1. A pop that is showing right now
+2. A running task: a download, a conversion, a timer
+3. A prayer countdown, within 15 minutes of the next prayer
+4. Now Playing
+5. Nothing: the island stays closed
+
+## Architecture
+
+### The window
+- **Panel:** a borderless, non-activating `NSPanel` with a clear background. It sits above the menu bar (`.statusBar` level or higher), joins all Spaces, and is pinned to the top centre of the built-in screen.
+- **Notch size:** read it from `NSScreen.safeAreaInsets.top` together with `auxiliaryTopLeftArea` / `auxiliaryTopRightArea`. Never hard-code it.
+- **Clicks:** when closed, the panel is resized to cover only the notch, so clicks outside it reach the menu bar. When open, it is resized to the panel size.
+- **Hover:** an `NSTrackingArea` on the island opens it, after a short 100–150 ms delay so the mouse just passing by doesn't open it.
+- **No Dock icon:** set `LSUIElement` to true. A small menu bar item gives Settings, Reload widgets and Quit.
+- **Launch at login:** with `SMAppService.mainApp`.
+
+### Widgets (the core idea)
+Each feature is a widget in `Sources/Widgets/<Name>/`. A widget has:
+
+```swift
+@MainActor
+protocol GiliWidget: AnyObject, Identifiable {
+    var id: String { get }              // "nowplaying", "shelf", ...
+    var title: String { get }           // tab label
+    var symbol: String { get }          // SF Symbol for the tab
+    var isEnabled: Bool { get set }     // toggled in Settings
+
+    func start() async                  // begin polling or listening
+    func stop()
+
+    var peek: PeekContent? { get }      // nil = nothing to show while closed
+    var peekPriority: Int { get }
+    @ViewBuilder func page() -> some View     // the open-tab content
+    @ViewBuilder func settings() -> some View // its section in Settings
+}
+```
+
+Rules:
+- **Data stays out of views.** A widget owns its own service (an `@Observable` model). Views only read that model.
+- **One way to show pops.** Widgets publish them through a shared `Island` object (`island.pop(...)`) and never touch the window.
+- **Registration.** All widgets are listed in one `WidgetRegistry.swift` file. Adding a widget means adding a folder plus one line there.
+- **Per-widget settings and data.** Each widget stores settings under its own key. Its files live in `~/Library/Application Support/Gili/<widget-id>/`.
+- **Secrets.** API keys go in the Keychain (service `Gili`), never in files.
+- **Fail quietly.** A widget whose source is down shows "unavailable" on its page, never a pop, and never crashes the app.
+
+### External tools
+The app may call outside tools with `Process`. These are resolved by absolute path, because GUI apps don't inherit the shell's PATH:
+
+| Tool | Used by | Install |
+|---|---|---|
+| `media-control` (ungive/mediaremote-adapter) | Now Playing | `brew tap ungive/media-control && brew install media-control` |
+| `yt-dlp` | Media downloader | `brew install yt-dlp` (not installed yet) |
+| `ffmpeg` | Downloader, video/WebP convert | Already at `/run/current-system/sw/bin/ffmpeg` (Nix); also check `/opt/homebrew/bin` |
+
+Settings shows each tool's path and whether it was found. A widget whose tool is missing explains how to install it.
+
+## Features
+
+Priority: **P0** = the shell, **P1** = the first usable version, **P2** = next, **P3** = after that. Each feature lists when it is done.
+
+### P0: Shell
+- Notch window with closed, peek, open and pop states, as described above.
+- Tab bar, widget registry, Settings window (a list of widgets with on/off switches and their settings), menu bar item, launch at login.
+- One placeholder "Clock" widget to prove the pipeline works.
+- **Done when:** hover opens and closes the island smoothly, a test pop works, and adding a widget takes one folder plus one line.
+
+### P1: Now Playing
+- **Source:** `media-control stream`, which outputs JSON on stdout. It's the same MediaRemote workaround Oyenza Studio uses. Since macOS 15.4, apps can't read Now Playing directly. The adapter runs through Apple's signed `/usr/bin/perl`, which still has access.
+- **Peek:** album art (left), animated audio bars (right), only while playing.
+- **Page:** artwork, title, artist, a scrubbable progress bar, previous / play-pause / next. Works with Spotify, Apple Music, YouTube in the browser, and anything else that reports Now Playing.
+- **Risk:** a future macOS update may break the adapter. Then the widget shows "unavailable"; no fallback is needed now.
+- **Done when:** playing a song in Spotify shows it in peek within about 1 s, and the controls work.
+
+### P1: File shelf
+- **Shelf:** drag files onto the island, even while closed. It opens and accepts the drop. Files are listed on the Shelf page with thumbnails (QuickLook).
+- **Drag out:** dragging a file out of the shelf into any app or Finder gives the original file. The shelf stores references, not copies.
+- **Actions:** each file has Open, Reveal in Finder, Remove and AirDrop (via `NSSharingService`). "Clear all" is also available.
+- **Persistence:** the shelf survives a restart and is stored as bookmarks.
+- **Done when:** I can park 3 files, restart the app, and drag them into a Slack message.
+
+### P1: AI usage
+One page with a card per source. Each card shows a "last updated" time. All of these are read-only.
+
+1. **T3 Code (main source).** T3 already scans and prices my agent usage.
+   - **Read:** `~/.t3/userdata/usage-summary-cache-v1.json` → `entries[].summary.buckets[]`. Each bucket has `day`, `provider`, `model`, `totals` (input / cached / cache-write / output / reasoning tokens) and `costUsd`. Time zone `Asia/Jakarta`, about the last 30 days.
+   - **Show:** cost today, this week and this month; tokens; a breakdown by provider and model; a 30-day sparkline.
+   - **Caution:** this is an internal T3 cache with versioned file names (`-v1`, and the scan cache is `-v18`). Never write to it. Check `contractVersion`, and if the format changes, show "T3 format changed" instead of wrong numbers.
+   - **Optional later:** `t3 thread list --json` (the CLI is at `~/.t3/bin/t3`) to show agents that are running or finished. See the backlog.
+2. **Claude plan limits (Pro/Max).**
+   - **Show:** the 5-hour session % and the weekly % with reset times. Peek shows a warning pop at 80% and 95%.
+   - **Source:** `GET https://api.anthropic.com/api/oauth/usage`, using Claude Code's OAuth token from the Keychain item `Claude Code-credentials`. It returns `five_hour` / `seven_day` (and per-model weekly) blocks with utilization and reset time.
+   - **Caution:** this endpoint is undocumented and is known to return 429s. Poll every 5 minutes or more, back off on 429, and cache the last good value. Read the token only; never refresh or rewrite it.
+3. **OpenRouter balance.**
+   - **Source:** `GET https://openrouter.ai/api/v1/credits` returns `total_credits` and `total_usage`; balance is credits minus usage. The docs say it needs a **management key**, which goes in the Keychain.
+4. **Anthropic API (Console) spend.**
+   - **Status:** I haven't confirmed a public "credit balance" endpoint. Plan: use the Admin API cost report (needs an `sk-ant-admin…` key) to show month-to-date spend. **Check the current Anthropic docs before building this card.** If there is no balance endpoint, show spend only.
+- **Done when:** the page shows today's T3 cost, the Claude 5-hour %, and the OpenRouter balance, and none of them breaks the app when offline.
+
+### P1: Prayer times
+- **Calculation:** done on the device. No network needed.
+- **Method (Kemenag RI):** Fajr 20°, Isha 18°, Asr Shafi'i (shadow ×1), plus a few minutes of *ihtiyat* (a precautionary margin; Kemenag commonly uses +2 min). **Check against the official schedule** at bimasislam.kemenag.go.id for my city and tune the offsets until they match to the minute.
+- **Location:** one fixed city chosen in Settings (name, latitude, longitude, time zone `Asia/Jakarta`). No CoreLocation.
+- **Implementation:** write the sun-position math myself (it's short and well documented). Port it carefully and test it against the Kemenag schedule for a full month.
+- **Peek:** "Asr · 12m" countdown starting 15 minutes before each prayer.
+- **Pop:** at the exact time, "Asr", shown for about 10 s. Adhan sound is off by default, with a setting to turn it on.
+- **Page:** today's 5 times plus sunrise, with the next one highlighted.
+- **Done when:** a whole month of my city's times matches Kemenag to ±1 minute.
+
+### P1: Water reminder
+- **Settings:** daily goal (default 2,000 ml, 250 ml per glass), active hours (default 08:00–22:00), interval (default 60 min).
+- **Pop:** "Drink water 💧 3/8" with a **+1 glass** button right in the pop. Clicking it logs a glass and resets the timer.
+- **Pause:** while the screen is locked or the Mac is asleep. Missed reminders don't stack up.
+- **Page:** today's progress ring and the last 7 days as bars. Data is stored as a small JSON file per day.
+- **Done when:** a reminder pops at the interval, +1 works from the pop, and the count survives a restart.
+
+### P2: Notes / quick capture
+For "I saw something good on X." Capture in 2 seconds and sort it out later.
+- **Open:** a global hotkey (default ⌥⌘N) or the Notes tab opens a one-line input in the island. Enter saves it.
+- **Links:** if the clipboard holds a URL, it's pre-filled. The page title is fetched in the background and saved next to the link.
+- **Storage:** plain Markdown, appended to `~/Documents/Gili/inbox.md` (folder set in Settings), one `- [ ] text — link (date)` line per note. That makes it easy to read in any editor, or to give to an agent later.
+- **Tag:** `#gili` marks ideas for this app. The page can filter to show only those. This is the backlog for future widgets.
+- **Page:** the last 20 notes; tick to mark done, click to open the link.
+- **Done when:** the hotkey, pasting a link and Enter add a line with the page title to `inbox.md`.
+
+### P2: Market tracker
+- **Watchlist:** set in Settings, in 3 groups:
+  - **IDX:** Yahoo symbols with `.JK`, e.g. `BBCA.JK`, `BBRI.JK`, `^JKSE` (IHSG)
+  - **US:** `AAPL`, `NVDA`, `^GSPC`
+  - **Crypto:** `BTC-USD`, `ETH-USD`; IDR prices from Indodax
+- **Sources:**
+  - Yahoo Finance `https://query1.finance.yahoo.com/v8/finance/chart/<symbol>?range=1d&interval=5m`. Tested on 2026-12-11: it returns prices for `BBCA.JK` (IDR, JKT), `AAPL` (USD) and `BTC-USD`. It is **unofficial**: send a browser User-Agent, and handle errors and rate limits. `BTC-IDR` did *not* work on Yahoo.
+  - Indodax public ticker `https://indodax.com/api/ticker/<pair>` (e.g. `btcidr`) for crypto in IDR. Tested working.
+- **Polling:** every 60 s while that market is open (use the `marketState` / trading period from Yahoo's `meta`), and every 15 min when it's closed. Crypto refreshes every 60 s at all times.
+- **Page:** grouped rows with price, % change for the day (green/red), and a small intraday sparkline.
+- **Peek (optional, off by default):** rotate through 1–3 pinned symbols.
+- **Later:** price alerts, e.g. "BBCA below 5,800" as a pop.
+- **Done when:** all 3 groups show live prices, and a failed source shows "unavailable" without blanking the others.
+
+### P3: Tools tab (Mac utilities)
+A grid of drop targets and buttons. Long jobs show progress in peek and a pop when done. Output goes next to the input file, or to `~/Downloads` for downloads, and is never overwritten (a ` (1)` suffix is added).
+
+- **Media downloader:** paste or drop a link (YouTube, X, Instagram, TikTok…) and choose Video (best MP4) or Audio (M4A/MP3). Runs `yt-dlp` with `--ffmpeg-location` pointing to ffmpeg, saves to `~/Downloads`, and shows progress parsed from yt-dlp output.
+- **PDF tools:**
+  - **Merge:** drop several PDFs, reorder, merge with PDFKit.
+  - **Images → PDF:** PDFKit.
+  - **Compress:** render pages again with JPEG images at a chosen quality using Core Graphics. Show the size before and after, and keep the original.
+  - **Extract pages:** e.g. "3-5", "8".
+- **Image convert and compress:** HEIC/PNG/JPG ↔ JPG/PNG with a quality slider and an optional max width, using ImageIO. **WebP output goes through ffmpeg**, because ImageIO can read WebP but not reliably write it.
+- **Video convert and shrink:** MOV → MP4, or "make it smaller" (H.264/HEVC presets) with `AVAssetExportSession`. Use ffmpeg when a size target or preset is needed that AVFoundation lacks.
+- **Screen helpers:**
+  - **Copy text from screen (OCR):** run `screencapture -i` to select an area into a temp file, run Vision `VNRecognizeTextRequest` (accurate), and copy the text to the clipboard. Needs Screen Recording permission. On this Mac, Vision's language list has no Indonesian (it has en-US, ja, zh, ko, th, vi and others), but Indonesian is plain Latin script, so en-US reads it fine.
+  - **Color picker:** `NSColorSampler` copies HEX, with a small swatch history.
+  - **QR reader:** select an area, read the barcode with Vision, and open or copy the result.
+- **Done when:** each tool works on one real file or link, and failures show a readable message, not a crash.
+
+## Data and privacy
+- **No telemetry, no analytics, no accounts.** Gili's only network calls are Yahoo, Indodax, Anthropic, OpenRouter, link titles for notes, and whatever yt-dlp fetches.
+- **Storage:** everything is stored locally in `~/Library/Application Support/Gili/`, except notes in `~/Documents/Gili/`.
+- **Secrets:** stored in the Keychain only.
+- **Other apps' data** (T3 cache, Claude Code token) is read, never written.
+
+## Permissions
+| Permission | Why | When asked |
+|---|---|---|
+| Screen Recording | OCR, QR, and color picker on some apps | First use of a screen helper |
+| Keychain access | Reading `Claude Code-credentials`; my own keys | First AI-usage refresh ("Always Allow") |
+| Files and folders | Not needed. The app is **not sandboxed** | — |
+
+**Signing gotcha:** macOS remembers permissions by code signature. Ad-hoc signing (`codesign -s -`) changes the signature on every build, so Screen Recording and Keychain prompts come back after each rebuild. To avoid this, sign every build with one stable identity: my free Apple Development certificate in Xcode, or a self-signed "Gili Dev" code-signing certificate made in Keychain Access.
+
+## Build setup (for the new repo)
+- **Project:** Xcode project `Gili.xcodeproj`, app target `Gili`, Swift 6 strict concurrency, deployment target macOS 15.0, not sandboxed, `LSUIElement = YES`, bundle id `dev.ahargunyllib.gili`.
+- **Layout:**
+  ```
+  Gili/
+    App/        GiliApp.swift, AppDelegate, MenuBarItem
+    Island/     IslandPanel, IslandView, Island (state + pop queue), NotchGeometry
+    Widgets/    WidgetRegistry.swift
+      NowPlaying/  Shelf/  AIUsage/  Prayer/  Water/  Notes/  Markets/  Tools/
+    Shared/     Keychain, ProcessRunner, ToolLocator, Storage, Poller
+  ```
+- **Dependencies:** none to start with. A Swift package is added only when writing the code myself would clearly cost more than it's worth. Never add a notch/island UI library.
+- **Run:** `xcodebuild -scheme Gili -configuration Debug build`, then open the built `.app`. Add a `make run` that builds, kills the old copy and relaunches.
+
+## Milestones
+1. **M0 Shell:** P0. The island opens and closes, a test pop works, and the registry is in place.
+2. **M1 Daily driver:** Now Playing, Shelf, Water, Prayer.
+3. **M2 Dev:** AI usage (T3, Claude limits, OpenRouter; Anthropic spend after checking the docs).
+4. **M3 Capture and money:** Notes, Markets.
+5. **M4 Tools:** downloader first, then PDF, image/video, screen helpers.
+
+Use it for a few days after each milestone before starting the next.
+
+## Backlog (ideas, not committed)
+- **Agent status pill:** show when a Claude Code / T3 agent finishes or needs approval. Use Claude Code hooks (`Stop`, `Notification`) to send to Gili over a local socket or URL scheme, or poll `t3 thread list --json`. This fits my workflow well.
+- **Synced lyrics:** from LRCLIB under Now Playing.
+- **Calendar:** next meeting with a countdown and a join link (EventKit).
+- **Clipboard history:** in memory only.
+- **Focus timer:** Pomodoro, shown in peek.
+- **Battery / AirPods:** pops when they connect or change charge.
+- **Notes:** "Save to inbox" from the share menu.
+
+## Open questions (answer in the new repo)
+- Which city for prayer times? (Needed for M1.)
+- Which Claude plan (Pro, Max 5×, Max 20×)? This is only for labels; the API gives percentages.
+- Should the Water widget respect Focus / Do Not Disturb? (Default: no.)
