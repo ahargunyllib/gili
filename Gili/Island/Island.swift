@@ -1,0 +1,185 @@
+import SwiftUI
+
+/// What the island shows right now.
+enum IslandMode: Equatable {
+    /// Notch-sized and empty.
+    case closed
+    /// A little wider than the notch, showing one live thing.
+    case peek
+    /// The panel with tabs.
+    case open
+    /// A short message, shown for a few seconds.
+    case pop
+}
+
+/// Who wins the peek slot. Higher wins. A showing pop beats all of them.
+enum PeekPriority {
+    static let runningTask = 300
+    static let prayerCountdown = 200
+    static let nowPlaying = 100
+}
+
+/// One live thing for the closed island: a view on each side of the notch.
+struct PeekContent {
+    var leading: AnyView
+    var trailing: AnyView
+
+    init(@ViewBuilder leading: () -> some View, @ViewBuilder trailing: () -> some View) {
+        self.leading = AnyView(leading())
+        self.trailing = AnyView(trailing())
+    }
+}
+
+/// A peek that wants the slot, with its priority.
+struct PeekCandidate {
+    var priority: Int
+    var content: PeekContent
+}
+
+/// A short message that pops out of the notch for a few seconds.
+struct Pop: Identifiable {
+    let id = UUID()
+    var symbol: String?
+    var title: String
+    var detail: String?
+    var duration: Duration = .seconds(4)
+    var action: PopAction?
+}
+
+/// One button inside a pop. Pressing it runs `perform` and closes the pop.
+struct PopAction {
+    var title: String
+    var perform: @MainActor () -> Void
+}
+
+/// A long job (a download, a conversion, a timer) that reports its progress in peek.
+@Observable
+final class RunningTask: Identifiable {
+    let id = UUID()
+    var title: String
+    var symbol: String
+    /// From 0 to 1, or nil when the progress is unknown.
+    var progress: Double?
+
+    init(title: String, symbol: String, progress: Double? = nil) {
+        self.title = title
+        self.symbol = symbol
+        self.progress = progress
+    }
+}
+
+/// The island's shared state. Widgets show peeks and pops only through this object,
+/// never through the window.
+@Observable
+final class Island {
+    private(set) var isOpen = false
+    /// The open panel's selected tab: a widget id.
+    var selectedTab: String?
+    private(set) var currentPop: Pop?
+    private(set) var tasks: [RunningTask] = []
+
+    /// The widgets' peeks. The widget layer sets this; it is read on every update.
+    var widgetPeeks: () -> [PeekCandidate] = { [] }
+
+    private var queue: [Pop] = []
+    private var popTimer: Task<Void, Never>?
+
+    var mode: IslandMode {
+        if isOpen { return .open }
+        if currentPop != nil { return .pop }
+        if activePeek != nil { return .peek }
+        return .closed
+    }
+
+    /// The peek that wins the slot now, if any.
+    var activePeek: PeekContent? { activeCandidate?.content }
+
+    /// The winning peek, with its priority.
+    var activeCandidate: PeekCandidate? {
+        Self.winner(of: taskPeeks + widgetPeeks())
+    }
+
+    // MARK: Open and close
+
+    func open(tab: String? = nil) {
+        if let tab { selectedTab = tab }
+        isOpen = true
+    }
+
+    func close() {
+        isOpen = false
+    }
+
+    // MARK: Pops
+
+    /// Queues a pop. Pops show one at a time, in the order they came.
+    func pop(_ pop: Pop) {
+        queue.append(pop)
+        if currentPop == nil { showNextPop() }
+    }
+
+    /// Closes the showing pop early, and shows the next one if there is one.
+    func dismissPop() {
+        guard let currentPop else { return }
+        finishPop(currentPop.id)
+    }
+
+    /// Runs the showing pop's action, then closes the pop.
+    func performPopAction() {
+        guard let pop = currentPop else { return }
+        pop.action?.perform()
+        finishPop(pop.id)
+    }
+
+    private func showNextPop() {
+        guard !queue.isEmpty else {
+            currentPop = nil
+            return
+        }
+        let next = queue.removeFirst()
+        currentPop = next
+        popTimer?.cancel()
+        popTimer = Task { [weak self] in
+            try? await Task.sleep(for: next.duration)
+            guard !Task.isCancelled else { return }
+            self?.finishPop(next.id)
+        }
+    }
+
+    private func finishPop(_ id: Pop.ID) {
+        guard currentPop?.id == id else { return }
+        popTimer?.cancel()
+        popTimer = nil
+        currentPop = nil
+        showNextPop()
+    }
+
+    // MARK: Running tasks
+
+    /// Starts a running task. It shows in peek until `endTask` is called.
+    @discardableResult
+    func startTask(title: String, symbol: String) -> RunningTask {
+        let task = RunningTask(title: title, symbol: symbol)
+        tasks.append(task)
+        return task
+    }
+
+    func endTask(_ task: RunningTask) {
+        tasks.removeAll { $0.id == task.id }
+    }
+
+    private var taskPeeks: [PeekCandidate] {
+        guard let task = tasks.first else { return [] }
+        return [PeekCandidate(priority: PeekPriority.runningTask, content: RunningTaskPeek.content(for: task))]
+    }
+
+    // MARK: Priority
+
+    /// The highest-priority candidate. On a tie, the first one wins.
+    static func winner(of candidates: [PeekCandidate]) -> PeekCandidate? {
+        candidates.reduce(nil) { best, next in
+            guard let best else { return next }
+            return next.priority > best.priority ? next : best
+        }
+    }
+}
