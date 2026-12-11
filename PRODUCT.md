@@ -55,7 +55,7 @@ Build only the simple, normal path. If an edge case shows up, note it in the bac
 - **Launch at login:** with `SMAppService.mainApp`.
 
 ### Widgets (the core idea)
-Each feature is a widget in `Sources/Widgets/<Name>/`. A widget has:
+Each feature is a widget in `Gili/Widgets/<Name>/`. A widget has:
 
 ```swift
 @MainActor
@@ -88,7 +88,6 @@ The app may call outside tools with `Process`. These are resolved by absolute pa
 
 | Tool | Used by | Install |
 |---|---|---|
-| `media-control` (ungive/mediaremote-adapter) | Now Playing | `brew tap ungive/media-control && brew install media-control` |
 | `yt-dlp` | Media downloader | `brew install yt-dlp` (not installed yet) |
 | `ffmpeg` | Downloader, video/WebP convert | Already at `/run/current-system/sw/bin/ffmpeg` (Nix); also check `/opt/homebrew/bin` |
 
@@ -105,10 +104,12 @@ Priority: **P0** = the shell, **P1** = the first usable version, **P2** = next, 
 - **Done when:** hover opens and closes the island smoothly, a test pop works, and adding a widget takes one folder plus one line.
 
 ### P1: Now Playing
-- **Source:** `media-control stream`, which outputs JSON on stdout. It's the same MediaRemote workaround Oyenza Studio uses. Since macOS 15.4, apps can't read Now Playing directly. The adapter runs through Apple's signed `/usr/bin/perl`, which still has access.
+- **Spotify first.** Since macOS 15.4, apps can't read the system Now Playing directly, so Gili talks to Spotify itself.
+- **Source:** Spotify's `com.spotify.client.PlaybackStateChanged` distributed notification tells Gili when the track or state changes. AppleScript reads the position and the artwork URL, and sends previous / play-pause / next / seek. This needs the Automation (Apple Events) permission for Spotify.
 - **Peek:** album art (left), animated audio bars (right), only while playing.
-- **Page:** artwork, title, artist, a scrubbable progress bar, previous / play-pause / next. Works with Spotify, Apple Music, YouTube in the browser, and anything else that reports Now Playing.
-- **Risk:** a future macOS update may break the adapter. Then the widget shows "unavailable"; no fallback is needed now.
+- **Page:** artwork, title, artist, a scrubbable progress bar, previous / play-pause / next.
+- **Later:** Apple Music, browsers and other apps. See the backlog.
+- **Risk:** Spotify may change its AppleScript support. Then the widget shows "unavailable".
 - **Done when:** playing a song in Spotify shows it in peek within about 1 s, and the controls work.
 
 ### P1: File shelf
@@ -139,17 +140,20 @@ One page with a card per source. Each card shows a "last updated" time. All of t
 ### P1: Prayer times
 - **Calculation:** done on the device. No network needed.
 - **Method (Kemenag RI):** Fajr 20°, Isha 18°, Asr Shafi'i (shadow ×1), plus a few minutes of *ihtiyat* (a precautionary margin; Kemenag commonly uses +2 min). **Check against the official schedule** at bimasislam.kemenag.go.id for my city and tune the offsets until they match to the minute.
-- **Location:** one fixed city chosen in Settings (name, latitude, longitude, time zone `Asia/Jakarta`). No CoreLocation.
+- **Place:** chosen in Settings. Gili ships a list of every kab/kota in Kemenag's schedule (name, latitude, longitude, time zone: WIB, WITA or WIT). The default is Malang.
+  - **Search:** type a name to pick a kab/kota by hand.
+  - **Use my location:** CoreLocation (When In Use) finds the nearest kab/kota. The location stays on this Mac. If Location Services is off or fails, Settings says so and asks you to pick by hand.
 - **Implementation:** write the sun-position math myself (it's short and well documented). Port it carefully and test it against the Kemenag schedule for a full month.
 - **Peek:** "Asr · 12m" countdown starting 15 minutes before each prayer.
 - **Pop:** at the exact time, "Asr", shown for about 10 s. Adhan sound is off by default, with a setting to turn it on.
 - **Page:** today's 5 times plus sunrise, with the next one highlighted.
-- **Done when:** a whole month of my city's times matches Kemenag to ±1 minute.
+- **Done when:** a whole month of Malang's times matches Kemenag to ±1 minute.
 
 ### P1: Water reminder
 - **Settings:** daily goal (default 2,000 ml, 250 ml per glass), active hours (default 08:00–22:00), interval (default 60 min).
 - **Pop:** "Drink water 💧 3/8" with a **+1 glass** button right in the pop. Clicking it logs a glass and resets the timer.
 - **Pause:** while the screen is locked or the Mac is asleep. Missed reminders don't stack up.
+- **Focus:** reminders ignore Focus and Do Not Disturb.
 - **Page:** today's progress ring and the last 7 days as bars. Data is stored as a small JSON file per day.
 - **Done when:** a reminder pops at the interval, +1 works from the pop, and the count survives a restart.
 
@@ -194,7 +198,7 @@ A grid of drop targets and buttons. Long jobs show progress in peek and a pop wh
 - **Done when:** each tool works on one real file or link, and failures show a readable message, not a crash.
 
 ## Data and privacy
-- **No telemetry, no analytics, no accounts.** Gili's only network calls are Yahoo, Indodax, Anthropic, OpenRouter, link titles for notes, and whatever yt-dlp fetches.
+- **No telemetry, no analytics, no accounts.** Gili's only network calls are Spotify album art, Yahoo, Indodax, Anthropic, OpenRouter, link titles for notes, and whatever yt-dlp fetches.
 - **Storage:** everything is stored locally in `~/Library/Application Support/Gili/`, except notes in `~/Documents/Gili/`.
 - **Secrets:** stored in the Keychain only.
 - **Other apps' data** (T3 cache, Claude Code token) is read, never written.
@@ -202,6 +206,8 @@ A grid of drop targets and buttons. Long jobs show progress in peek and a pop wh
 ## Permissions
 | Permission | Why | When asked |
 |---|---|---|
+| Automation (Spotify) | Reading and controlling Spotify for Now Playing | First time Now Playing talks to Spotify |
+| Location (When In Use) | "Use my location" for prayer times | When you choose "Use my location" |
 | Screen Recording | OCR, QR, and color picker on some apps | First use of a screen helper |
 | Keychain access | Reading `Claude Code-credentials`; my own keys | First AI-usage refresh ("Always Allow") |
 | Files and folders | Not needed. The app is **not sandboxed** | — |
@@ -233,6 +239,7 @@ Use it for a few days after each milestone before starting the next.
 
 ## Backlog (ideas, not committed)
 - **Agent status pill:** show when a Claude Code / T3 agent finishes or needs approval. Use Claude Code hooks (`Stop`, `Notification`) to send to Gili over a local socket or URL scheme, or poll `t3 thread list --json`. This fits my workflow well.
+- **Now Playing beyond Spotify:** Apple Music, browsers and other apps. One path is to build ungive/mediaremote-adapter (BSD-3) into Gili.app and run it through `/usr/bin/perl`, as Oyenza Studio does.
 - **Synced lyrics:** from LRCLIB under Now Playing.
 - **Calendar:** next meeting with a countdown and a join link (EventKit).
 - **Clipboard history:** in memory only.
@@ -241,6 +248,4 @@ Use it for a few days after each milestone before starting the next.
 - **Notes:** "Save to inbox" from the share menu.
 
 ## Open questions (answer in the new repo)
-- Which city for prayer times? (Needed for M1.)
-- Which Claude plan (Pro, Max 5×, Max 20×)? This is only for labels; the API gives percentages.
-- Should the Water widget respect Focus / Do Not Disturb? (Default: no.)
+- Which Claude plan (Pro, Max 5×, Max 20×)? This is only for labels; the API gives percentages. (Needed for M2.)
