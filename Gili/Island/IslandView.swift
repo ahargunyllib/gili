@@ -112,7 +112,10 @@ private struct OpenPanel: View {
     var body: some View {
         VStack(spacing: 0) {
             Color.clear.frame(height: geometry.notchSize.height)
-            Spacer()
+            Text("No widgets yet")
+                .font(.callout)
+                .foregroundStyle(.secondary)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
     }
 }
