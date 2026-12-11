@@ -23,14 +23,14 @@ jobs:
         run: |
           xcode=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)
           if [ -n "$xcode" ]; then sudo xcode-select -s "$xcode"; fi
-      - name: Build
+      - name: Build and test
         run: |
           if [ ! -d Gili.xcodeproj ]; then
             echo "::notice::No Gili.xcodeproj yet. The build check starts with milestone M0."
             exit 0
           fi
           xcodebuild -version
-          xcodebuild -scheme Gili -configuration Debug build CODE_SIGNING_ALLOWED=NO
+          xcodebuild -scheme Gili -configuration Debug -destination "platform=macOS" test CODE_SIGNING_ALLOWED=NO
 
   secret-scan:
     name: Secret scan
