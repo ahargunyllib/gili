@@ -30,6 +30,9 @@ struct PrayerPlace: Codable, Hashable, Sendable, Identifiable {
     var longitude: Double
     /// An IANA time zone: Asia/Jakarta (WIB), Asia/Makassar (WITA) or Asia/Jayapura (WIT).
     var timeZoneID: String
+    /// The sun's depression at sunrise and sunset here, when it differs from the method's.
+    /// Kemenag lowers the horizon for highland places (for example Bukittinggi or Karo).
+    var horizon: Double?
 
     var timeZone: TimeZone { TimeZone(identifier: timeZoneID) ?? .current }
 }
@@ -69,6 +72,10 @@ enum PrayerCalculator {
         guard let year = parts.year, let month = parts.month, let dayOfMonth = parts.day,
               let midnight = calendar.date(from: parts) else { return [:] }
 
+        var method = method
+        if let horizon = place.horizon {
+            method.horizonAngle = horizon
+        }
         let minutes = minutesAfterMidnight(
             year: year, month: month, day: dayOfMonth,
             latitude: place.latitude, longitude: place.longitude,

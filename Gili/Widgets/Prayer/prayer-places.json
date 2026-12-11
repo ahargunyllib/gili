@@ -1,0 +1,4208 @@
+[
+ {
+  "id": "0101",
+  "name": "KAB. ACEH BARAT",
+  "province": "ACEH",
+  "latitude": 4.45,
+  "longitude": 96.1833,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "0102",
+  "name": "KAB. ACEH BARAT DAYA",
+  "province": "ACEH",
+  "latitude": 3.7211,
+  "longitude": 96.8367,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "0103",
+  "name": "KAB. ACEH BESAR",
+  "province": "ACEH",
+  "latitude": 5.3667,
+  "longitude": 95.5333,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "0104",
+  "name": "KAB. ACEH JAYA",
+  "province": "ACEH",
+  "latitude": 4.8167,
+  "longitude": 95.6667,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "0105",
+  "name": "KAB. ACEH SELATAN",
+  "province": "ACEH",
+  "latitude": 3.2533,
+  "longitude": 97.18,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "0106",
+  "name": "KAB. ACEH SINGKIL",
+  "province": "ACEH",
+  "latitude": 2.3333,
+  "longitude": 97.6667,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "0107",
+  "name": "KAB. ACEH TAMIANG",
+  "province": "ACEH",
+  "latitude": 4.2749,
+  "longitude": 97.8722,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "0108",
+  "name": "KAB. ACEH TENGAH",
+  "province": "ACEH",
+  "latitude": 4.6333,
+  "longitude": 96.8433,
+  "timeZoneID": "Asia/Jakarta",
+  "horizon": 2.0
+ },
+ {
+  "id": "0109",
+  "name": "KAB. ACEH TENGGARA",
+  "province": "ACEH",
+  "latitude": 3.4731,
+  "longitude": 97.8192,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "0110",
+  "name": "KAB. ACEH TIMUR",
+  "province": "ACEH",
+  "latitude": 5.0167,
+  "longitude": 97.8067,
+  "timeZoneID": "Asia/Jakarta",
+  "horizon": 1.05
+ },
+ {
+  "id": "0111",
+  "name": "KAB. ACEH UTARA",
+  "province": "ACEH",
+  "latitude": 4.9667,
+  "longitude": 97.35,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "0301",
+  "name": "KAB. AGAM",
+  "province": "SUMATERA BARAT",
+  "latitude": -0.2667,
+  "longitude": 100.0,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "1901",
+  "name": "KAB. ALOR",
+  "province": "NUSA TENGGARA TIMUR",
+  "latitude": -8.25,
+  "longitude": 124.75,
+  "timeZoneID": "Asia/Makassar"
+ },
+ {
+  "id": "0201",
+  "name": "KAB. ASAHAN",
+  "province": "SUMATERA UTARA",
+  "latitude": 3.0,
+  "longitude": 99.6267,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "3301",
+  "name": "KAB. ASMAT",
+  "province": "PAPUA",
+  "latitude": -5.5295,
+  "longitude": 138.1034,
+  "timeZoneID": "Asia/Jayapura"
+ },
+ {
+  "id": "1701",
+  "name": "KAB. BADUNG",
+  "province": "BALI",
+  "latitude": -8.5833,
+  "longitude": 115.1833,
+  "timeZoneID": "Asia/Makassar"
+ },
+ {
+  "id": "2101",
+  "name": "KAB. BALANGAN",
+  "province": "KALIMANTAN SELATAN",
+  "latitude": -2.364,
+  "longitude": 115.4705,
+  "timeZoneID": "Asia/Makassar"
+ },
+ {
+  "id": "1201",
+  "name": "KAB. BANDUNG",
+  "province": "JAWA BARAT",
+  "latitude": -7.0219,
+  "longitude": 107.5281,
+  "timeZoneID": "Asia/Jakarta",
+  "horizon": 2.0
+ },
+ {
+  "id": "1202",
+  "name": "KAB. BANDUNG BARAT",
+  "province": "JAWA BARAT",
+  "latitude": -6.8411,
+  "longitude": 107.5226,
+  "timeZoneID": "Asia/Jakarta",
+  "horizon": 2.0
+ },
+ {
+  "id": "2801",
+  "name": "KAB. BANGGAI",
+  "province": "SULAWESI TENGAH",
+  "latitude": -0.9571,
+  "longitude": 122.5586,
+  "timeZoneID": "Asia/Makassar"
+ },
+ {
+  "id": "2802",
+  "name": "KAB. BANGGAI KEPULAUAN",
+  "province": "SULAWESI TENGAH",
+  "latitude": -1.4086,
+  "longitude": 123.2064,
+  "timeZoneID": "Asia/Makassar"
+ },
+ {
+  "id": "2803",
+  "name": "KAB. BANGGAI LAUT",
+  "province": "SULAWESI TENGAH",
+  "latitude": -1.5888,
+  "longitude": 123.5008,
+  "timeZoneID": "Asia/Makassar"
+ },
+ {
+  "id": "0901",
+  "name": "KAB. BANGKA",
+  "province": "KEPULAUAN BANGKA BELITUNG",
+  "latitude": -1.9,
+  "longitude": 105.8833,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "0902",
+  "name": "KAB. BANGKA BARAT",
+  "province": "KEPULAUAN BANGKA BELITUNG",
+  "latitude": -2.0584,
+  "longitude": 105.1774,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "0903",
+  "name": "KAB. BANGKA SELATAN",
+  "province": "KEPULAUAN BANGKA BELITUNG",
+  "latitude": -3.0667,
+  "longitude": 106.5233,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "0904",
+  "name": "KAB. BANGKA TENGAH",
+  "province": "KEPULAUAN BANGKA BELITUNG",
+  "latitude": -2.4167,
+  "longitude": 106.2333,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "1601",
+  "name": "KAB. BANGKALAN",
+  "province": "JAWA TIMUR",
+  "latitude": -7.0292,
+  "longitude": 112.7461,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "1702",
+  "name": "KAB. BANGLI",
+  "province": "BALI",
+  "latitude": -8.2833,
+  "longitude": 115.3328,
+  "timeZoneID": "Asia/Makassar"
+ },
+ {
+  "id": "2102",
+  "name": "KAB. BANJAR",
+  "province": "KALIMANTAN SELATAN",
+  "latitude": -3.4081,
+  "longitude": 114.8485,
+  "timeZoneID": "Asia/Makassar"
+ },
+ {
+  "id": "1401",
+  "name": "KAB. BANJARNEGARA",
+  "province": "JAWA TENGAH",
+  "latitude": -7.3961,
+  "longitude": 109.757,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "2601",
+  "name": "KAB. BANTAENG",
+  "province": "SULAWESI SELATAN",
+  "latitude": -5.5333,
+  "longitude": 119.933,
+  "timeZoneID": "Asia/Makassar"
+ },
+ {
+  "id": "1501",
+  "name": "KAB. BANTUL",
+  "province": "D.I. YOGYAKARTA",
+  "latitude": -7.8846,
+  "longitude": 110.3341,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "0801",
+  "name": "KAB. BANYUASIN",
+  "province": "SUMATERA SELATAN",
+  "latitude": -2.8833,
+  "longitude": 104.3831,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "1402",
+  "name": "KAB. BANYUMAS",
+  "province": "JAWA TENGAH",
+  "latitude": -7.425,
+  "longitude": 109.23,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "1602",
+  "name": "KAB. BANYUWANGI",
+  "province": "JAWA TIMUR",
+  "latitude": -8.2267,
+  "longitude": 114.3664,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "2103",
+  "name": "KAB. BARITO KUALA",
+  "province": "KALIMANTAN SELATAN",
+  "latitude": -2.9811,
+  "longitude": 114.7668,
+  "timeZoneID": "Asia/Makassar"
+ },
+ {
+  "id": "2201",
+  "name": "KAB. BARITO SELATAN",
+  "province": "KALIMANTAN TENGAH",
+  "latitude": -1.8667,
+  "longitude": 114.7333,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "2202",
+  "name": "KAB. BARITO TIMUR",
+  "province": "KALIMANTAN TENGAH",
+  "latitude": -1.9333,
+  "longitude": 115.1,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "2203",
+  "name": "KAB. BARITO UTARA",
+  "province": "KALIMANTAN TENGAH",
+  "latitude": -0.9833,
+  "longitude": 115.1,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "2602",
+  "name": "KAB. BARRU",
+  "province": "SULAWESI SELATAN",
+  "latitude": -4.4404,
+  "longitude": 119.695,
+  "timeZoneID": "Asia/Makassar"
+ },
+ {
+  "id": "1403",
+  "name": "KAB. BATANG",
+  "province": "JAWA TENGAH",
+  "latitude": -6.9081,
+  "longitude": 109.7304,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "0601",
+  "name": "KAB. BATANGHARI",
+  "province": "JAMBI",
+  "latitude": -1.7083,
+  "longitude": 103.0817,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "0202",
+  "name": "KAB. BATUBARA",
+  "province": "SUMATERA UTARA",
+  "latitude": 3.17,
+  "longitude": 99.45,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "1203",
+  "name": "KAB. BEKASI",
+  "province": "JAWA BARAT",
+  "latitude": -6.3659,
+  "longitude": 107.1731,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "0905",
+  "name": "KAB. BELITUNG",
+  "province": "KEPULAUAN BANGKA BELITUNG",
+  "latitude": -2.8667,
+  "longitude": 107.7,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "0906",
+  "name": "KAB. BELITUNG TIMUR",
+  "province": "KEPULAUAN BANGKA BELITUNG",
+  "latitude": -2.81,
+  "longitude": 108.29,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "1902",
+  "name": "KAB. BELU",
+  "province": "NUSA TENGGARA TIMUR",
+  "latitude": -9.1,
+  "longitude": 124.9,
+  "timeZoneID": "Asia/Makassar"
+ },
+ {
+  "id": "0112",
+  "name": "KAB. BENER MERIAH",
+  "province": "ACEH",
+  "latitude": 4.75,
+  "longitude": 96.86,
+  "timeZoneID": "Asia/Jakarta",
+  "horizon": 2.0
+ },
+ {
+  "id": "0401",
+  "name": "KAB. BENGKALIS",
+  "province": "RIAU",
+  "latitude": 1.4897,
+  "longitude": 102.0797,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "2001",
+  "name": "KAB. BENGKAYANG",
+  "province": "KALIMANTAN BARAT",
+  "latitude": 0.8691,
+  "longitude": 109.5039,
+  "timeZoneID": "Asia/Jakarta",
+  "horizon": 1.05
+ },
+ {
+  "id": "0701",
+  "name": "KAB. BENGKULU SELATAN",
+  "province": "BENGKULU",
+  "latitude": -4.4635,
+  "longitude": 102.917,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "0702",
+  "name": "KAB. BENGKULU TENGAH",
+  "province": "BENGKULU",
+  "latitude": -3.7668,
+  "longitude": 102.4362,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "0703",
+  "name": "KAB. BENGKULU UTARA",
+  "province": "BENGKULU",
+  "latitude": -3.3333,
+  "longitude": 102.05,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "2301",
+  "name": "KAB. BERAU",
+  "province": "KALIMANTAN TIMUR",
+  "latitude": 2.1,
+  "longitude": 117.51,
+  "timeZoneID": "Asia/Makassar"
+ },
+ {
+  "id": "3302",
+  "name": "KAB. BIAK NUMFOR",
+  "province": "PAPUA",
+  "latitude": -1.0333,
+  "longitude": 136.0,
+  "timeZoneID": "Asia/Jayapura"
+ },
+ {
+  "id": "1801",
+  "name": "KAB. BIMA",
+  "province": "NUSA TENGGARA BARAT",
+  "latitude": -8.4744,
+  "longitude": 118.6375,
+  "timeZoneID": "Asia/Makassar"
+ },
+ {
+  "id": "0501",
+  "name": "KAB. BINTAN",
+  "province": "KEPULAUAN RIAU",
+  "latitude": 0.95,
+  "longitude": 104.6194,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "0113",
+  "name": "KAB. BIREUEN",
+  "province": "ACEH",
+  "latitude": 5.0833,
+  "longitude": 96.6,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "1603",
+  "name": "KAB. BLITAR",
+  "province": "JAWA TIMUR",
+  "latitude": -8.1333,
+  "longitude": 112.25,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "1404",
+  "name": "KAB. BLORA",
+  "province": "JAWA TENGAH",
+  "latitude": -7.0667,
+  "longitude": 111.3833,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "2501",
+  "name": "KAB. BOALEMO",
+  "province": "GORONTALO",
+  "latitude": 0.65,
+  "longitude": 122.3167,
+  "timeZoneID": "Asia/Makassar"
+ },
+ {
+  "id": "1204",
+  "name": "KAB. BOGOR",
+  "province": "JAWA BARAT",
+  "latitude": -6.4803,
+  "longitude": 106.8247,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "1604",
+  "name": "KAB. BOJONEGORO",
+  "province": "JAWA TIMUR",
+  "latitude": -7.275,
+  "longitude": 111.795,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "2901",
+  "name": "KAB. BOLAANG MONGONDOW",
+  "province": "SULAWESI UTARA",
+  "latitude": 0.75,
+  "longitude": 124.0833,
+  "timeZoneID": "Asia/Makassar"
+ },
+ {
+  "id": "2902",
+  "name": "KAB. BOLAANG MONGONDOW SELATAN",
+  "province": "SULAWESI UTARA",
+  "latitude": 0.3528,
+  "longitude": 123.7992,
+  "timeZoneID": "Asia/Makassar"
+ },
+ {
+  "id": "2903",
+  "name": "KAB. BOLAANG MONGONDOW TIMUR",
+  "province": "SULAWESI UTARA",
+  "latitude": 0.77,
+  "longitude": 124.6139,
+  "timeZoneID": "Asia/Makassar"
+ },
+ {
+  "id": "2904",
+  "name": "KAB. BOLAANG MONGONDOW UTARA",
+  "province": "SULAWESI UTARA",
+  "latitude": 0.7853,
+  "longitude": 123.4177,
+  "timeZoneID": "Asia/Makassar"
+ },
+ {
+  "id": "2701",
+  "name": "KAB. BOMBANA",
+  "province": "SULAWESI TENGGARA",
+  "latitude": -4.6256,
+  "longitude": 121.8164,
+  "timeZoneID": "Asia/Makassar"
+ },
+ {
+  "id": "1605",
+  "name": "KAB. BONDOWOSO",
+  "province": "JAWA TIMUR",
+  "latitude": -7.9404,
+  "longitude": 113.9834,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "2603",
+  "name": "KAB. BONE",
+  "province": "SULAWESI SELATAN",
+  "latitude": -4.5386,
+  "longitude": 120.3297,
+  "timeZoneID": "Asia/Makassar"
+ },
+ {
+  "id": "2502",
+  "name": "KAB. BONE BOLANGO",
+  "province": "GORONTALO",
+  "latitude": 0.55,
+  "longitude": 123.2,
+  "timeZoneID": "Asia/Makassar"
+ },
+ {
+  "id": "3303",
+  "name": "KAB. BOVEN DIGOEL",
+  "province": "PAPUA",
+  "latitude": -6.09,
+  "longitude": 140.3,
+  "timeZoneID": "Asia/Jayapura"
+ },
+ {
+  "id": "1405",
+  "name": "KAB. BOYOLALI",
+  "province": "JAWA TENGAH",
+  "latitude": -7.5322,
+  "longitude": 110.6025,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "1406",
+  "name": "KAB. BREBES",
+  "province": "JAWA TENGAH",
+  "latitude": -7.05,
+  "longitude": 108.9,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "1703",
+  "name": "KAB. BULELENG",
+  "province": "BALI",
+  "latitude": -8.2,
+  "longitude": 114.95,
+  "timeZoneID": "Asia/Makassar"
+ },
+ {
+  "id": "2604",
+  "name": "KAB. BULUKUMBA",
+  "province": "SULAWESI SELATAN",
+  "latitude": -5.4167,
+  "longitude": 120.2333,
+  "timeZoneID": "Asia/Makassar"
+ },
+ {
+  "id": "2401",
+  "name": "KAB. BULUNGAN",
+  "province": "KALIMANTAN UTARA",
+  "latitude": 2.84,
+  "longitude": 117.3667,
+  "timeZoneID": "Asia/Makassar"
+ },
+ {
+  "id": "0602",
+  "name": "KAB. BUNGO",
+  "province": "JAMBI",
+  "latitude": -1.5161,
+  "longitude": 102.1188,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "2804",
+  "name": "KAB. BUOL",
+  "province": "SULAWESI TENGAH",
+  "latitude": 1.0105,
+  "longitude": 121.3542,
+  "timeZoneID": "Asia/Makassar"
+ },
+ {
+  "id": "3101",
+  "name": "KAB. BURU",
+  "province": "MALUKU",
+  "latitude": -3.2598,
+  "longitude": 127.1029,
+  "timeZoneID": "Asia/Jayapura"
+ },
+ {
+  "id": "3102",
+  "name": "KAB. BURU SELATAN",
+  "province": "MALUKU",
+  "latitude": -3.8381,
+  "longitude": 126.7346,
+  "timeZoneID": "Asia/Jayapura"
+ },
+ {
+  "id": "2702",
+  "name": "KAB. BUTON",
+  "province": "SULAWESI TENGGARA",
+  "latitude": -5.5067,
+  "longitude": 122.8433,
+  "timeZoneID": "Asia/Makassar"
+ },
+ {
+  "id": "2703",
+  "name": "KAB. BUTON SELATAN",
+  "province": "SULAWESI TENGGARA",
+  "latitude": -5.5667,
+  "longitude": 122.7,
+  "timeZoneID": "Asia/Makassar"
+ },
+ {
+  "id": "2704",
+  "name": "KAB. BUTON TENGAH",
+  "province": "SULAWESI TENGGARA",
+  "latitude": -5.3167,
+  "longitude": 122.3333,
+  "timeZoneID": "Asia/Makassar"
+ },
+ {
+  "id": "2705",
+  "name": "KAB. BUTON UTARA",
+  "province": "SULAWESI TENGGARA",
+  "latitude": -4.7846,
+  "longitude": 123.1801,
+  "timeZoneID": "Asia/Makassar"
+ },
+ {
+  "id": "1205",
+  "name": "KAB. CIAMIS",
+  "province": "JAWA BARAT",
+  "latitude": -7.3258,
+  "longitude": 108.3534,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "1206",
+  "name": "KAB. CIANJUR",
+  "province": "JAWA BARAT",
+  "latitude": -6.8212,
+  "longitude": 107.1401,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "1407",
+  "name": "KAB. CILACAP",
+  "province": "JAWA TENGAH",
+  "latitude": -7.7333,
+  "longitude": 109.0,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "1207",
+  "name": "KAB. CIREBON",
+  "province": "JAWA BARAT",
+  "latitude": -6.7578,
+  "longitude": 108.4805,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "0203",
+  "name": "KAB. DAIRI",
+  "province": "SUMATERA UTARA",
+  "latitude": 2.6867,
+  "longitude": 98.3233,
+  "timeZoneID": "Asia/Jakarta",
+  "horizon": 1.95
+ },
+ {
+  "id": "3304",
+  "name": "KAB. DEIYAI",
+  "province": "PAPUA",
+  "latitude": -4.0603,
+  "longitude": 136.2851,
+  "timeZoneID": "Asia/Jayapura",
+  "horizon": 2.0
+ },
+ {
+  "id": "0204",
+  "name": "KAB. DELI SERDANG",
+  "province": "SUMATERA UTARA",
+  "latitude": 3.55,
+  "longitude": 98.85,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "1408",
+  "name": "KAB. DEMAK",
+  "province": "JAWA TENGAH",
+  "latitude": -6.8833,
+  "longitude": 110.6667,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "0302",
+  "name": "KAB. DHARMASRAYA",
+  "province": "SUMATERA BARAT",
+  "latitude": -1.05,
+  "longitude": 101.367,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "3305",
+  "name": "KAB. DOGIYAI",
+  "province": "PAPUA",
+  "latitude": -4.037,
+  "longitude": 136.029,
+  "timeZoneID": "Asia/Jayapura",
+  "horizon": 2.0
+ },
+ {
+  "id": "1802",
+  "name": "KAB. DOMPU",
+  "province": "NUSA TENGGARA BARAT",
+  "latitude": -8.5333,
+  "longitude": 118.4667,
+  "timeZoneID": "Asia/Makassar"
+ },
+ {
+  "id": "2805",
+  "name": "KAB. DONGGALA",
+  "province": "SULAWESI TENGAH",
+  "latitude": -0.6944,
+  "longitude": 119.7306,
+  "timeZoneID": "Asia/Makassar"
+ },
+ {
+  "id": "0802",
+  "name": "KAB. EMPAT LAWANG",
+  "province": "SUMATERA SELATAN",
+  "latitude": -3.57,
+  "longitude": 103.95,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "1903",
+  "name": "KAB. ENDE",
+  "province": "NUSA TENGGARA TIMUR",
+  "latitude": -8.8406,
+  "longitude": 121.6639,
+  "timeZoneID": "Asia/Makassar"
+ },
+ {
+  "id": "2605",
+  "name": "KAB. ENREKANG",
+  "province": "SULAWESI SELATAN",
+  "latitude": -3.5,
+  "longitude": 119.8667,
+  "timeZoneID": "Asia/Makassar"
+ },
+ {
+  "id": "3401",
+  "name": "KAB. FAKFAK",
+  "province": "PAPUA BARAT",
+  "latitude": -2.9167,
+  "longitude": 132.3,
+  "timeZoneID": "Asia/Jayapura"
+ },
+ {
+  "id": "1904",
+  "name": "KAB. FLORES TIMUR",
+  "province": "NUSA TENGGARA TIMUR",
+  "latitude": -8.3412,
+  "longitude": 122.9881,
+  "timeZoneID": "Asia/Makassar"
+ },
+ {
+  "id": "1208",
+  "name": "KAB. GARUT",
+  "province": "JAWA BARAT",
+  "latitude": -7.2447,
+  "longitude": 107.8976,
+  "timeZoneID": "Asia/Jakarta",
+  "horizon": 2.0
+ },
+ {
+  "id": "0114",
+  "name": "KAB. GAYO LUES",
+  "province": "ACEH",
+  "latitude": 3.97,
+  "longitude": 97.33,
+  "timeZoneID": "Asia/Jakarta",
+  "horizon": 1.95
+ },
+ {
+  "id": "1704",
+  "name": "KAB. GIANYAR",
+  "province": "BALI",
+  "latitude": -8.4667,
+  "longitude": 115.2833,
+  "timeZoneID": "Asia/Makassar"
+ },
+ {
+  "id": "2503",
+  "name": "KAB. GORONTALO",
+  "province": "GORONTALO",
+  "latitude": 0.6228,
+  "longitude": 122.9837,
+  "timeZoneID": "Asia/Makassar"
+ },
+ {
+  "id": "2504",
+  "name": "KAB. GORONTALO UTARA",
+  "province": "GORONTALO",
+  "latitude": 0.791,
+  "longitude": 122.8687,
+  "timeZoneID": "Asia/Makassar"
+ },
+ {
+  "id": "2606",
+  "name": "KAB. GOWA",
+  "province": "SULAWESI SELATAN",
+  "latitude": -5.2333,
+  "longitude": 119.4667,
+  "timeZoneID": "Asia/Makassar"
+ },
+ {
+  "id": "1606",
+  "name": "KAB. GRESIK",
+  "province": "JAWA TIMUR",
+  "latitude": -7.1933,
+  "longitude": 112.553,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "1409",
+  "name": "KAB. GROBOGAN",
+  "province": "JAWA TENGAH",
+  "latitude": -7.03,
+  "longitude": 110.9211,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "2204",
+  "name": "KAB. GUNUNG MAS",
+  "province": "KALIMANTAN TENGAH",
+  "latitude": -1.1,
+  "longitude": 113.87,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "1502",
+  "name": "KAB. GUNUNGKIDUL",
+  "province": "D.I. YOGYAKARTA",
+  "latitude": -7.965,
+  "longitude": 110.6,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "3201",
+  "name": "KAB. HALMAHERA BARAT",
+  "province": "MALUKU UTARA",
+  "latitude": 1.4171,
+  "longitude": 127.5526,
+  "timeZoneID": "Asia/Jayapura"
+ },
+ {
+  "id": "3204",
+  "name": "KAB. HALMAHERA SELATAN",
+  "province": "MALUKU UTARA",
+  "latitude": -0.6255,
+  "longitude": 127.4783,
+  "timeZoneID": "Asia/Jayapura"
+ },
+ {
+  "id": "3202",
+  "name": "KAB. HALMAHERA TENGAH",
+  "province": "MALUKU UTARA",
+  "latitude": 0.2906,
+  "longitude": 127.9,
+  "timeZoneID": "Asia/Jayapura"
+ },
+ {
+  "id": "3206",
+  "name": "KAB. HALMAHERA TIMUR",
+  "province": "MALUKU UTARA",
+  "latitude": 0.7852,
+  "longitude": 128.2463,
+  "timeZoneID": "Asia/Jayapura",
+  "horizon": 1.1
+ },
+ {
+  "id": "3203",
+  "name": "KAB. HALMAHERA UTARA",
+  "province": "MALUKU UTARA",
+  "latitude": 1.7319,
+  "longitude": 128.0078,
+  "timeZoneID": "Asia/Jayapura"
+ },
+ {
+  "id": "2104",
+  "name": "KAB. HULU SUNGAI SELATAN",
+  "province": "KALIMANTAN SELATAN",
+  "latitude": -2.7867,
+  "longitude": 115.2659,
+  "timeZoneID": "Asia/Makassar"
+ },
+ {
+  "id": "2105",
+  "name": "KAB. HULU SUNGAI TENGAH",
+  "province": "KALIMANTAN SELATAN",
+  "latitude": -2.5847,
+  "longitude": 115.3852,
+  "timeZoneID": "Asia/Makassar"
+ },
+ {
+  "id": "2106",
+  "name": "KAB. HULU SUNGAI UTARA",
+  "province": "KALIMANTAN SELATAN",
+  "latitude": -2.4193,
+  "longitude": 115.2543,
+  "timeZoneID": "Asia/Makassar"
+ },
+ {
+  "id": "0205",
+  "name": "KAB. HUMBANG HASUNDUTAN",
+  "province": "SUMATERA UTARA",
+  "latitude": 2.2355,
+  "longitude": 98.7538,
+  "timeZoneID": "Asia/Jakarta",
+  "horizon": 2.0
+ },
+ {
+  "id": "0402",
+  "name": "KAB. INDRAGIRI HILIR",
+  "province": "RIAU",
+  "latitude": -0.3156,
+  "longitude": 103.1581,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "0403",
+  "name": "KAB. INDRAGIRI HULU",
+  "province": "RIAU",
+  "latitude": -0.55,
+  "longitude": 102.3167,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "1209",
+  "name": "KAB. INDRAMAYU",
+  "province": "JAWA BARAT",
+  "latitude": -6.3269,
+  "longitude": 108.3222,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "3306",
+  "name": "KAB. INTAN JAYA",
+  "province": "PAPUA",
+  "latitude": -5.5602,
+  "longitude": 137.0784,
+  "timeZoneID": "Asia/Jayapura",
+  "horizon": 1.3
+ },
+ {
+  "id": "3307",
+  "name": "KAB. JAYAPURA",
+  "province": "PAPUA",
+  "latitude": -2.56,
+  "longitude": 140.45,
+  "timeZoneID": "Asia/Jayapura"
+ },
+ {
+  "id": "3308",
+  "name": "KAB. JAYAWIJAYA",
+  "province": "PAPUA",
+  "latitude": -4.0833,
+  "longitude": 138.9533,
+  "timeZoneID": "Asia/Jayapura",
+  "horizon": 2.0
+ },
+ {
+  "id": "1607",
+  "name": "KAB. JEMBER",
+  "province": "JAWA TIMUR",
+  "latitude": -8.1689,
+  "longitude": 113.7022,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "1705",
+  "name": "KAB. JEMBRANA",
+  "province": "BALI",
+  "latitude": -8.3,
+  "longitude": 114.6667,
+  "timeZoneID": "Asia/Makassar"
+ },
+ {
+  "id": "2607",
+  "name": "KAB. JENEPONTO",
+  "province": "SULAWESI SELATAN",
+  "latitude": -5.6333,
+  "longitude": 119.7333,
+  "timeZoneID": "Asia/Makassar"
+ },
+ {
+  "id": "1410",
+  "name": "KAB. JEPARA",
+  "province": "JAWA TENGAH",
+  "latitude": -6.5333,
+  "longitude": 110.6667,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "1608",
+  "name": "KAB. JOMBANG",
+  "province": "JAWA TIMUR",
+  "latitude": -7.4667,
+  "longitude": 112.2333,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "3402",
+  "name": "KAB. KAIMANA",
+  "province": "PAPUA BARAT",
+  "latitude": -3.6609,
+  "longitude": 133.7745,
+  "timeZoneID": "Asia/Jayapura"
+ },
+ {
+  "id": "0404",
+  "name": "KAB. KAMPAR",
+  "province": "RIAU",
+  "latitude": 0.3136,
+  "longitude": 101.0185,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "2205",
+  "name": "KAB. KAPUAS",
+  "province": "KALIMANTAN TENGAH",
+  "latitude": -3.0,
+  "longitude": 114.38,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "2002",
+  "name": "KAB. KAPUAS HULU",
+  "province": "KALIMANTAN BARAT",
+  "latitude": 0.8167,
+  "longitude": 112.7667,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "1411",
+  "name": "KAB. KARANGANYAR",
+  "province": "JAWA TENGAH",
+  "latitude": -7.5961,
+  "longitude": 110.9508,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "1706",
+  "name": "KAB. KARANGASEM",
+  "province": "BALI",
+  "latitude": -8.3667,
+  "longitude": 115.5167,
+  "timeZoneID": "Asia/Makassar"
+ },
+ {
+  "id": "1210",
+  "name": "KAB. KARAWANG",
+  "province": "JAWA BARAT",
+  "latitude": -6.3051,
+  "longitude": 107.3003,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "0502",
+  "name": "KAB. KARIMUN",
+  "province": "KEPULAUAN RIAU",
+  "latitude": 0.8076,
+  "longitude": 103.4191,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "0206",
+  "name": "KAB. KARO",
+  "province": "SUMATERA UTARA",
+  "latitude": 3.1067,
+  "longitude": 98.5,
+  "timeZoneID": "Asia/Jakarta",
+  "horizon": 2.0
+ },
+ {
+  "id": "2206",
+  "name": "KAB. KATINGAN",
+  "province": "KALIMANTAN TENGAH",
+  "latitude": -2.0667,
+  "longitude": 113.4,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "0704",
+  "name": "KAB. KAUR",
+  "province": "BENGKULU",
+  "latitude": -4.5893,
+  "longitude": 103.4168,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "2003",
+  "name": "KAB. KAYONG UTARA",
+  "province": "KALIMANTAN BARAT",
+  "latitude": -1.2571,
+  "longitude": 109.9478,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "1412",
+  "name": "KAB. KEBUMEN",
+  "province": "JAWA TENGAH",
+  "latitude": -7.6294,
+  "longitude": 109.5706,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "1609",
+  "name": "KAB. KEDIRI",
+  "province": "JAWA TIMUR",
+  "latitude": -7.8333,
+  "longitude": 112.1667,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "3309",
+  "name": "KAB. KEEROM",
+  "province": "PAPUA",
+  "latitude": -2.8837,
+  "longitude": 140.7436,
+  "timeZoneID": "Asia/Jayapura"
+ },
+ {
+  "id": "1413",
+  "name": "KAB. KENDAL",
+  "province": "JAWA TENGAH",
+  "latitude": -7.0256,
+  "longitude": 110.1685,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "0705",
+  "name": "KAB. KEPAHIANG",
+  "province": "BENGKULU",
+  "latitude": -3.6019,
+  "longitude": 102.5842,
+  "timeZoneID": "Asia/Jakarta",
+  "horizon": 2.0
+ },
+ {
+  "id": "0503",
+  "name": "KAB. KEPULAUAN ANAMBAS",
+  "province": "KEPULAUAN RIAU",
+  "latitude": 3.2,
+  "longitude": 106.22,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "3103",
+  "name": "KAB. KEPULAUAN ARU",
+  "province": "MALUKU",
+  "latitude": -5.76,
+  "longitude": 134.23,
+  "timeZoneID": "Asia/Jayapura"
+ },
+ {
+  "id": "0303",
+  "name": "KAB. KEPULAUAN MENTAWAI",
+  "province": "SUMATERA BARAT",
+  "latitude": -2.1833,
+  "longitude": 99.65,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "0405",
+  "name": "KAB. KEPULAUAN MERANTI",
+  "province": "RIAU",
+  "latitude": 0.9749,
+  "longitude": 102.6954,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "2905",
+  "name": "KAB. KEPULAUAN SANGIHE",
+  "province": "SULAWESI UTARA",
+  "latitude": 3.64,
+  "longitude": 125.5,
+  "timeZoneID": "Asia/Makassar"
+ },
+ {
+  "id": "2608",
+  "name": "KAB. KEPULAUAN SELAYAR",
+  "province": "SULAWESI SELATAN",
+  "latitude": -6.1267,
+  "longitude": 120.46,
+  "timeZoneID": "Asia/Makassar"
+ },
+ {
+  "id": "1302",
+  "name": "KAB. KEPULAUAN SERIBU",
+  "province": "DKI JAKARTA",
+  "latitude": -5.745,
+  "longitude": 106.614,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "2906",
+  "name": "KAB. KEPULAUAN SIAU TAGULANDANG BIARO",
+  "province": "SULAWESI UTARA",
+  "latitude": 2.35,
+  "longitude": 125.4167,
+  "timeZoneID": "Asia/Makassar"
+ },
+ {
+  "id": "3205",
+  "name": "KAB. KEPULAUAN SULA",
+  "province": "MALUKU UTARA",
+  "latitude": -2.1492,
+  "longitude": 126.0144,
+  "timeZoneID": "Asia/Jayapura"
+ },
+ {
+  "id": "2907",
+  "name": "KAB. KEPULAUAN TALAUD",
+  "province": "SULAWESI UTARA",
+  "latitude": 4.3118,
+  "longitude": 126.7809,
+  "timeZoneID": "Asia/Makassar"
+ },
+ {
+  "id": "3310",
+  "name": "KAB. KEPULAUAN YAPEN",
+  "province": "PAPUA",
+  "latitude": -1.7877,
+  "longitude": 136.2772,
+  "timeZoneID": "Asia/Jayapura"
+ },
+ {
+  "id": "0603",
+  "name": "KAB. KERINCI",
+  "province": "JAMBI",
+  "latitude": -1.9861,
+  "longitude": 101.3525,
+  "timeZoneID": "Asia/Jakarta",
+  "horizon": 2.0
+ },
+ {
+  "id": "2004",
+  "name": "KAB. KETAPANG",
+  "province": "KALIMANTAN BARAT",
+  "latitude": -1.8433,
+  "longitude": 109.98,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "1414",
+  "name": "KAB. KLATEN",
+  "province": "JAWA TENGAH",
+  "latitude": -7.6833,
+  "longitude": 110.6167,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "1707",
+  "name": "KAB. KLUNGKUNG",
+  "province": "BALI",
+  "latitude": -8.5389,
+  "longitude": 115.4045,
+  "timeZoneID": "Asia/Makassar"
+ },
+ {
+  "id": "2706",
+  "name": "KAB. KOLAKA",
+  "province": "SULAWESI TENGGARA",
+  "latitude": -4.0492,
+  "longitude": 121.616,
+  "timeZoneID": "Asia/Makassar"
+ },
+ {
+  "id": "2707",
+  "name": "KAB. KOLAKA TIMUR",
+  "province": "SULAWESI TENGGARA",
+  "latitude": -4.0181,
+  "longitude": 121.8617,
+  "timeZoneID": "Asia/Makassar"
+ },
+ {
+  "id": "2708",
+  "name": "KAB. KOLAKA UTARA",
+  "province": "SULAWESI TENGGARA",
+  "latitude": -3.3372,
+  "longitude": 121.044,
+  "timeZoneID": "Asia/Makassar"
+ },
+ {
+  "id": "2709",
+  "name": "KAB. KONAWE",
+  "province": "SULAWESI TENGGARA",
+  "latitude": -3.9172,
+  "longitude": 122.0882,
+  "timeZoneID": "Asia/Makassar"
+ },
+ {
+  "id": "2710",
+  "name": "KAB. KONAWE KEPULAUAN",
+  "province": "SULAWESI TENGGARA",
+  "latitude": -4.0366,
+  "longitude": 123.9918,
+  "timeZoneID": "Asia/Makassar"
+ },
+ {
+  "id": "2711",
+  "name": "KAB. KONAWE SELATAN",
+  "province": "SULAWESI TENGGARA",
+  "latitude": -4.3414,
+  "longitude": 122.2,
+  "timeZoneID": "Asia/Makassar"
+ },
+ {
+  "id": "2712",
+  "name": "KAB. KONAWE UTARA",
+  "province": "SULAWESI TENGGARA",
+  "latitude": -3.4114,
+  "longitude": 122.02,
+  "timeZoneID": "Asia/Makassar"
+ },
+ {
+  "id": "2107",
+  "name": "KAB. KOTABARU",
+  "province": "KALIMANTAN SELATAN",
+  "latitude": -3.25,
+  "longitude": 116.23,
+  "timeZoneID": "Asia/Makassar"
+ },
+ {
+  "id": "2207",
+  "name": "KAB. KOTAWARINGIN BARAT",
+  "province": "KALIMANTAN TENGAH",
+  "latitude": -2.4,
+  "longitude": 111.7333,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "2208",
+  "name": "KAB. KOTAWARINGIN TIMUR",
+  "province": "KALIMANTAN TENGAH",
+  "latitude": -2.5833,
+  "longitude": 112.95,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "0406",
+  "name": "KAB. KUANTAN SINGINGI",
+  "province": "RIAU",
+  "latitude": -0.4753,
+  "longitude": 101.4586,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "2005",
+  "name": "KAB. KUBU RAYA",
+  "province": "KALIMANTAN BARAT",
+  "latitude": 0.0164,
+  "longitude": 109.3373,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "1415",
+  "name": "KAB. KUDUS",
+  "province": "JAWA TENGAH",
+  "latitude": -6.8,
+  "longitude": 110.8667,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "1503",
+  "name": "KAB. KULON PROGO",
+  "province": "D.I. YOGYAKARTA",
+  "latitude": -7.8596,
+  "longitude": 110.1579,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "1211",
+  "name": "KAB. KUNINGAN",
+  "province": "JAWA BARAT",
+  "latitude": -6.9866,
+  "longitude": 108.4749,
+  "timeZoneID": "Asia/Jakarta",
+  "horizon": 2.0
+ },
+ {
+  "id": "1905",
+  "name": "KAB. KUPANG",
+  "province": "NUSA TENGGARA TIMUR",
+  "latitude": -10.0936,
+  "longitude": 123.8603,
+  "timeZoneID": "Asia/Makassar"
+ },
+ {
+  "id": "2302",
+  "name": "KAB. KUTAI BARAT",
+  "province": "KALIMANTAN TIMUR",
+  "latitude": -0.5117,
+  "longitude": 115.7772,
+  "timeZoneID": "Asia/Makassar"
+ },
+ {
+  "id": "2303",
+  "name": "KAB. KUTAI KARTANEGARA",
+  "province": "KALIMANTAN TIMUR",
+  "latitude": -0.4402,
+  "longitude": 116.9814,
+  "timeZoneID": "Asia/Makassar"
+ },
+ {
+  "id": "2304",
+  "name": "KAB. KUTAI TIMUR",
+  "province": "KALIMANTAN TIMUR",
+  "latitude": 0.5677,
+  "longitude": 117.6111,
+  "timeZoneID": "Asia/Makassar",
+  "horizon": 1.05
+ },
+ {
+  "id": "0207",
+  "name": "KAB. LABUHANBATU",
+  "province": "SUMATERA UTARA",
+  "latitude": 2.0767,
+  "longitude": 99.84,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "0208",
+  "name": "KAB. LABUHANBATU SELATAN",
+  "province": "SUMATERA UTARA",
+  "latitude": 1.9828,
+  "longitude": 100.0975,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "0209",
+  "name": "KAB. LABUHANBATU UTARA",
+  "province": "SUMATERA UTARA",
+  "latitude": 2.3333,
+  "longitude": 99.6375,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "0803",
+  "name": "KAB. LAHAT",
+  "province": "SUMATERA SELATAN",
+  "latitude": -3.7864,
+  "longitude": 103.5428,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "2209",
+  "name": "KAB. LAMANDAU",
+  "province": "KALIMANTAN TENGAH",
+  "latitude": -1.8383,
+  "longitude": 111.2869,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "1610",
+  "name": "KAB. LAMONGAN",
+  "province": "JAWA TIMUR",
+  "latitude": -7.1167,
+  "longitude": 112.4167,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "1004",
+  "name": "KAB. LAMPUNG BARAT",
+  "province": "LAMPUNG",
+  "latitude": -5.039,
+  "longitude": 104.0831,
+  "timeZoneID": "Asia/Jakarta",
+  "horizon": 2.0
+ },
+ {
+  "id": "1003",
+  "name": "KAB. LAMPUNG SELATAN",
+  "province": "LAMPUNG",
+  "latitude": -5.5624,
+  "longitude": 105.5475,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "1001",
+  "name": "KAB. LAMPUNG TENGAH",
+  "province": "LAMPUNG",
+  "latitude": -4.8667,
+  "longitude": 105.2667,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "1005",
+  "name": "KAB. LAMPUNG TIMUR",
+  "province": "LAMPUNG",
+  "latitude": -5.1027,
+  "longitude": 105.68,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "1002",
+  "name": "KAB. LAMPUNG UTARA",
+  "province": "LAMPUNG",
+  "latitude": -4.8167,
+  "longitude": 104.8,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "2006",
+  "name": "KAB. LANDAK",
+  "province": "KALIMANTAN BARAT",
+  "latitude": 0.4237,
+  "longitude": 109.7592,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "0210",
+  "name": "KAB. LANGKAT",
+  "province": "SUMATERA UTARA",
+  "latitude": 3.7667,
+  "longitude": 98.2167,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "3311",
+  "name": "KAB. LANNY JAYA",
+  "province": "PAPUA",
+  "latitude": -6.0625,
+  "longitude": 138.4978,
+  "timeZoneID": "Asia/Jayapura",
+  "horizon": 1.15
+ },
+ {
+  "id": "1101",
+  "name": "KAB. LEBAK",
+  "province": "BANTEN",
+  "latitude": -6.65,
+  "longitude": 106.2167,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "0706",
+  "name": "KAB. LEBONG",
+  "province": "BENGKULU",
+  "latitude": -3.2428,
+  "longitude": 102.3349,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "1906",
+  "name": "KAB. LEMBATA",
+  "province": "NUSA TENGGARA TIMUR",
+  "latitude": -8.384,
+  "longitude": 123.4123,
+  "timeZoneID": "Asia/Makassar",
+  "horizon": 2.0
+ },
+ {
+  "id": "0304",
+  "name": "KAB. LIMA PULUH KOTA",
+  "province": "SUMATERA BARAT",
+  "latitude": -0.0168,
+  "longitude": 100.5872,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "0504",
+  "name": "KAB. LINGGA",
+  "province": "KEPULAUAN RIAU",
+  "latitude": -0.2667,
+  "longitude": 104.4833,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "1803",
+  "name": "KAB. LOMBOK BARAT",
+  "province": "NUSA TENGGARA BARAT",
+  "latitude": -8.7167,
+  "longitude": 116.1167,
+  "timeZoneID": "Asia/Makassar"
+ },
+ {
+  "id": "1804",
+  "name": "KAB. LOMBOK TENGAH",
+  "province": "NUSA TENGGARA BARAT",
+  "latitude": -8.7,
+  "longitude": 116.2667,
+  "timeZoneID": "Asia/Makassar"
+ },
+ {
+  "id": "1805",
+  "name": "KAB. LOMBOK TIMUR",
+  "province": "NUSA TENGGARA BARAT",
+  "latitude": -8.65,
+  "longitude": 116.5333,
+  "timeZoneID": "Asia/Makassar"
+ },
+ {
+  "id": "1806",
+  "name": "KAB. LOMBOK UTARA",
+  "province": "NUSA TENGGARA BARAT",
+  "latitude": -8.35,
+  "longitude": 116.15,
+  "timeZoneID": "Asia/Makassar"
+ },
+ {
+  "id": "1611",
+  "name": "KAB. LUMAJANG",
+  "province": "JAWA TIMUR",
+  "latitude": -8.1333,
+  "longitude": 113.2167,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "2609",
+  "name": "KAB. LUWU",
+  "province": "SULAWESI SELATAN",
+  "latitude": -3.3483,
+  "longitude": 120.2211,
+  "timeZoneID": "Asia/Makassar"
+ },
+ {
+  "id": "2610",
+  "name": "KAB. LUWU TIMUR",
+  "province": "SULAWESI SELATAN",
+  "latitude": -2.5319,
+  "longitude": 121.1231,
+  "timeZoneID": "Asia/Makassar"
+ },
+ {
+  "id": "2611",
+  "name": "KAB. LUWU UTARA",
+  "province": "SULAWESI SELATAN",
+  "latitude": -2.6,
+  "longitude": 120.25,
+  "timeZoneID": "Asia/Makassar"
+ },
+ {
+  "id": "1612",
+  "name": "KAB. MADIUN",
+  "province": "JAWA TIMUR",
+  "latitude": -7.6167,
+  "longitude": 111.65,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "1416",
+  "name": "KAB. MAGELANG",
+  "province": "JAWA TENGAH",
+  "latitude": -7.6575,
+  "longitude": 110.2731,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "1613",
+  "name": "KAB. MAGETAN",
+  "province": "JAWA TIMUR",
+  "latitude": -7.65,
+  "longitude": 111.3667,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "2305",
+  "name": "KAB. MAHAKAM ULU",
+  "province": "KALIMANTAN TIMUR",
+  "latitude": 0.5,
+  "longitude": 115.28,
+  "timeZoneID": "Asia/Makassar"
+ },
+ {
+  "id": "1212",
+  "name": "KAB. MAJALENGKA",
+  "province": "JAWA BARAT",
+  "latitude": -6.8353,
+  "longitude": 108.2277,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "3001",
+  "name": "KAB. MAJENE",
+  "province": "SULAWESI BARAT",
+  "latitude": -3.5475,
+  "longitude": 118.9579,
+  "timeZoneID": "Asia/Makassar"
+ },
+ {
+  "id": "1907",
+  "name": "KAB. MALAKA",
+  "province": "NUSA TENGGARA TIMUR",
+  "latitude": -9.5672,
+  "longitude": 124.9075,
+  "timeZoneID": "Asia/Makassar"
+ },
+ {
+  "id": "1614",
+  "name": "KAB. MALANG",
+  "province": "JAWA TIMUR",
+  "latitude": -7.9797,
+  "longitude": 112.6304,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "2402",
+  "name": "KAB. MALINAU",
+  "province": "KALIMANTAN UTARA",
+  "latitude": 3.53,
+  "longitude": 116.6333,
+  "timeZoneID": "Asia/Makassar"
+ },
+ {
+  "id": "3104",
+  "name": "KAB. MALUKU BARAT DAYA",
+  "province": "MALUKU",
+  "latitude": -8.1702,
+  "longitude": 127.7889,
+  "timeZoneID": "Asia/Jayapura"
+ },
+ {
+  "id": "3105",
+  "name": "KAB. MALUKU TENGAH",
+  "province": "MALUKU",
+  "latitude": -3.2997,
+  "longitude": 128.9565,
+  "timeZoneID": "Asia/Jayapura"
+ },
+ {
+  "id": "3106",
+  "name": "KAB. MALUKU TENGGARA",
+  "province": "MALUKU",
+  "latitude": -5.656,
+  "longitude": 132.744,
+  "timeZoneID": "Asia/Jayapura"
+ },
+ {
+  "id": "3107",
+  "name": "KAB. MALUKU TENGGARA BARAT",
+  "province": "MALUKU",
+  "latitude": -7.98,
+  "longitude": 131.3,
+  "timeZoneID": "Asia/Jayapura"
+ },
+ {
+  "id": "3002",
+  "name": "KAB. MAMASA",
+  "province": "SULAWESI BARAT",
+  "latitude": -2.9431,
+  "longitude": 119.383,
+  "timeZoneID": "Asia/Makassar",
+  "horizon": 2.0
+ },
+ {
+  "id": "3312",
+  "name": "KAB. MAMBERAMO RAYA",
+  "province": "PAPUA",
+  "latitude": -2.3356,
+  "longitude": 138.0323,
+  "timeZoneID": "Asia/Jayapura"
+ },
+ {
+  "id": "3313",
+  "name": "KAB. MAMBERAMO TENGAH",
+  "province": "PAPUA",
+  "latitude": -3.6633,
+  "longitude": 139.0667,
+  "timeZoneID": "Asia/Jayapura",
+  "horizon": 2.0
+ },
+ {
+  "id": "3003",
+  "name": "KAB. MAMUJU",
+  "province": "SULAWESI BARAT",
+  "latitude": -2.6833,
+  "longitude": 118.9,
+  "timeZoneID": "Asia/Makassar"
+ },
+ {
+  "id": "3004",
+  "name": "KAB. MAMUJU TENGAH",
+  "province": "SULAWESI BARAT",
+  "latitude": -2.0901,
+  "longitude": 119.4881,
+  "timeZoneID": "Asia/Makassar"
+ },
+ {
+  "id": "3005",
+  "name": "KAB. MAMUJU UTARA",
+  "province": "SULAWESI BARAT",
+  "latitude": -1.17,
+  "longitude": 119.38,
+  "timeZoneID": "Asia/Makassar"
+ },
+ {
+  "id": "0211",
+  "name": "KAB. MANDAILING NATAL",
+  "province": "SUMATERA UTARA",
+  "latitude": 0.8838,
+  "longitude": 99.5549,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "1908",
+  "name": "KAB. MANGGARAI",
+  "province": "NUSA TENGGARA TIMUR",
+  "latitude": -8.6127,
+  "longitude": 120.4626,
+  "timeZoneID": "Asia/Makassar",
+  "horizon": 2.0
+ },
+ {
+  "id": "1909",
+  "name": "KAB. MANGGARAI BARAT",
+  "province": "NUSA TENGGARA TIMUR",
+  "latitude": -8.6448,
+  "longitude": 119.8828,
+  "timeZoneID": "Asia/Makassar"
+ },
+ {
+  "id": "1910",
+  "name": "KAB. MANGGARAI TIMUR",
+  "province": "NUSA TENGGARA TIMUR",
+  "latitude": -8.75,
+  "longitude": 120.6086,
+  "timeZoneID": "Asia/Makassar"
+ },
+ {
+  "id": "3403",
+  "name": "KAB. MANOKWARI",
+  "province": "PAPUA BARAT",
+  "latitude": -0.8629,
+  "longitude": 134.064,
+  "timeZoneID": "Asia/Jayapura"
+ },
+ {
+  "id": "3404",
+  "name": "KAB. MANOKWARI SELATAN",
+  "province": "PAPUA BARAT",
+  "latitude": -1.5298,
+  "longitude": 134.1873,
+  "timeZoneID": "Asia/Jayapura"
+ },
+ {
+  "id": "3314",
+  "name": "KAB. MAPPI",
+  "province": "PAPUA",
+  "latitude": -6.4997,
+  "longitude": 139.3444,
+  "timeZoneID": "Asia/Jayapura"
+ },
+ {
+  "id": "2612",
+  "name": "KAB. MAROS",
+  "province": "SULAWESI SELATAN",
+  "latitude": -5.0165,
+  "longitude": 119.5745,
+  "timeZoneID": "Asia/Makassar"
+ },
+ {
+  "id": "3405",
+  "name": "KAB. MAYBRAT",
+  "province": "PAPUA BARAT",
+  "latitude": -1.2155,
+  "longitude": 132.3509,
+  "timeZoneID": "Asia/Jayapura"
+ },
+ {
+  "id": "2007",
+  "name": "KAB. MELAWI",
+  "province": "KALIMANTAN BARAT",
+  "latitude": -0.3361,
+  "longitude": 111.6981,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "2008",
+  "name": "KAB. MEMPAWAH",
+  "province": "KALIMANTAN BARAT",
+  "latitude": 0.25,
+  "longitude": 109.1667,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "0604",
+  "name": "KAB. MERANGIN",
+  "province": "JAMBI",
+  "latitude": -2.0692,
+  "longitude": 102.1328,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "3315",
+  "name": "KAB. MERAUKE",
+  "province": "PAPUA",
+  "latitude": -8.4967,
+  "longitude": 140.4067,
+  "timeZoneID": "Asia/Jayapura"
+ },
+ {
+  "id": "1006",
+  "name": "KAB. MESUJI",
+  "province": "LAMPUNG",
+  "latitude": -4.0439,
+  "longitude": 105.4013,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "3316",
+  "name": "KAB. MIMIKA",
+  "province": "PAPUA",
+  "latitude": -4.5436,
+  "longitude": 136.8956,
+  "timeZoneID": "Asia/Jayapura"
+ },
+ {
+  "id": "2908",
+  "name": "KAB. MINAHASA",
+  "province": "SULAWESI UTARA",
+  "latitude": 1.3037,
+  "longitude": 124.92,
+  "timeZoneID": "Asia/Makassar",
+  "horizon": 2.0
+ },
+ {
+  "id": "2909",
+  "name": "KAB. MINAHASA SELATAN",
+  "province": "SULAWESI UTARA",
+  "latitude": 1.1833,
+  "longitude": 124.57,
+  "timeZoneID": "Asia/Makassar"
+ },
+ {
+  "id": "2910",
+  "name": "KAB. MINAHASA TENGGARA",
+  "province": "SULAWESI UTARA",
+  "latitude": 1.0563,
+  "longitude": 124.7925,
+  "timeZoneID": "Asia/Makassar"
+ },
+ {
+  "id": "2911",
+  "name": "KAB. MINAHASA UTARA",
+  "province": "SULAWESI UTARA",
+  "latitude": 1.4025,
+  "longitude": 124.96,
+  "timeZoneID": "Asia/Makassar"
+ },
+ {
+  "id": "1615",
+  "name": "KAB. MOJOKERTO",
+  "province": "JAWA TIMUR",
+  "latitude": -7.55,
+  "longitude": 112.5,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "2806",
+  "name": "KAB. MOROWALI",
+  "province": "SULAWESI TENGAH",
+  "latitude": -2.8185,
+  "longitude": 121.8608,
+  "timeZoneID": "Asia/Makassar"
+ },
+ {
+  "id": "2807",
+  "name": "KAB. MOROWALI UTARA",
+  "province": "SULAWESI TENGAH",
+  "latitude": -1.7207,
+  "longitude": 121.2465,
+  "timeZoneID": "Asia/Makassar"
+ },
+ {
+  "id": "0804",
+  "name": "KAB. MUARA ENIM",
+  "province": "SUMATERA SELATAN",
+  "latitude": -3.6127,
+  "longitude": 103.7441,
+  "timeZoneID": "Asia/Jakarta",
+  "horizon": 1.05
+ },
+ {
+  "id": "0605",
+  "name": "KAB. MUARO JAMBI",
+  "province": "JAMBI",
+  "latitude": -1.4495,
+  "longitude": 103.5161,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "0707",
+  "name": "KAB. MUKOMUKO",
+  "province": "BENGKULU",
+  "latitude": -2.5529,
+  "longitude": 101.1042,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "2713",
+  "name": "KAB. MUNA",
+  "province": "SULAWESI TENGGARA",
+  "latitude": -4.8425,
+  "longitude": 122.648,
+  "timeZoneID": "Asia/Makassar"
+ },
+ {
+  "id": "2714",
+  "name": "KAB. MUNA BARAT",
+  "province": "SULAWESI TENGGARA",
+  "latitude": -4.8333,
+  "longitude": 122.4833,
+  "timeZoneID": "Asia/Makassar"
+ },
+ {
+  "id": "2210",
+  "name": "KAB. MURUNG RAYA",
+  "province": "KALIMANTAN TENGAH",
+  "latitude": -0.6683,
+  "longitude": 114.5733,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "0805",
+  "name": "KAB. MUSI BANYUASIN",
+  "province": "SUMATERA SELATAN",
+  "latitude": -2.8939,
+  "longitude": 103.8125,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "0806",
+  "name": "KAB. MUSI RAWAS",
+  "province": "SUMATERA SELATAN",
+  "latitude": -3.2833,
+  "longitude": 103.03,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "0807",
+  "name": "KAB. MUSI RAWAS UTARA",
+  "province": "SUMATERA SELATAN",
+  "latitude": -2.7352,
+  "longitude": 102.9015,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "3317",
+  "name": "KAB. NABIRE",
+  "province": "PAPUA",
+  "latitude": -3.5402,
+  "longitude": 135.5551,
+  "timeZoneID": "Asia/Jayapura"
+ },
+ {
+  "id": "0115",
+  "name": "KAB. NAGAN RAYA",
+  "province": "ACEH",
+  "latitude": 4.1689,
+  "longitude": 96.3244,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "1912",
+  "name": "KAB. NAGEKEO",
+  "province": "NUSA TENGGARA TIMUR",
+  "latitude": -8.5521,
+  "longitude": 121.3096,
+  "timeZoneID": "Asia/Makassar"
+ },
+ {
+  "id": "0505",
+  "name": "KAB. NATUNA",
+  "province": "KEPULAUAN RIAU",
+  "latitude": 4.0,
+  "longitude": 108.25,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "3318",
+  "name": "KAB. NDUGA",
+  "province": "PAPUA",
+  "latitude": -4.6009,
+  "longitude": 138.3809,
+  "timeZoneID": "Asia/Jayapura"
+ },
+ {
+  "id": "1911",
+  "name": "KAB. NGADA",
+  "province": "NUSA TENGGARA TIMUR",
+  "latitude": -8.7867,
+  "longitude": 120.98,
+  "timeZoneID": "Asia/Makassar",
+  "horizon": 2.0
+ },
+ {
+  "id": "1616",
+  "name": "KAB. NGANJUK",
+  "province": "JAWA TIMUR",
+  "latitude": -7.6,
+  "longitude": 111.9333,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "1617",
+  "name": "KAB. NGAWI",
+  "province": "JAWA TIMUR",
+  "latitude": -7.4636,
+  "longitude": 111.2983,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "0212",
+  "name": "KAB. NIAS",
+  "province": "SUMATERA UTARA",
+  "latitude": 1.0333,
+  "longitude": 97.7667,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "0213",
+  "name": "KAB. NIAS BARAT",
+  "province": "SUMATERA UTARA",
+  "latitude": 1.0597,
+  "longitude": 97.5861,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "0214",
+  "name": "KAB. NIAS SELATAN",
+  "province": "SUMATERA UTARA",
+  "latitude": 0.5834,
+  "longitude": 97.7777,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "0215",
+  "name": "KAB. NIAS UTARA",
+  "province": "SUMATERA UTARA",
+  "latitude": 1.3875,
+  "longitude": 98.35,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "2403",
+  "name": "KAB. NUNUKAN",
+  "province": "KALIMANTAN UTARA",
+  "latitude": 4.1333,
+  "longitude": 117.66,
+  "timeZoneID": "Asia/Makassar"
+ },
+ {
+  "id": "0808",
+  "name": "KAB. OGAN ILIR",
+  "province": "SUMATERA SELATAN",
+  "latitude": -3.4319,
+  "longitude": 104.6273,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "0809",
+  "name": "KAB. OGAN KOMERING ILIR",
+  "province": "SUMATERA SELATAN",
+  "latitude": -3.3967,
+  "longitude": 104.8367,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "0810",
+  "name": "KAB. OGAN KOMERING ULU",
+  "province": "SUMATERA SELATAN",
+  "latitude": -4.1333,
+  "longitude": 104.0333,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "0811",
+  "name": "KAB. OGAN KOMERING ULU SELATAN",
+  "province": "SUMATERA SELATAN",
+  "latitude": -4.6573,
+  "longitude": 104.0066,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "0812",
+  "name": "KAB. OGAN KOMERING ULU TIMUR",
+  "province": "SUMATERA SELATAN",
+  "latitude": -4.3268,
+  "longitude": 104.3421,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "1618",
+  "name": "KAB. PACITAN",
+  "province": "JAWA TIMUR",
+  "latitude": -8.1333,
+  "longitude": 111.1667,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "0216",
+  "name": "KAB. PADANG LAWAS",
+  "province": "SUMATERA UTARA",
+  "latitude": 1.126,
+  "longitude": 99.8133,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "0217",
+  "name": "KAB. PADANG LAWAS UTARA",
+  "province": "SUMATERA UTARA",
+  "latitude": 1.4601,
+  "longitude": 99.6735,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "0305",
+  "name": "KAB. PADANG PARIAMAN",
+  "province": "SUMATERA BARAT",
+  "latitude": -0.6,
+  "longitude": 100.2833,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "0218",
+  "name": "KAB. PAKPAK BHARAT",
+  "province": "SUMATERA UTARA",
+  "latitude": 2.5467,
+  "longitude": 98.3233,
+  "timeZoneID": "Asia/Jakarta",
+  "horizon": 2.0
+ },
+ {
+  "id": "1619",
+  "name": "KAB. PAMEKASAN",
+  "province": "JAWA TIMUR",
+  "latitude": -7.0667,
+  "longitude": 113.5,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "1102",
+  "name": "KAB. PANDEGLANG",
+  "province": "BANTEN",
+  "latitude": -6.3092,
+  "longitude": 106.1047,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "1213",
+  "name": "KAB. PANGANDARAN",
+  "province": "JAWA BARAT",
+  "latitude": -7.7017,
+  "longitude": 108.4942,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "2613",
+  "name": "KAB. PANGKAJENE DAN KEPULAUAN",
+  "province": "SULAWESI SELATAN",
+  "latitude": -4.75,
+  "longitude": 119.5,
+  "timeZoneID": "Asia/Makassar"
+ },
+ {
+  "id": "3319",
+  "name": "KAB. PANIAI",
+  "province": "PAPUA",
+  "latitude": -6.05,
+  "longitude": 136.41,
+  "timeZoneID": "Asia/Jayapura",
+  "horizon": 1.2
+ },
+ {
+  "id": "2808",
+  "name": "KAB. PARIGI MOUTONG",
+  "province": "SULAWESI TENGAH",
+  "latitude": -0.7632,
+  "longitude": 120.1584,
+  "timeZoneID": "Asia/Makassar"
+ },
+ {
+  "id": "0306",
+  "name": "KAB. PASAMAN",
+  "province": "SUMATERA BARAT",
+  "latitude": 0.1667,
+  "longitude": 100.117,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "0307",
+  "name": "KAB. PASAMAN BARAT",
+  "province": "SUMATERA BARAT",
+  "latitude": 0.1015,
+  "longitude": 99.8297,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "2306",
+  "name": "KAB. PASER",
+  "province": "KALIMANTAN TIMUR",
+  "latitude": -1.9552,
+  "longitude": 116.2154,
+  "timeZoneID": "Asia/Makassar"
+ },
+ {
+  "id": "1620",
+  "name": "KAB. PASURUAN",
+  "province": "JAWA TIMUR",
+  "latitude": -7.7333,
+  "longitude": 112.8333,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "1417",
+  "name": "KAB. PATI",
+  "province": "JAWA TENGAH",
+  "latitude": -6.7667,
+  "longitude": 111.1,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "3406",
+  "name": "KAB. PEGUNUNGAN ARFAK",
+  "province": "PAPUA BARAT",
+  "latitude": -3.0852,
+  "longitude": 133.9259,
+  "timeZoneID": "Asia/Jayapura",
+  "horizon": 1.3
+ },
+ {
+  "id": "3320",
+  "name": "KAB. PEGUNUNGAN BINTANG",
+  "province": "PAPUA",
+  "latitude": -4.8817,
+  "longitude": 140.6254,
+  "timeZoneID": "Asia/Jayapura",
+  "horizon": 2.0
+ },
+ {
+  "id": "1418",
+  "name": "KAB. PEKALONGAN",
+  "province": "JAWA TENGAH",
+  "latitude": -6.8825,
+  "longitude": 109.67,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "0407",
+  "name": "KAB. PELALAWAN",
+  "province": "RIAU",
+  "latitude": 0.3282,
+  "longitude": 101.8661,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "1419",
+  "name": "KAB. PEMALANG",
+  "province": "JAWA TENGAH",
+  "latitude": -7.0333,
+  "longitude": 109.4,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "2307",
+  "name": "KAB. PENAJAM PASER UTARA",
+  "province": "KALIMANTAN TIMUR",
+  "latitude": -1.2917,
+  "longitude": 116.5138,
+  "timeZoneID": "Asia/Makassar"
+ },
+ {
+  "id": "0813",
+  "name": "KAB. PENUKAL ABAB LEMATANG ILIR",
+  "province": "SUMATERA SELATAN",
+  "latitude": -3.2834,
+  "longitude": 103.8272,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "1007",
+  "name": "KAB. PESAWARAN",
+  "province": "LAMPUNG",
+  "latitude": -5.4298,
+  "longitude": 105.179,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "1008",
+  "name": "KAB. PESISIR BARAT",
+  "province": "LAMPUNG",
+  "latitude": -5.1888,
+  "longitude": 103.9359,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "0308",
+  "name": "KAB. PESISIR SELATAN",
+  "province": "SUMATERA BARAT",
+  "latitude": -1.35,
+  "longitude": 100.567,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "0116",
+  "name": "KAB. PIDIE",
+  "province": "ACEH",
+  "latitude": 5.42,
+  "longitude": 95.94,
+  "timeZoneID": "Asia/Jakarta",
+  "horizon": 1.05
+ },
+ {
+  "id": "0117",
+  "name": "KAB. PIDIE JAYA",
+  "province": "ACEH",
+  "latitude": 5.15,
+  "longitude": 96.2167,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "2614",
+  "name": "KAB. PINRANG",
+  "province": "SULAWESI SELATAN",
+  "latitude": -3.7833,
+  "longitude": 119.633,
+  "timeZoneID": "Asia/Makassar"
+ },
+ {
+  "id": "2505",
+  "name": "KAB. POHUWATO",
+  "province": "GORONTALO",
+  "latitude": 0.4698,
+  "longitude": 121.9358,
+  "timeZoneID": "Asia/Makassar"
+ },
+ {
+  "id": "3006",
+  "name": "KAB. POLEWALI MANDAR",
+  "province": "SULAWESI BARAT",
+  "latitude": -3.4133,
+  "longitude": 119.325,
+  "timeZoneID": "Asia/Makassar"
+ },
+ {
+  "id": "1621",
+  "name": "KAB. PONOROGO",
+  "province": "JAWA TIMUR",
+  "latitude": -7.8686,
+  "longitude": 111.4619,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "2809",
+  "name": "KAB. POSO",
+  "province": "SULAWESI TENGAH",
+  "latitude": -1.4,
+  "longitude": 120.75,
+  "timeZoneID": "Asia/Makassar"
+ },
+ {
+  "id": "1009",
+  "name": "KAB. PRINGSEWU",
+  "province": "LAMPUNG",
+  "latitude": -5.4221,
+  "longitude": 104.9345,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "1622",
+  "name": "KAB. PROBOLINGGO",
+  "province": "JAWA TIMUR",
+  "latitude": -7.7353,
+  "longitude": 113.4717,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "2211",
+  "name": "KAB. PULANG PISAU",
+  "province": "KALIMANTAN TENGAH",
+  "latitude": -2.7486,
+  "longitude": 114.2623,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "3207",
+  "name": "KAB. PULAU MOROTAI",
+  "province": "MALUKU UTARA",
+  "latitude": 2.3,
+  "longitude": 128.4,
+  "timeZoneID": "Asia/Jayapura"
+ },
+ {
+  "id": "3208",
+  "name": "KAB. PULAU TALIABU",
+  "province": "MALUKU UTARA",
+  "latitude": -1.98,
+  "longitude": 124.38,
+  "timeZoneID": "Asia/Jayapura"
+ },
+ {
+  "id": "3321",
+  "name": "KAB. PUNCAK",
+  "province": "PAPUA",
+  "latitude": -6.292,
+  "longitude": 137.657,
+  "timeZoneID": "Asia/Jayapura",
+  "horizon": 1.1
+ },
+ {
+  "id": "3322",
+  "name": "KAB. PUNCAK JAYA",
+  "province": "PAPUA",
+  "latitude": -5.6607,
+  "longitude": 137.9661,
+  "timeZoneID": "Asia/Jayapura",
+  "horizon": 1.25
+ },
+ {
+  "id": "1420",
+  "name": "KAB. PURBALINGGA",
+  "province": "JAWA TENGAH",
+  "latitude": -7.2833,
+  "longitude": 109.35,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "1214",
+  "name": "KAB. PURWAKARTA",
+  "province": "JAWA BARAT",
+  "latitude": -6.5386,
+  "longitude": 107.4436,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "1421",
+  "name": "KAB. PURWOREJO",
+  "province": "JAWA TENGAH",
+  "latitude": -7.7167,
+  "longitude": 110.0167,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "3407",
+  "name": "KAB. RAJA AMPAT",
+  "province": "PAPUA BARAT",
+  "latitude": -0.48,
+  "longitude": 130.8,
+  "timeZoneID": "Asia/Jayapura"
+ },
+ {
+  "id": "0708",
+  "name": "KAB. REJANG LEBONG",
+  "province": "BENGKULU",
+  "latitude": -3.4633,
+  "longitude": 102.5467,
+  "timeZoneID": "Asia/Jakarta",
+  "horizon": 2.0
+ },
+ {
+  "id": "1422",
+  "name": "KAB. REMBANG",
+  "province": "JAWA TENGAH",
+  "latitude": -6.7167,
+  "longitude": 111.35,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "0408",
+  "name": "KAB. ROKAN HILIR",
+  "province": "RIAU",
+  "latitude": 2.166,
+  "longitude": 100.8251,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "0409",
+  "name": "KAB. ROKAN HULU",
+  "province": "RIAU",
+  "latitude": 0.9333,
+  "longitude": 100.5,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "1913",
+  "name": "KAB. ROTE NDAO",
+  "province": "NUSA TENGGARA TIMUR",
+  "latitude": -10.7467,
+  "longitude": 123.0633,
+  "timeZoneID": "Asia/Makassar"
+ },
+ {
+  "id": "1914",
+  "name": "KAB. SABU RAIJUA",
+  "province": "NUSA TENGGARA TIMUR",
+  "latitude": -10.5629,
+  "longitude": 121.7889,
+  "timeZoneID": "Asia/Makassar"
+ },
+ {
+  "id": "2009",
+  "name": "KAB. SAMBAS",
+  "province": "KALIMANTAN BARAT",
+  "latitude": 1.4167,
+  "longitude": 109.3333,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "0219",
+  "name": "KAB. SAMOSIR",
+  "province": "SUMATERA UTARA",
+  "latitude": 2.5402,
+  "longitude": 98.7052,
+  "timeZoneID": "Asia/Jakarta",
+  "horizon": 1.95
+ },
+ {
+  "id": "1623",
+  "name": "KAB. SAMPANG",
+  "province": "JAWA TIMUR",
+  "latitude": -7.05,
+  "longitude": 113.25,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "2010",
+  "name": "KAB. SANGGAU",
+  "province": "KALIMANTAN BARAT",
+  "latitude": 0.1234,
+  "longitude": 110.597,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "3323",
+  "name": "KAB. SARMI",
+  "province": "PAPUA",
+  "latitude": -1.8467,
+  "longitude": 138.7433,
+  "timeZoneID": "Asia/Jayapura"
+ },
+ {
+  "id": "0606",
+  "name": "KAB. SAROLANGUN",
+  "province": "JAMBI",
+  "latitude": -2.3,
+  "longitude": 102.65,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "2011",
+  "name": "KAB. SEKADAU",
+  "province": "KALIMANTAN BARAT",
+  "latitude": 0.0348,
+  "longitude": 110.9507,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "0709",
+  "name": "KAB. SELUMA",
+  "province": "BENGKULU",
+  "latitude": -3.9664,
+  "longitude": 102.4743,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "1423",
+  "name": "KAB. SEMARANG",
+  "province": "JAWA TENGAH",
+  "latitude": -7.2656,
+  "longitude": 110.3358,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "3108",
+  "name": "KAB. SERAM BAGIAN BARAT",
+  "province": "MALUKU",
+  "latitude": -3.0691,
+  "longitude": 128.2029,
+  "timeZoneID": "Asia/Jayapura"
+ },
+ {
+  "id": "3109",
+  "name": "KAB. SERAM BAGIAN TIMUR",
+  "province": "MALUKU",
+  "latitude": -3.1031,
+  "longitude": 130.4908,
+  "timeZoneID": "Asia/Jayapura"
+ },
+ {
+  "id": "1103",
+  "name": "KAB. SERANG",
+  "province": "BANTEN",
+  "latitude": -6.15,
+  "longitude": 106.0,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "0220",
+  "name": "KAB. SERDANG BEDAGAI",
+  "province": "SUMATERA UTARA",
+  "latitude": 3.3667,
+  "longitude": 99.0333,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "2213",
+  "name": "KAB. SERUYAN",
+  "province": "KALIMANTAN TENGAH",
+  "latitude": -3.3833,
+  "longitude": 112.55,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "0410",
+  "name": "KAB. SIAK",
+  "province": "RIAU",
+  "latitude": 0.9744,
+  "longitude": 102.0133,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "2615",
+  "name": "KAB. SIDENRENG RAPPANG",
+  "province": "SULAWESI SELATAN",
+  "latitude": -3.9269,
+  "longitude": 119.796,
+  "timeZoneID": "Asia/Makassar"
+ },
+ {
+  "id": "1624",
+  "name": "KAB. SIDOARJO",
+  "province": "JAWA TIMUR",
+  "latitude": -7.453,
+  "longitude": 112.7173,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "2810",
+  "name": "KAB. SIGI",
+  "province": "SULAWESI TENGAH",
+  "latitude": -0.885,
+  "longitude": 119.887,
+  "timeZoneID": "Asia/Makassar"
+ },
+ {
+  "id": "0309",
+  "name": "KAB. SIJUNJUNG",
+  "province": "SUMATERA BARAT",
+  "latitude": -0.7006,
+  "longitude": 100.9775,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "1915",
+  "name": "KAB. SIKKA",
+  "province": "NUSA TENGGARA TIMUR",
+  "latitude": -8.6164,
+  "longitude": 122.2081,
+  "timeZoneID": "Asia/Makassar"
+ },
+ {
+  "id": "0221",
+  "name": "KAB. SIMALUNGUN",
+  "province": "SUMATERA UTARA",
+  "latitude": 2.65,
+  "longitude": 98.94,
+  "timeZoneID": "Asia/Jakarta",
+  "horizon": 2.0
+ },
+ {
+  "id": "0118",
+  "name": "KAB. SIMEULUE",
+  "province": "ACEH",
+  "latitude": 2.4867,
+  "longitude": 96.3933,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "2616",
+  "name": "KAB. SINJAI",
+  "province": "SULAWESI SELATAN",
+  "latitude": -5.1993,
+  "longitude": 120.1544,
+  "timeZoneID": "Asia/Makassar"
+ },
+ {
+  "id": "2012",
+  "name": "KAB. SINTANG",
+  "province": "KALIMANTAN BARAT",
+  "latitude": -0.0733,
+  "longitude": 111.4933,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "1625",
+  "name": "KAB. SITUBONDO",
+  "province": "JAWA TIMUR",
+  "latitude": -7.7167,
+  "longitude": 114.05,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "1504",
+  "name": "KAB. SLEMAN",
+  "province": "D.I. YOGYAKARTA",
+  "latitude": -7.6817,
+  "longitude": 110.3233,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "0310",
+  "name": "KAB. SOLOK",
+  "province": "SUMATERA BARAT",
+  "latitude": -0.9567,
+  "longitude": 100.6267,
+  "timeZoneID": "Asia/Jakarta",
+  "horizon": 2.0
+ },
+ {
+  "id": "0311",
+  "name": "KAB. SOLOK SELATAN",
+  "province": "SUMATERA BARAT",
+  "latitude": -1.5433,
+  "longitude": 101.247,
+  "timeZoneID": "Asia/Jakarta",
+  "horizon": 2.0
+ },
+ {
+  "id": "2617",
+  "name": "KAB. SOPPENG",
+  "province": "SULAWESI SELATAN",
+  "latitude": -4.3486,
+  "longitude": 119.8825,
+  "timeZoneID": "Asia/Makassar"
+ },
+ {
+  "id": "3408",
+  "name": "KAB. SORONG",
+  "province": "PAPUA BARAT",
+  "latitude": -1.1,
+  "longitude": 131.5167,
+  "timeZoneID": "Asia/Jayapura"
+ },
+ {
+  "id": "3409",
+  "name": "KAB. SORONG SELATAN",
+  "province": "PAPUA BARAT",
+  "latitude": -1.4549,
+  "longitude": 132.0164,
+  "timeZoneID": "Asia/Jayapura"
+ },
+ {
+  "id": "1424",
+  "name": "KAB. SRAGEN",
+  "province": "JAWA TENGAH",
+  "latitude": -7.4128,
+  "longitude": 110.935,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "1215",
+  "name": "KAB. SUBANG",
+  "province": "JAWA BARAT",
+  "latitude": -6.5698,
+  "longitude": 107.7628,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "1216",
+  "name": "KAB. SUKABUMI",
+  "province": "JAWA BARAT",
+  "latitude": -6.9873,
+  "longitude": 106.5511,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "2212",
+  "name": "KAB. SUKAMARA",
+  "province": "KALIMANTAN TENGAH",
+  "latitude": -2.6267,
+  "longitude": 111.2368,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "1425",
+  "name": "KAB. SUKOHARJO",
+  "province": "JAWA TENGAH",
+  "latitude": -7.6833,
+  "longitude": 110.8333,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "1916",
+  "name": "KAB. SUMBA BARAT",
+  "province": "NUSA TENGGARA TIMUR",
+  "latitude": -9.5667,
+  "longitude": 119.45,
+  "timeZoneID": "Asia/Makassar"
+ },
+ {
+  "id": "1917",
+  "name": "KAB. SUMBA BARAT DAYA",
+  "province": "NUSA TENGGARA TIMUR",
+  "latitude": -9.5622,
+  "longitude": 119.0891,
+  "timeZoneID": "Asia/Makassar"
+ },
+ {
+  "id": "1918",
+  "name": "KAB. SUMBA TENGAH",
+  "province": "NUSA TENGGARA TIMUR",
+  "latitude": -9.6294,
+  "longitude": 119.6191,
+  "timeZoneID": "Asia/Makassar"
+ },
+ {
+  "id": "1919",
+  "name": "KAB. SUMBA TIMUR",
+  "province": "NUSA TENGGARA TIMUR",
+  "latitude": -9.8833,
+  "longitude": 120.25,
+  "timeZoneID": "Asia/Makassar"
+ },
+ {
+  "id": "1807",
+  "name": "KAB. SUMBAWA",
+  "province": "NUSA TENGGARA BARAT",
+  "latitude": -8.5148,
+  "longitude": 117.4315,
+  "timeZoneID": "Asia/Makassar"
+ },
+ {
+  "id": "1808",
+  "name": "KAB. SUMBAWA BARAT",
+  "province": "NUSA TENGGARA BARAT",
+  "latitude": -8.7874,
+  "longitude": 116.926,
+  "timeZoneID": "Asia/Makassar"
+ },
+ {
+  "id": "1217",
+  "name": "KAB. SUMEDANG",
+  "province": "JAWA BARAT",
+  "latitude": -6.85,
+  "longitude": 107.9167,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "1626",
+  "name": "KAB. SUMENEP",
+  "province": "JAWA TIMUR",
+  "latitude": -7.0167,
+  "longitude": 113.8667,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "3324",
+  "name": "KAB. SUPIORI",
+  "province": "PAPUA",
+  "latitude": -0.7333,
+  "longitude": 135.583,
+  "timeZoneID": "Asia/Jayapura"
+ },
+ {
+  "id": "2108",
+  "name": "KAB. TABALONG",
+  "province": "KALIMANTAN SELATAN",
+  "latitude": -2.1647,
+  "longitude": 115.3822,
+  "timeZoneID": "Asia/Makassar"
+ },
+ {
+  "id": "1708",
+  "name": "KAB. TABANAN",
+  "province": "BALI",
+  "latitude": -8.5511,
+  "longitude": 115.1216,
+  "timeZoneID": "Asia/Makassar"
+ },
+ {
+  "id": "2618",
+  "name": "KAB. TAKALAR",
+  "province": "SULAWESI SELATAN",
+  "latitude": -5.4167,
+  "longitude": 119.5833,
+  "timeZoneID": "Asia/Makassar"
+ },
+ {
+  "id": "3410",
+  "name": "KAB. TAMBRAUW",
+  "province": "PAPUA BARAT",
+  "latitude": -0.5051,
+  "longitude": 132.0896,
+  "timeZoneID": "Asia/Jayapura"
+ },
+ {
+  "id": "2404",
+  "name": "KAB. TANA TIDUNG",
+  "province": "KALIMANTAN UTARA",
+  "latitude": 3.61,
+  "longitude": 116.89,
+  "timeZoneID": "Asia/Makassar"
+ },
+ {
+  "id": "2619",
+  "name": "KAB. TANA TORAJA",
+  "province": "SULAWESI SELATAN",
+  "latitude": -3.0967,
+  "longitude": 119.85,
+  "timeZoneID": "Asia/Makassar",
+  "horizon": 2.0
+ },
+ {
+  "id": "2109",
+  "name": "KAB. TANAH BUMBU",
+  "province": "KALIMANTAN SELATAN",
+  "latitude": -3.4836,
+  "longitude": 115.9479,
+  "timeZoneID": "Asia/Makassar"
+ },
+ {
+  "id": "0312",
+  "name": "KAB. TANAH DATAR",
+  "province": "SUMATERA BARAT",
+  "latitude": -0.45,
+  "longitude": 100.583,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "2110",
+  "name": "KAB. TANAH LAUT",
+  "province": "KALIMANTAN SELATAN",
+  "latitude": -3.7997,
+  "longitude": 114.7826,
+  "timeZoneID": "Asia/Makassar"
+ },
+ {
+  "id": "1104",
+  "name": "KAB. TANGERANG",
+  "province": "BANTEN",
+  "latitude": -6.2,
+  "longitude": 106.49,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "1012",
+  "name": "KAB. TANGGAMUS",
+  "province": "LAMPUNG",
+  "latitude": -5.4815,
+  "longitude": 104.6824,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "0607",
+  "name": "KAB. TANJUNG JABUNG BARAT",
+  "province": "JAMBI",
+  "latitude": -0.8263,
+  "longitude": 103.4615,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "0608",
+  "name": "KAB. TANJUNG JABUNG TIMUR",
+  "province": "JAMBI",
+  "latitude": -1.132,
+  "longitude": 103.6175,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "0222",
+  "name": "KAB. TAPANULI SELATAN",
+  "province": "SUMATERA UTARA",
+  "latitude": 1.5177,
+  "longitude": 99.3011,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "0223",
+  "name": "KAB. TAPANULI TENGAH",
+  "province": "SUMATERA UTARA",
+  "latitude": 1.69,
+  "longitude": 98.8167,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "0224",
+  "name": "KAB. TAPANULI UTARA",
+  "province": "SUMATERA UTARA",
+  "latitude": 2.0128,
+  "longitude": 98.9707,
+  "timeZoneID": "Asia/Jakarta",
+  "horizon": 2.0
+ },
+ {
+  "id": "2111",
+  "name": "KAB. TAPIN",
+  "province": "KALIMANTAN SELATAN",
+  "latitude": -2.9309,
+  "longitude": 115.1567,
+  "timeZoneID": "Asia/Makassar"
+ },
+ {
+  "id": "1218",
+  "name": "KAB. TASIKMALAYA",
+  "province": "JAWA BARAT",
+  "latitude": -7.3658,
+  "longitude": 108.1019,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "0609",
+  "name": "KAB. TEBO",
+  "province": "JAMBI",
+  "latitude": -1.3833,
+  "longitude": 102.317,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "1426",
+  "name": "KAB. TEGAL",
+  "province": "JAWA TENGAH",
+  "latitude": -6.8667,
+  "longitude": 109.15,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "3411",
+  "name": "KAB. TELUK BINTUNI",
+  "province": "PAPUA BARAT",
+  "latitude": -2.1204,
+  "longitude": 133.5211,
+  "timeZoneID": "Asia/Jayapura"
+ },
+ {
+  "id": "3412",
+  "name": "KAB. TELUK WONDAMA",
+  "province": "PAPUA BARAT",
+  "latitude": -2.7,
+  "longitude": 134.5,
+  "timeZoneID": "Asia/Jayapura"
+ },
+ {
+  "id": "1427",
+  "name": "KAB. TEMANGGUNG",
+  "province": "JAWA TENGAH",
+  "latitude": -7.32,
+  "longitude": 110.1767,
+  "timeZoneID": "Asia/Jakarta",
+  "horizon": 2.0
+ },
+ {
+  "id": "1920",
+  "name": "KAB. TIMOR TENGAH SELATAN",
+  "province": "NUSA TENGGARA TIMUR",
+  "latitude": -9.8617,
+  "longitude": 124.2747,
+  "timeZoneID": "Asia/Makassar",
+  "horizon": 2.0
+ },
+ {
+  "id": "1921",
+  "name": "KAB. TIMOR TENGAH UTARA",
+  "province": "NUSA TENGGARA TIMUR",
+  "latitude": -9.4467,
+  "longitude": 124.4781,
+  "timeZoneID": "Asia/Makassar"
+ },
+ {
+  "id": "0225",
+  "name": "KAB. TOBA SAMOSIR",
+  "province": "SUMATERA UTARA",
+  "latitude": 2.3333,
+  "longitude": 99.0567,
+  "timeZoneID": "Asia/Jakarta",
+  "horizon": 2.0
+ },
+ {
+  "id": "2811",
+  "name": "KAB. TOJO UNA-UNA",
+  "province": "SULAWESI TENGAH",
+  "latitude": -0.8756,
+  "longitude": 121.63,
+  "timeZoneID": "Asia/Makassar"
+ },
+ {
+  "id": "2812",
+  "name": "KAB. TOLI-TOLI",
+  "province": "SULAWESI TENGAH",
+  "latitude": 1.0386,
+  "longitude": 120.818,
+  "timeZoneID": "Asia/Makassar"
+ },
+ {
+  "id": "3325",
+  "name": "KAB. TOLIKARA",
+  "province": "PAPUA",
+  "latitude": -3.6767,
+  "longitude": 138.4767,
+  "timeZoneID": "Asia/Jayapura",
+  "horizon": 2.0
+ },
+ {
+  "id": "2620",
+  "name": "KAB. TORAJA UTARA",
+  "province": "SULAWESI SELATAN",
+  "latitude": -2.9672,
+  "longitude": 119.9019,
+  "timeZoneID": "Asia/Makassar",
+  "horizon": 2.0
+ },
+ {
+  "id": "1627",
+  "name": "KAB. TRENGGALEK",
+  "province": "JAWA TIMUR",
+  "latitude": -8.05,
+  "longitude": 111.7167,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "1628",
+  "name": "KAB. TUBAN",
+  "province": "JAWA TIMUR",
+  "latitude": -6.8833,
+  "longitude": 112.05,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "1010",
+  "name": "KAB. TULANG BAWANG",
+  "province": "LAMPUNG",
+  "latitude": -4.486,
+  "longitude": 105.22,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "1011",
+  "name": "KAB. TULANG BAWANG BARAT",
+  "province": "LAMPUNG",
+  "latitude": -4.4398,
+  "longitude": 105.0444,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "1629",
+  "name": "KAB. TULUNGAGUNG",
+  "province": "JAWA TIMUR",
+  "latitude": -8.0667,
+  "longitude": 111.9,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "2621",
+  "name": "KAB. WAJO",
+  "province": "SULAWESI SELATAN",
+  "latitude": -4.1264,
+  "longitude": 120.0319,
+  "timeZoneID": "Asia/Makassar"
+ },
+ {
+  "id": "2715",
+  "name": "KAB. WAKATOBI",
+  "province": "SULAWESI TENGGARA",
+  "latitude": -5.3193,
+  "longitude": 123.5948,
+  "timeZoneID": "Asia/Makassar"
+ },
+ {
+  "id": "3326",
+  "name": "KAB. WAROPEN",
+  "province": "PAPUA",
+  "latitude": -2.246,
+  "longitude": 136.3884,
+  "timeZoneID": "Asia/Jayapura"
+ },
+ {
+  "id": "1013",
+  "name": "KAB. WAY KANAN",
+  "province": "LAMPUNG",
+  "latitude": -4.447,
+  "longitude": 104.5275,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "1428",
+  "name": "KAB. WONOGIRI",
+  "province": "JAWA TENGAH",
+  "latitude": -7.9167,
+  "longitude": 111.0,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "1429",
+  "name": "KAB. WONOSOBO",
+  "province": "JAWA TENGAH",
+  "latitude": -7.3814,
+  "longitude": 109.8967,
+  "timeZoneID": "Asia/Jakarta",
+  "horizon": 2.0
+ },
+ {
+  "id": "3327",
+  "name": "KAB. YAHUKIMO",
+  "province": "PAPUA",
+  "latitude": -4.487,
+  "longitude": 139.5,
+  "timeZoneID": "Asia/Jayapura",
+  "horizon": 2.0
+ },
+ {
+  "id": "3328",
+  "name": "KAB. YALIMO",
+  "province": "PAPUA",
+  "latitude": -3.835,
+  "longitude": 139.417,
+  "timeZoneID": "Asia/Jayapura",
+  "horizon": 2.0
+ },
+ {
+  "id": "3330",
+  "name": "KAB. YAPEN WAROPEN",
+  "province": "PAPUA",
+  "latitude": -1.57,
+  "longitude": 135.35,
+  "timeZoneID": "Asia/Jayapura"
+ },
+ {
+  "id": "3110",
+  "name": "KOTA AMBON",
+  "province": "MALUKU",
+  "latitude": -3.6967,
+  "longitude": 128.1783,
+  "timeZoneID": "Asia/Jayapura"
+ },
+ {
+  "id": "2308",
+  "name": "KOTA BALIKPAPAN",
+  "province": "KALIMANTAN TIMUR",
+  "latitude": -1.2379,
+  "longitude": 116.8563,
+  "timeZoneID": "Asia/Makassar"
+ },
+ {
+  "id": "0119",
+  "name": "KOTA BANDA ACEH",
+  "province": "ACEH",
+  "latitude": 5.55,
+  "longitude": 95.3175,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "1014",
+  "name": "KOTA BANDAR LAMPUNG",
+  "province": "LAMPUNG",
+  "latitude": -5.4294,
+  "longitude": 105.2625,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "1219",
+  "name": "KOTA BANDUNG",
+  "province": "JAWA BARAT",
+  "latitude": -6.9219,
+  "longitude": 107.6069,
+  "timeZoneID": "Asia/Jakarta",
+  "horizon": 2.0
+ },
+ {
+  "id": "1220",
+  "name": "KOTA BANJAR",
+  "province": "JAWA BARAT",
+  "latitude": -7.3667,
+  "longitude": 108.5333,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "2112",
+  "name": "KOTA BANJARBARU",
+  "province": "KALIMANTAN SELATAN",
+  "latitude": -3.4389,
+  "longitude": 114.8309,
+  "timeZoneID": "Asia/Makassar"
+ },
+ {
+  "id": "2113",
+  "name": "KOTA BANJARMASIN",
+  "province": "KALIMANTAN SELATAN",
+  "latitude": -3.3144,
+  "longitude": 114.5923,
+  "timeZoneID": "Asia/Makassar"
+ },
+ {
+  "id": "0506",
+  "name": "KOTA BATAM",
+  "province": "KEPULAUAN RIAU",
+  "latitude": 1.13,
+  "longitude": 104.0531,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "1630",
+  "name": "KOTA BATU",
+  "province": "JAWA TIMUR",
+  "latitude": -7.8672,
+  "longitude": 112.5339,
+  "timeZoneID": "Asia/Jakarta",
+  "horizon": 2.0
+ },
+ {
+  "id": "2716",
+  "name": "KOTA BAU-BAU",
+  "province": "SULAWESI TENGGARA",
+  "latitude": -5.4622,
+  "longitude": 122.6058,
+  "timeZoneID": "Asia/Makassar"
+ },
+ {
+  "id": "1221",
+  "name": "KOTA BEKASI",
+  "province": "JAWA BARAT",
+  "latitude": -6.2333,
+  "longitude": 107.0,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "0710",
+  "name": "KOTA BENGKULU",
+  "province": "BENGKULU",
+  "latitude": -3.7956,
+  "longitude": 102.2592,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "1809",
+  "name": "KOTA BIMA",
+  "province": "NUSA TENGGARA BARAT",
+  "latitude": -8.46,
+  "longitude": 118.7267,
+  "timeZoneID": "Asia/Makassar"
+ },
+ {
+  "id": "0226",
+  "name": "KOTA BINJAI",
+  "province": "SUMATERA UTARA",
+  "latitude": 3.6,
+  "longitude": 98.4853,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "2912",
+  "name": "KOTA BITUNG",
+  "province": "SULAWESI UTARA",
+  "latitude": 1.4472,
+  "longitude": 125.1978,
+  "timeZoneID": "Asia/Makassar"
+ },
+ {
+  "id": "1631",
+  "name": "KOTA BLITAR",
+  "province": "JAWA TIMUR",
+  "latitude": -8.1,
+  "longitude": 112.1667,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "1222",
+  "name": "KOTA BOGOR",
+  "province": "JAWA BARAT",
+  "latitude": -6.6178,
+  "longitude": 106.7793,
+  "timeZoneID": "Asia/Jakarta",
+  "horizon": 2.0
+ },
+ {
+  "id": "2309",
+  "name": "KOTA BONTANG",
+  "province": "KALIMANTAN TIMUR",
+  "latitude": 0.1333,
+  "longitude": 117.5,
+  "timeZoneID": "Asia/Makassar"
+ },
+ {
+  "id": "0313",
+  "name": "KOTA BUKITTINGGI",
+  "province": "SUMATERA BARAT",
+  "latitude": -0.3097,
+  "longitude": 100.3753,
+  "timeZoneID": "Asia/Jakarta",
+  "horizon": 2.0
+ },
+ {
+  "id": "1105",
+  "name": "KOTA CILEGON",
+  "province": "BANTEN",
+  "latitude": -6.0167,
+  "longitude": 106.0167,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "1223",
+  "name": "KOTA CIMAHI",
+  "province": "JAWA BARAT",
+  "latitude": -6.88,
+  "longitude": 107.5385,
+  "timeZoneID": "Asia/Jakarta",
+  "horizon": 2.0
+ },
+ {
+  "id": "1224",
+  "name": "KOTA CIREBON",
+  "province": "JAWA BARAT",
+  "latitude": -6.7397,
+  "longitude": 108.553,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "1709",
+  "name": "KOTA DENPASAR",
+  "province": "BALI",
+  "latitude": -8.6717,
+  "longitude": 115.2339,
+  "timeZoneID": "Asia/Makassar"
+ },
+ {
+  "id": "1225",
+  "name": "KOTA DEPOK",
+  "province": "JAWA BARAT",
+  "latitude": -6.405,
+  "longitude": 106.8173,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "0411",
+  "name": "KOTA DUMAI",
+  "province": "RIAU",
+  "latitude": 1.6667,
+  "longitude": 101.45,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "2506",
+  "name": "KOTA GORONTALO",
+  "province": "GORONTALO",
+  "latitude": 0.5422,
+  "longitude": 123.0614,
+  "timeZoneID": "Asia/Makassar"
+ },
+ {
+  "id": "0227",
+  "name": "KOTA GUNUNGSITOLI",
+  "province": "SUMATERA UTARA",
+  "latitude": 1.1167,
+  "longitude": 97.5667,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "1301",
+  "name": "KOTA JAKARTA",
+  "province": "DKI JAKARTA",
+  "latitude": -6.1754,
+  "longitude": 106.8272,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "0610",
+  "name": "KOTA JAMBI",
+  "province": "JAMBI",
+  "latitude": -1.6288,
+  "longitude": 103.6082,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "3329",
+  "name": "KOTA JAYAPURA",
+  "province": "PAPUA",
+  "latitude": -2.5425,
+  "longitude": 140.7045,
+  "timeZoneID": "Asia/Jayapura"
+ },
+ {
+  "id": "1632",
+  "name": "KOTA KEDIRI",
+  "province": "JAWA TIMUR",
+  "latitude": -7.8111,
+  "longitude": 112.0047,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "2717",
+  "name": "KOTA KENDARI",
+  "province": "SULAWESI TENGGARA",
+  "latitude": -3.9675,
+  "longitude": 122.5947,
+  "timeZoneID": "Asia/Makassar"
+ },
+ {
+  "id": "2913",
+  "name": "KOTA KOTAMOBAGU",
+  "province": "SULAWESI UTARA",
+  "latitude": 0.7333,
+  "longitude": 124.3167,
+  "timeZoneID": "Asia/Makassar"
+ },
+ {
+  "id": "1922",
+  "name": "KOTA KUPANG",
+  "province": "NUSA TENGGARA TIMUR",
+  "latitude": -10.1633,
+  "longitude": 123.5778,
+  "timeZoneID": "Asia/Makassar"
+ },
+ {
+  "id": "0120",
+  "name": "KOTA LANGSA",
+  "province": "ACEH",
+  "latitude": 4.4667,
+  "longitude": 97.95,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "0121",
+  "name": "KOTA LHOKSEUMAWE",
+  "province": "ACEH",
+  "latitude": 5.18,
+  "longitude": 97.1506,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "0814",
+  "name": "KOTA LUBUKLINGGAU",
+  "province": "SUMATERA SELATAN",
+  "latitude": -3.2967,
+  "longitude": 102.8617,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "1633",
+  "name": "KOTA MADIUN",
+  "province": "JAWA TIMUR",
+  "latitude": -7.63,
+  "longitude": 111.5231,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "1430",
+  "name": "KOTA MAGELANG",
+  "province": "JAWA TENGAH",
+  "latitude": -7.4706,
+  "longitude": 110.2178,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "2622",
+  "name": "KOTA MAKASSAR",
+  "province": "SULAWESI SELATAN",
+  "latitude": -5.1331,
+  "longitude": 119.4136,
+  "timeZoneID": "Asia/Makassar"
+ },
+ {
+  "id": "1634",
+  "name": "KOTA MALANG",
+  "province": "JAWA TIMUR",
+  "latitude": -7.9689,
+  "longitude": 112.6327,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "2914",
+  "name": "KOTA MANADO",
+  "province": "SULAWESI UTARA",
+  "latitude": 1.4931,
+  "longitude": 124.8413,
+  "timeZoneID": "Asia/Makassar"
+ },
+ {
+  "id": "1810",
+  "name": "KOTA MATARAM",
+  "province": "NUSA TENGGARA BARAT",
+  "latitude": -8.5833,
+  "longitude": 116.1167,
+  "timeZoneID": "Asia/Makassar"
+ },
+ {
+  "id": "0228",
+  "name": "KOTA MEDAN",
+  "province": "SUMATERA UTARA",
+  "latitude": 3.5894,
+  "longitude": 98.6739,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "1015",
+  "name": "KOTA METRO",
+  "province": "LAMPUNG",
+  "latitude": -5.1167,
+  "longitude": 105.3,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "1635",
+  "name": "KOTA MOJOKERTO",
+  "province": "JAWA TIMUR",
+  "latitude": -7.4722,
+  "longitude": 112.4336,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "0314",
+  "name": "KOTA PADANG",
+  "province": "SUMATERA BARAT",
+  "latitude": -0.9556,
+  "longitude": 100.3606,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "0315",
+  "name": "KOTA PADANGPANJANG",
+  "province": "SUMATERA BARAT",
+  "latitude": -0.4667,
+  "longitude": 100.4,
+  "timeZoneID": "Asia/Jakarta",
+  "horizon": 2.0
+ },
+ {
+  "id": "0229",
+  "name": "KOTA PADANGSIDEMPUAN",
+  "province": "SUMATERA UTARA",
+  "latitude": 1.379,
+  "longitude": 99.273,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "0815",
+  "name": "KOTA PAGAR ALAM",
+  "province": "SUMATERA SELATAN",
+  "latitude": -4.0217,
+  "longitude": 103.2522,
+  "timeZoneID": "Asia/Jakarta",
+  "horizon": 2.0
+ },
+ {
+  "id": "2214",
+  "name": "KOTA PALANGKARAYA",
+  "province": "KALIMANTAN TENGAH",
+  "latitude": -2.2096,
+  "longitude": 113.9135,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "0816",
+  "name": "KOTA PALEMBANG",
+  "province": "SUMATERA SELATAN",
+  "latitude": -2.9833,
+  "longitude": 104.7644,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "2623",
+  "name": "KOTA PALOPO",
+  "province": "SULAWESI SELATAN",
+  "latitude": -3.0,
+  "longitude": 120.2,
+  "timeZoneID": "Asia/Makassar"
+ },
+ {
+  "id": "2813",
+  "name": "KOTA PALU",
+  "province": "SULAWESI TENGAH",
+  "latitude": -0.895,
+  "longitude": 119.8594,
+  "timeZoneID": "Asia/Makassar"
+ },
+ {
+  "id": "0907",
+  "name": "KOTA PANGKAL PINANG",
+  "province": "KEPULAUAN BANGKA BELITUNG",
+  "latitude": -2.1,
+  "longitude": 106.1,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "2624",
+  "name": "KOTA PAREPARE",
+  "province": "SULAWESI SELATAN",
+  "latitude": -4.0167,
+  "longitude": 119.6236,
+  "timeZoneID": "Asia/Makassar"
+ },
+ {
+  "id": "0316",
+  "name": "KOTA PARIAMAN",
+  "province": "SUMATERA BARAT",
+  "latitude": -0.6261,
+  "longitude": 100.1206,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "1636",
+  "name": "KOTA PASURUAN",
+  "province": "JAWA TIMUR",
+  "latitude": -7.6406,
+  "longitude": 112.9065,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "0317",
+  "name": "KOTA PAYAKUMBUH",
+  "province": "SUMATERA BARAT",
+  "latitude": -0.2244,
+  "longitude": 100.6325,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "1431",
+  "name": "KOTA PEKALONGAN",
+  "province": "JAWA TENGAH",
+  "latitude": -6.8883,
+  "longitude": 109.6753,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "0412",
+  "name": "KOTA PEKANBARU",
+  "province": "RIAU",
+  "latitude": 0.5333,
+  "longitude": 101.45,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "0230",
+  "name": "KOTA PEMATANGSIANTAR",
+  "province": "SUMATERA UTARA",
+  "latitude": 2.96,
+  "longitude": 99.06,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "2013",
+  "name": "KOTA PONTIANAK",
+  "province": "KALIMANTAN BARAT",
+  "latitude": -0.0206,
+  "longitude": 109.3414,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "0817",
+  "name": "KOTA PRABUMULIH",
+  "province": "SUMATERA SELATAN",
+  "latitude": -3.4328,
+  "longitude": 104.2356,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "1637",
+  "name": "KOTA PROBOLINGGO",
+  "province": "JAWA TIMUR",
+  "latitude": -7.75,
+  "longitude": 113.2167,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "0122",
+  "name": "KOTA SABANG",
+  "province": "ACEH",
+  "latitude": 5.8931,
+  "longitude": 95.32,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "1432",
+  "name": "KOTA SALATIGA",
+  "province": "JAWA TENGAH",
+  "latitude": -7.3389,
+  "longitude": 110.5022,
+  "timeZoneID": "Asia/Jakarta",
+  "horizon": 2.0
+ },
+ {
+  "id": "2310",
+  "name": "KOTA SAMARINDA",
+  "province": "KALIMANTAN TIMUR",
+  "latitude": -0.5022,
+  "longitude": 117.1536,
+  "timeZoneID": "Asia/Makassar"
+ },
+ {
+  "id": "0318",
+  "name": "KOTA SAWAHLUNTO",
+  "province": "SUMATERA BARAT",
+  "latitude": -0.6828,
+  "longitude": 100.7783,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "1433",
+  "name": "KOTA SEMARANG",
+  "province": "JAWA TENGAH",
+  "latitude": -6.99,
+  "longitude": 110.4225,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "1106",
+  "name": "KOTA SERANG",
+  "province": "BANTEN",
+  "latitude": -6.12,
+  "longitude": 106.1503,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "0231",
+  "name": "KOTA SIBOLGA",
+  "province": "SUMATERA UTARA",
+  "latitude": 1.7425,
+  "longitude": 98.7792,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "2014",
+  "name": "KOTA SINGKAWANG",
+  "province": "KALIMANTAN BARAT",
+  "latitude": 0.9,
+  "longitude": 108.9833,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "3211",
+  "name": "KOTA SOFIFI",
+  "province": "MALUKU UTARA",
+  "latitude": 0.437,
+  "longitude": 127.336,
+  "timeZoneID": "Asia/Jayapura"
+ },
+ {
+  "id": "3212",
+  "name": "KOTA SOFIFI",
+  "province": "MALUKU UTARA",
+  "latitude": 0.737,
+  "longitude": 127.556,
+  "timeZoneID": "Asia/Jayapura"
+ },
+ {
+  "id": "0319",
+  "name": "KOTA SOLOK",
+  "province": "SUMATERA BARAT",
+  "latitude": -0.7883,
+  "longitude": 100.6542,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "3413",
+  "name": "KOTA SORONG",
+  "province": "PAPUA BARAT",
+  "latitude": -0.8796,
+  "longitude": 131.261,
+  "timeZoneID": "Asia/Jayapura"
+ },
+ {
+  "id": "0123",
+  "name": "KOTA SUBULUSSALAM",
+  "province": "ACEH",
+  "latitude": 2.6422,
+  "longitude": 98.0042,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "1226",
+  "name": "KOTA SUKABUMI",
+  "province": "JAWA BARAT",
+  "latitude": -6.932,
+  "longitude": 106.9286,
+  "timeZoneID": "Asia/Jakarta",
+  "horizon": 2.0
+ },
+ {
+  "id": "0611",
+  "name": "KOTA SUNGAI PENUH",
+  "province": "JAMBI",
+  "latitude": -2.0636,
+  "longitude": 101.3961,
+  "timeZoneID": "Asia/Jakarta",
+  "horizon": 2.0
+ },
+ {
+  "id": "1638",
+  "name": "KOTA SURABAYA",
+  "province": "JAWA TIMUR",
+  "latitude": -7.2463,
+  "longitude": 112.7378,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "1434",
+  "name": "KOTA SURAKARTA",
+  "province": "JAWA TENGAH",
+  "latitude": -7.5667,
+  "longitude": 110.8167,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "1107",
+  "name": "KOTA TANGERANG",
+  "province": "BANTEN",
+  "latitude": -6.1703,
+  "longitude": 106.6403,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "1108",
+  "name": "KOTA TANGERANG SELATAN",
+  "province": "BANTEN",
+  "latitude": -6.2889,
+  "longitude": 106.7181,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "0507",
+  "name": "KOTA TANJUNG PINANG",
+  "province": "KEPULAUAN RIAU",
+  "latitude": 0.9186,
+  "longitude": 104.4553,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "0232",
+  "name": "KOTA TANJUNGBALAI",
+  "province": "SUMATERA UTARA",
+  "latitude": 2.9667,
+  "longitude": 99.8,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "2405",
+  "name": "KOTA TARAKAN",
+  "province": "KALIMANTAN UTARA",
+  "latitude": 3.3,
+  "longitude": 117.6333,
+  "timeZoneID": "Asia/Makassar"
+ },
+ {
+  "id": "1227",
+  "name": "KOTA TASIKMALAYA",
+  "province": "JAWA BARAT",
+  "latitude": -7.3258,
+  "longitude": 108.2202,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "0233",
+  "name": "KOTA TEBING TINGGI",
+  "province": "SUMATERA UTARA",
+  "latitude": 3.3283,
+  "longitude": 99.1625,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "1435",
+  "name": "KOTA TEGAL",
+  "province": "JAWA TENGAH",
+  "latitude": -6.8675,
+  "longitude": 109.1375,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "3209",
+  "name": "KOTA TERNATE",
+  "province": "MALUKU UTARA",
+  "latitude": 0.7833,
+  "longitude": 127.3667,
+  "timeZoneID": "Asia/Jayapura"
+ },
+ {
+  "id": "3210",
+  "name": "KOTA TIDORE KEPULAUAN",
+  "province": "MALUKU UTARA",
+  "latitude": 0.6094,
+  "longitude": 127.5697,
+  "timeZoneID": "Asia/Jayapura"
+ },
+ {
+  "id": "2915",
+  "name": "KOTA TOMOHON",
+  "province": "SULAWESI UTARA",
+  "latitude": 1.3144,
+  "longitude": 124.8425,
+  "timeZoneID": "Asia/Makassar",
+  "horizon": 2.0
+ },
+ {
+  "id": "3111",
+  "name": "KOTA TUAL",
+  "province": "MALUKU",
+  "latitude": -5.6426,
+  "longitude": 132.743,
+  "timeZoneID": "Asia/Jayapura"
+ },
+ {
+  "id": "1505",
+  "name": "KOTA YOGYAKARTA",
+  "province": "D.I. YOGYAKARTA",
+  "latitude": -7.8005,
+  "longitude": 110.3913,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "0509",
+  "name": "PEKAJANG KAB. LINGGA",
+  "province": "KEPULAUAN RIAU",
+  "latitude": 0.8,
+  "longitude": 105.27,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "0512",
+  "name": "PULAU LAUT KAB. NATUNA",
+  "province": "KEPULAUAN RIAU",
+  "latitude": 4.7236,
+  "longitude": 107.9806,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "0511",
+  "name": "PULAU MIDAI KAB. NATUNA",
+  "province": "KEPULAUAN RIAU",
+  "latitude": 2.9981,
+  "longitude": 107.7808,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "0510",
+  "name": "PULAU SERASAN KAB. NATUNA",
+  "province": "KEPULAUAN RIAU",
+  "latitude": 2.5125,
+  "longitude": 109.0592,
+  "timeZoneID": "Asia/Jakarta"
+ },
+ {
+  "id": "0508",
+  "name": "PULAU TAMBELAN KAB. BINTAN",
+  "province": "KEPULAUAN RIAU",
+  "latitude": 0.9925,
+  "longitude": 107.5619,
+  "timeZoneID": "Asia/Jakarta"
+ }
+]
