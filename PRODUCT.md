@@ -209,7 +209,7 @@ A grid of drop targets and buttons. Long jobs show progress in peek and a pop wh
   - **Pop:** once, when a running thread finishes ("Done: <title>").
   - **Page:** running threads first, then the ones that finished today. Click opens the thread in T3.
 - **Focus timer:** a Pomodoro timer. Defaults: 25 min focus, 5 min break. It shows in peek as a running task, pops when a block ends, and has Start, Pause and Stop on its page.
-- **Calendar:** the next meeting today, from EventKit (all calendars). Peek shows "Standup · 8m" from 10 minutes before it starts. The page lists the rest of today, with a Join button when the event has a video link (Meet, Zoom, Teams). Needs Calendar access.
+- **Calendar:** the next meeting today, from EventKit (all calendars). Peek shows "Standup · 8m" from 10 minutes before it starts, and a pop with a Join button shows at the start. The page lists the rest of today, with a Join button when the event has a video link (Meet, Zoom, Teams). Needs Calendar access.
 
 ### P4: Extras (M6)
 - **Clipboard history:** the last 30 copied texts, in memory only, never on disk. The page lists them; clicking one copies it back. Text from password managers (marked `org.nspasteboard.ConcealedType`) is skipped.
