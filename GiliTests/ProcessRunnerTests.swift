@@ -54,4 +54,30 @@ struct ProcessRunnerTests {
         #expect(ContinuousClock.now - start < .seconds(5))
         #expect(throws: ProcessFailure.cancelled) { try result.get() }
     }
+
+    @Test func cancellingAlsoStopsChildren() async throws {
+        let pid = Mutex<pid_t?>(nil)
+        // Perl doesn't pass SIGTERM on to its child, unlike sh, so the child outlives
+        // it unless the whole process group gets the signal, as yt-dlp's ffmpeg would.
+        let script = #"$|=1; my $c = fork(); if (!$c) { exec("/bin/sleep", "30") } print "$c\n"; waitpid($c, 0);"#
+        let task = Task {
+            try await ProcessRunner.run(URL(filePath: "/usr/bin/perl"), arguments: ["-e", script]) { line in
+                pid.withLock { $0 = pid_t(line) }
+            }
+        }
+        while pid.withLock({ $0 }) == nil { try await Task.sleep(for: .milliseconds(20)) }
+        let child = try #require(pid.withLock { $0 })
+        let start = ContinuousClock.now
+        task.cancel()
+        _ = await task.result
+        // An orphaned child would hold the output pipe open until it exits.
+        #expect(ContinuousClock.now - start < .seconds(5))
+        // The orphaned child is reaped by launchd, so give it a moment to disappear.
+        let deadline = ContinuousClock.now + .seconds(2)
+        while kill(child, 0) == 0, ContinuousClock.now < deadline {
+            try await Task.sleep(for: .milliseconds(50))
+        }
+        #expect(kill(child, 0) != 0)
+        kill(child, SIGKILL)
+    }
 }
