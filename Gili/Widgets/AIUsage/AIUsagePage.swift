@@ -8,6 +8,10 @@ struct AIUsagePage: View {
         HStack(alignment: .top, spacing: 12) {
             T3Card(state: service.t3)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
+            VStack(spacing: 10) {
+                ClaudeCard(state: service.claude, note: service.claudeNote)
+            }
+            .frame(width: 236)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .onAppear { service.refreshT3() }
@@ -130,11 +134,86 @@ private struct Sparkline: View {
     }
 }
 
+// MARK: Claude plan limits
+
+private struct ClaudeCard: View {
+    let state: UsageCardState<ClaudeLimits>
+    let note: String?
+
+    private var title: String {
+        guard let plan = state.value?.plan else { return "Claude" }
+        return "Claude \(plan)"
+    }
+
+    var body: some View {
+        UsageCard(title: title, state: state, updated: \.fetchedAt) { limits in
+            VStack(alignment: .leading, spacing: 7) {
+                ForEach(limits.windows.prefix(2)) { window in
+                    LimitRow(window: window)
+                }
+                if let note {
+                    Text(note)
+                        .font(.caption2)
+                        .foregroundStyle(.orange)
+                        .lineLimit(2)
+                }
+            }
+        }
+    }
+}
+
+private struct LimitRow: View {
+    let window: ClaudeLimits.Window
+
+    private var tint: Color {
+        switch window.percent {
+        case 95...: .red
+        case 80...: .orange
+        default: .green
+        }
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 3) {
+            HStack(alignment: .firstTextBaseline) {
+                Text(window.title)
+                Spacer()
+                Text("\(Int(window.percent.rounded()))%")
+                    .monospacedDigit()
+                    .fontWeight(.semibold)
+            }
+            .font(.caption)
+            GeometryReader { proxy in
+                Capsule()
+                    .fill(.white.opacity(0.15))
+                    .overlay(alignment: .leading) {
+                        Capsule()
+                            .fill(tint)
+                            .frame(width: max(4, proxy.size.width * min(window.percent, 100) / 100))
+                    }
+            }
+            .frame(height: 5)
+            if let resetsAt = window.resetsAt {
+                Text("Resets \(UsageFormat.reset(resetsAt))")
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+            }
+        }
+    }
+}
+
 // MARK: Formatting
 
 enum UsageFormat {
     static func usd(_ value: Double) -> String {
         value.formatted(.currency(code: "USD").locale(Locale(identifier: "en_US")).precision(.fractionLength(value >= 1000 ? 0 : 2)))
+    }
+
+    /// "14:30" today, or "Mon 09:00" on another day.
+    static func reset(_ date: Date, now: Date = .now, locale: Locale = .current) -> String {
+        let time = date.formatted(.dateTime.hour(.twoDigits(amPM: .omitted)).minute(.twoDigits).locale(locale))
+        guard !Calendar.current.isDate(date, inSameDayAs: now) else { return time }
+        return "\(date.formatted(.dateTime.weekday(.abbreviated).locale(locale))) \(time)"
     }
 
     /// 950, 12.3K, 4.5M, 1.2B.

@@ -17,7 +17,7 @@ final class AIUsageWidget: GiliWidget {
     init(_ context: WidgetContext) {
         storage = WidgetStorage(widgetID: id)
         isEnabled = storage.bool("enabled", default: true)
-        service = AIUsageService()
+        service = AIUsageService(storage: storage, island: context.island)
     }
 
     func start() async { service.start() }
