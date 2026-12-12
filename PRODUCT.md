@@ -104,6 +104,7 @@ Priority: **P0** = the shell, **P1** = the first usable version, **P2** = next, 
 - Notch window with closed, peek, open and pop states, as described above.
 - Tab bar, widget registry, Settings window, menu bar item, launch at login.
 - **Settings:** a sidebar with General, Tabs, then a page per widget. A gear at the end of the island's tab bar opens it on the current tab's page, because the menu bar item can hide behind the notch.
+- **Appearance and behavior:** Settings has pages for both. Appearance: tab bar style (icons, selected title, or all titles), panel size, peek width, surface (black, black with an edge, graphite), accent color and motion speed. Behavior: open on hover or click, hover and close delays, close on mouse leave or only on a click outside, which tab opens first (last used, first, or the one in peek), a trackpad tap on open, pop length, and peeks on or off, overall or per widget. The defaults match this document.
 - **Tabs:** I choose the order and which tabs show. Drag a tab in the island or a row in Settings to move it, or right-click a tab. Each widget has two switches: **On** runs it, and **Tab** shows its tab. A widget without a tab still runs, so its peeks and pops still show.
 - One placeholder "Clock" widget to prove the pipeline works.
 - **Done when:** hover opens and closes the island smoothly, a test pop works, and adding a widget takes one folder plus one line.

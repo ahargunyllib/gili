@@ -5,12 +5,16 @@ import SwiftUI
 /// and brings the app forward.
 final class SettingsWindowController {
     private let host: WidgetHost
+    private let appSettings: AppSettings
+    private let island: Island
     private let launchAtLogin: LaunchAtLogin
     let router = SettingsRouter()
     private var window: NSWindow?
 
-    init(host: WidgetHost, launchAtLogin: LaunchAtLogin) {
+    init(host: WidgetHost, appSettings: AppSettings, island: Island, launchAtLogin: LaunchAtLogin) {
         self.host = host
+        self.appSettings = appSettings
+        self.island = island
         self.launchAtLogin = launchAtLogin
     }
 
@@ -24,7 +28,7 @@ final class SettingsWindowController {
     }
 
     private func makeWindow() -> NSWindow {
-        let controller = NSHostingController(rootView: SettingsView(host: host, launchAtLogin: launchAtLogin, router: router))
+        let controller = NSHostingController(rootView: SettingsView(host: host, settings: appSettings, island: island, launchAtLogin: launchAtLogin, router: router))
         let window = NSWindow(contentViewController: controller)
         window.title = "Gili Settings"
         window.styleMask = [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView]

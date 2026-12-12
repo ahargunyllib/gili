@@ -40,6 +40,8 @@ struct PeekContent {
 struct PeekCandidate {
     var priority: Int
     var content: PeekContent
+    /// The widget that wants the slot. Nil for a running task.
+    var widgetID: String? = nil
 }
 
 /// A short message that pops out of the notch for a few seconds.
@@ -89,6 +91,9 @@ final class Island {
 
     /// Opens the Settings window, on a widget's page when given its id. The app sets this.
     @ObservationIgnored var showSettings: (String?) -> Void = { _ in }
+
+    /// Stretches or shortens every pop's duration. The app sets this from Settings.
+    @ObservationIgnored var popScale: () -> Double = { 1 }
 
     /// The widgets' peeks. The widget layer sets this; it is read on every update.
     var widgetPeeks: () -> [PeekCandidate] = { [] }
@@ -186,7 +191,7 @@ final class Island {
         currentPop = next
         popTimer?.cancel()
         popTimer = Task { [weak self] in
-            try? await Task.sleep(for: next.duration)
+            try? await Task.sleep(for: next.duration * (self?.popScale() ?? 1))
             guard !Task.isCancelled else { return }
             self?.finishPop(next.id)
         }

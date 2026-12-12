@@ -47,6 +47,8 @@ extension GiliWidget {
     var pageView: AnyView { AnyView(page()) }
     /// The settings section, type-erased, for the Settings window.
     var settingsView: AnyView { AnyView(settings()) }
+    /// True when the widget can show something in peek.
+    var canPeek: Bool { peekPriority > 0 }
     /// True when the widget has its own Settings section.
     var hasSettings: Bool { SettingsSection.self != EmptyView.self }
 }

@@ -4,6 +4,8 @@ import SwiftUI
 enum SettingsPage: Hashable {
     case general
     case tabs
+    case appearance
+    case behavior
     case widget(String)
 }
 
@@ -16,6 +18,8 @@ final class SettingsRouter {
 /// The Settings window: a sidebar with General and Tabs, then a page per widget.
 struct SettingsView: View {
     let host: WidgetHost
+    let settings: AppSettings
+    let island: Island
     let launchAtLogin: LaunchAtLogin
     @Bindable var router: SettingsRouter
 
@@ -25,6 +29,8 @@ struct SettingsView: View {
                 Section {
                     Label("General", systemImage: "gearshape").tag(SettingsPage.general)
                     Label("Tabs", systemImage: "rectangle.3.group").tag(SettingsPage.tabs)
+                    Label("Appearance", systemImage: "paintbrush").tag(SettingsPage.appearance)
+                    Label("Behavior", systemImage: "cursorarrow.motionlines").tag(SettingsPage.behavior)
                 }
                 Section("Widgets") {
                     ForEach(host.widgets, id: \.id) { widget in
@@ -50,9 +56,13 @@ struct SettingsView: View {
             GeneralSettings(launchAtLogin: launchAtLogin)
         case .tabs:
             TabsSettings(host: host)
+        case .appearance:
+            AppearanceSettings(settings: settings, island: island)
+        case .behavior:
+            BehaviorSettings(settings: settings, host: host)
         case .widget(let id):
             if let widget = host.widget(id: id) {
-                WidgetSettingsPage(widget: widget, host: host)
+                WidgetSettingsPage(widget: widget, host: host, settings: settings)
                     .id(id)
             }
         }
@@ -85,6 +95,7 @@ private struct GeneralSettings: View {
 private struct WidgetSettingsPage: View {
     let widget: any GiliWidget
     let host: WidgetHost
+    let settings: AppSettings
 
     var body: some View {
         Form {
@@ -104,6 +115,16 @@ private struct WidgetSettingsPage: View {
                     Text("Without a tab, it still runs, and its peeks and pops still show.")
                 }
                 .disabled(!widget.isEnabled)
+                if widget.canPeek {
+                    Toggle(isOn: Binding(
+                        get: { settings.showsPeek(for: widget.id) },
+                        set: { settings.setShowsPeek($0, for: widget.id) }
+                    )) {
+                        Text("Show in peek")
+                        Text("Its live thing shows on the closed island.")
+                    }
+                    .disabled(!widget.isEnabled || !settings.showsPeeks)
+                }
             }
             if widget.hasSettings {
                 Section("Settings") {

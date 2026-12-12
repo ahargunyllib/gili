@@ -48,7 +48,7 @@ final class WidgetHost {
     /// The peeks that enabled widgets want to show now.
     var peekCandidates: [PeekCandidate] {
         enabledWidgets.compactMap { widget in
-            widget.peek.map { PeekCandidate(priority: widget.peekPriority, content: $0) }
+            widget.peek.map { PeekCandidate(priority: widget.peekPriority, content: $0, widgetID: widget.id) }
         }
     }
 

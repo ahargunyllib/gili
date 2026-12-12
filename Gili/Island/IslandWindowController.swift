@@ -5,14 +5,9 @@ import SwiftUI
 /// (notch-sized when closed, so clicks beside the notch reach the menu bar), and opens
 /// and closes the island on hover.
 final class IslandWindowController {
-    /// How long the mouse must rest on the island before it opens,
-    /// so a mouse just passing by doesn't open it.
-    static let openDelay = Duration.milliseconds(120)
-    /// A short grace period before closing, so a brief slip outside doesn't close it.
-    static let closeDelay = Duration.milliseconds(150)
-
     private let island: Island
     private let host: WidgetHost
+    private let settings: AppSettings
     private let panel = IslandPanel()
     private var geometry: NotchGeometry?
     private var screenObserver: NSObjectProtocol?
@@ -25,9 +20,10 @@ final class IslandWindowController {
     /// Bumped on every resize, so a delayed shrink from an older mode is skipped.
     private var resizeGeneration = 0
 
-    init(island: Island, host: WidgetHost) {
+    init(island: Island, host: WidgetHost, settings: AppSettings) {
         self.island = island
         self.host = host
+        self.settings = settings
         screenObserver = NotificationCenter.default.addObserver(
             forName: NSApplication.didChangeScreenParametersNotification,
             object: nil,
@@ -54,8 +50,9 @@ final class IslandWindowController {
     private func layout() {
         guard let geometry = NotchGeometry.current() else { return }
         self.geometry = geometry
-        let hosting = IslandHostingView(rootView: IslandView(island: island, host: host, geometry: geometry))
+        let hosting = IslandHostingView(rootView: IslandView(island: island, host: host, settings: settings, geometry: geometry))
         hosting.onHoverChange = { [weak self] inside in self?.hoverChanged(inside) }
+        hosting.onClick = { [weak self] in self?.clicked() }
         hosting.onDragChange = { [weak self] contents in self?.dragChanged(contents) }
         hosting.onFileDrop = { [weak self] urls in self?.dropFiles(urls) ?? false }
         hosting.onFileDragMove = { [weak self] point in self?.fileDragMoved(to: point) }
@@ -66,14 +63,43 @@ final class IslandWindowController {
 
     // MARK: Hover
 
+    /// How long the mouse must rest on the island before it opens,
+    /// so a mouse just passing by doesn't open it.
+    private var openDelay: Duration { .milliseconds(Int(settings.openDelay)) }
+    /// A short grace period before closing, so a brief slip outside doesn't close it.
+    private var closeDelay: Duration { .milliseconds(Int(settings.closeDelay)) }
+
     private func hoverChanged(_ inside: Bool) {
         hoverTask?.cancel()
         if inside {
             // A pop stays a pop under the mouse, so its button can be clicked.
-            guard !island.isOpen, island.mode != .pop else { return }
-            hoverTask = after(Self.openDelay) { $0.island.open() }
-        } else if island.isOpen {
-            hoverTask = after(Self.closeDelay) { $0.island.close() }
+            guard settings.openTrigger == .hover, !island.isOpen, island.mode != .pop else { return }
+            hoverTask = after(openDelay) { $0.openFromPointer() }
+        } else if island.isOpen && settings.closesOnLeave {
+            hoverTask = after(closeDelay) { $0.island.close() }
+        }
+    }
+
+    /// With click to open, a click on the closed or peeking island opens it.
+    private func clicked() {
+        guard settings.openTrigger == .click, !island.isOpen, island.mode != .pop else { return }
+        hoverTask?.cancel()
+        openFromPointer()
+    }
+
+    /// Opens the island on the tab that Settings asks for, with a trackpad tap if wanted.
+    private func openFromPointer() {
+        switch settings.firstTab {
+        case .last:
+            island.open()
+        case .first:
+            island.open(tab: host.tabWidgets.first?.id)
+        case .live:
+            let live = island.activeCandidate?.widgetID
+            island.open(tab: live.flatMap { id in host.tabWidgets.contains { $0.id == id } ? id : nil })
+        }
+        if settings.haptics {
+            NSHapticFeedbackManager.defaultPerformer.perform(.levelChange, performanceTime: .now)
         }
     }
 
@@ -95,7 +121,7 @@ final class IslandWindowController {
                 if let tab = island.linkDropTab { island.open(tab: tab) }
             }
         } else if island.isOpen {
-            hoverTask = after(Self.closeDelay) { $0.island.close() }
+            hoverTask = after(closeDelay) { $0.island.close() }
         }
     }
 
@@ -131,6 +157,7 @@ final class IslandWindowController {
         withObservationTracking {
             _ = island.mode
             _ = island.wantsKeyboard
+            _ = settings.layout
         } onChange: { [weak self] in
             Task { @MainActor in
                 self?.resize()
@@ -179,7 +206,7 @@ final class IslandWindowController {
             return
         }
         Task { @MainActor [weak self] in
-            try? await Task.sleep(for: .milliseconds(450))
+            try? await Task.sleep(for: self?.settings.motion.duration ?? .milliseconds(450))
             guard let self, self.resizeGeneration == generation else { return }
             self.panel.setFrame(target, display: true)
             self.releaseKeyboard()
@@ -187,6 +214,6 @@ final class IslandWindowController {
     }
 
     private func frame(for mode: IslandMode, geometry: NotchGeometry) -> CGRect {
-        geometry.hangingFrame(size: IslandMetrics.size(for: mode, geometry: geometry))
+        geometry.hangingFrame(size: IslandMetrics.size(for: mode, geometry: geometry, layout: settings.layout))
     }
 }
