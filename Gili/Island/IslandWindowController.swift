@@ -18,6 +18,10 @@ final class IslandWindowController {
     private var screenObserver: NSObjectProtocol?
     private var clickMonitor: Any?
     private var hoverTask: Task<Void, Never>?
+    /// Switches tabs under a resting drag.
+    private var springTask: Task<Void, Never>?
+    private var springTab: String?
+    static let springDelay = Duration.milliseconds(450)
     /// Bumped on every resize, so a delayed shrink from an older mode is skipped.
     private var resizeGeneration = 0
 
@@ -54,6 +58,8 @@ final class IslandWindowController {
         hosting.onHoverChange = { [weak self] inside in self?.hoverChanged(inside) }
         hosting.onFileDragChange = { [weak self] inside in self?.fileDragChanged(inside) }
         hosting.onFileDrop = { [weak self] urls in self?.dropFiles(urls) ?? false }
+        hosting.onFileDragMove = { [weak self] point in self?.fileDragMoved(to: point) }
+        hosting.pageTakesDrops = { [weak self] in self?.island.pageTakesDrops ?? false }
         panel.contentView = hosting
         panel.setFrame(frame(for: island.mode, geometry: geometry), display: true)
     }
@@ -73,15 +79,30 @@ final class IslandWindowController {
 
     // MARK: File drops
 
-    /// A file dragged over the island opens it on the drop target's tab, even while closed.
+    /// A file dragged over the closed island opens it on the drop target's tab.
+    /// Over the open island, it stays on the tab that is showing.
     private func fileDragChanged(_ inside: Bool) {
-        guard let target = island.fileDropTarget else { return }
         hoverTask?.cancel()
+        springTask?.cancel()
+        springTab = nil
         if inside {
-            island.open(tab: target.tab)
-        } else {
+            if !island.isOpen, let target = island.fileDropTarget {
+                island.open(tab: target.tab)
+            }
+        } else if island.isOpen {
             hoverTask = after(Self.closeDelay) { $0.island.close() }
         }
+    }
+
+    /// A drag that rests on a tab switches to it, so files can reach any tab's page.
+    private func fileDragMoved(to point: CGPoint) {
+        guard island.isOpen else { return }
+        let tab = island.tab(at: point)
+        guard tab != springTab else { return }
+        springTab = tab
+        springTask?.cancel()
+        guard let tab, tab != island.selectedTab else { return }
+        springTask = after(Self.springDelay) { $0.island.selectedTab = tab }
     }
 
     private func dropFiles(_ urls: [URL]) -> Bool {

@@ -8,6 +8,8 @@ struct IslandView: View {
     let geometry: NotchGeometry
 
     static let motion = Animation.spring(duration: 0.35, bounce: 0.18)
+    /// The coordinate space that `Island.tabFrames` uses: the hosting view's own.
+    static let space = "island"
 
     var body: some View {
         let mode = island.mode
@@ -25,6 +27,7 @@ struct IslandView: View {
         .foregroundStyle(.white)
         .environment(\.colorScheme, .dark)
         .animation(Self.motion, value: mode)
+        .coordinateSpace(.named(Self.space))
     }
 
     @ViewBuilder
@@ -118,7 +121,7 @@ private struct OpenPanel: View {
         VStack(spacing: 0) {
             Color.clear.frame(height: geometry.notchSize.height)
             if let selected {
-                TabBar(widgets: widgets, selectedID: selected.id) { island.selectedTab = $0 }
+                TabBar(widgets: widgets, selectedID: selected.id, island: island) { island.selectedTab = $0 }
                     .padding(.horizontal, 16)
                     .padding(.top, 6)
                 selected.pageView
@@ -140,6 +143,7 @@ private struct OpenPanel: View {
 private struct TabBar: View {
     let widgets: [any GiliWidget]
     let selectedID: String
+    let island: Island
     let select: (String) -> Void
 
     var body: some View {
@@ -149,8 +153,12 @@ private struct TabBar: View {
                 Button {
                     select(widget.id)
                 } label: {
+                    // Only the selected tab shows its title, so every tab fits on one row.
                     Label(widget.title, systemImage: widget.symbol)
+                        .labelStyle(TabLabelStyle(showsTitle: isSelected))
                         .font(.callout.weight(.medium))
+                        .lineLimit(1)
+                        .fixedSize()
                         .padding(.horizontal, 10)
                         .padding(.vertical, 5)
                         .background(isSelected ? Color.white.opacity(0.16) : .clear, in: Capsule())
@@ -158,8 +166,23 @@ private struct TabBar: View {
                         .contentShape(Capsule())
                 }
                 .buttonStyle(.plain)
+                .help(widget.title)
+                .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(IslandView.space)) } action: {
+                    island.tabFrames[widget.id] = $0
+                }
             }
             Spacer(minLength: 0)
+        }
+    }
+}
+
+private struct TabLabelStyle: LabelStyle {
+    let showsTitle: Bool
+
+    func makeBody(configuration: Configuration) -> some View {
+        HStack(spacing: 5) {
+            configuration.icon
+            if showsTitle { configuration.title }
         }
     }
 }
