@@ -158,6 +158,7 @@ final class IslandWindowController {
             _ = island.mode
             _ = island.wantsKeyboard
             _ = settings.layout
+            _ = island.peekHasBelow
         } onChange: { [weak self] in
             Task { @MainActor in
                 self?.resize()
@@ -214,6 +215,11 @@ final class IslandWindowController {
     }
 
     private func frame(for mode: IslandMode, geometry: NotchGeometry) -> CGRect {
-        geometry.hangingFrame(size: IslandMetrics.size(for: mode, geometry: geometry, layout: settings.layout))
+        geometry.hangingFrame(size: IslandMetrics.size(
+            for: mode,
+            geometry: geometry,
+            layout: settings.layout,
+            peekBelow: island.peekHasBelow
+        ))
     }
 }

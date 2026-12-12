@@ -12,8 +12,9 @@ struct IslandView: View {
 
     var body: some View {
         let mode = island.mode
-        let size = IslandMetrics.size(for: mode, geometry: geometry, layout: settings.layout)
-        let shape = NotchShape(topRadius: IslandMetrics.flare, bottomRadius: IslandMetrics.bottomRadius(for: mode))
+        let below = island.peekHasBelow
+        let size = IslandMetrics.size(for: mode, geometry: geometry, layout: settings.layout, peekBelow: below)
+        let shape = NotchShape(topRadius: IslandMetrics.flare, bottomRadius: IslandMetrics.bottomRadius(for: mode, peekBelow: below))
 
         ZStack(alignment: .top) {
             shape.fill(settings.surface.fill)
@@ -33,6 +34,7 @@ struct IslandView: View {
         .environment(\.colorScheme, .dark)
         .animation(settings.motion.animation, value: mode)
         .animation(settings.motion.animation, value: settings.layout)
+        .animation(settings.motion.animation, value: below)
         .coordinateSpace(.named(Self.space))
     }
 
@@ -66,15 +68,24 @@ private struct PeekRow: View {
     let wing: CGFloat
 
     var body: some View {
-        HStack(spacing: 0) {
-            peek.leading
-                .frame(width: wing)
-            Color.clear
-                .frame(width: geometry.notchSize.width)
-            peek.trailing
-                .frame(width: wing)
+        VStack(spacing: 0) {
+            HStack(spacing: 0) {
+                peek.leading
+                    .frame(width: wing)
+                Color.clear
+                    .frame(width: geometry.notchSize.width)
+                peek.trailing
+                    .frame(width: wing)
+            }
+            .frame(height: geometry.notchSize.height)
+            if let below = peek.below {
+                below
+                    .padding(.horizontal, 14)
+                    .frame(maxWidth: .infinity)
+                    .frame(height: IslandMetrics.peekBelowHeight, alignment: .top)
+                    .transition(.opacity)
+            }
         }
-        .frame(height: geometry.notchSize.height)
     }
 }
 

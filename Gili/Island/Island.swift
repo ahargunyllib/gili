@@ -25,14 +25,25 @@ enum PeekPriority {
     static let markets = 50
 }
 
-/// One live thing for the closed island: a view on each side of the notch.
+/// One live thing for the closed island: a view on each side of the notch, and
+/// optionally one short line under it, like the lyric being sung.
 struct PeekContent {
     var leading: AnyView
     var trailing: AnyView
+    var below: AnyView?
 
     init(@ViewBuilder leading: () -> some View, @ViewBuilder trailing: () -> some View) {
         self.leading = AnyView(leading())
         self.trailing = AnyView(trailing())
+    }
+
+    init(
+        @ViewBuilder leading: () -> some View,
+        @ViewBuilder trailing: () -> some View,
+        @ViewBuilder below: () -> some View
+    ) {
+        self.init(leading: leading, trailing: trailing)
+        self.below = AnyView(below())
     }
 }
 
@@ -141,6 +152,9 @@ final class Island {
 
     /// The peek that wins the slot now, if any.
     var activePeek: PeekContent? { activeCandidate?.content }
+
+    /// True when the showing peek has a line under the notch, so the island is taller.
+    var peekHasBelow: Bool { mode == .peek && activePeek?.below != nil }
 
     /// The winning peek, with its priority.
     var activeCandidate: PeekCandidate? {
