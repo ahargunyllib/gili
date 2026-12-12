@@ -75,6 +75,17 @@ struct JobRunnerTests {
         #expect(ToolFiles.accepted(urls, by: [.image]).map(\.lastPathComponent) == ["b.png"])
     }
 
+    @Test func toolLinksAreWebLinksOnly() {
+        let urls = [URL(string: "https://youtu.be/abc")!, URL(filePath: "/x/a.pdf"), URL(string: "ftp://x.com/f")!]
+        #expect(ToolFiles.webLinks(urls).map(\.absoluteString) == ["https://youtu.be/abc"])
+    }
+
+    @Test func droppedLinkFillsTheDownloader() {
+        let downloader = MediaDownloader(runner: JobRunner(island: Island()))
+        downloader.receive(URL(string: "https://x.com/a/status/1")!)
+        #expect(downloader.link == "https://x.com/a/status/1")
+    }
+
     @Test func dropsGoToThePageOnlyOnItsTab() {
         let island = Island()
         island.pageDropTabs = ["tools"]
