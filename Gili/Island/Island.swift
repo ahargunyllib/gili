@@ -87,6 +87,9 @@ final class Island {
     private(set) var currentPop: Pop?
     private(set) var tasks: [RunningTask] = []
 
+    /// Opens the Settings window, on a widget's page when given its id. The app sets this.
+    @ObservationIgnored var showSettings: (String?) -> Void = { _ in }
+
     /// The widgets' peeks. The widget layer sets this; it is read on every update.
     var widgetPeeks: () -> [PeekCandidate] = { [] }
 

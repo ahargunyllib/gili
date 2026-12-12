@@ -6,6 +6,7 @@ import SwiftUI
 final class SettingsWindowController {
     private let host: WidgetHost
     private let launchAtLogin: LaunchAtLogin
+    let router = SettingsRouter()
     private var window: NSWindow?
 
     init(host: WidgetHost, launchAtLogin: LaunchAtLogin) {
@@ -13,7 +14,9 @@ final class SettingsWindowController {
         self.launchAtLogin = launchAtLogin
     }
 
-    func show() {
+    /// Opens Settings, on `page` if given.
+    func show(page: SettingsPage? = nil) {
+        if let page { router.page = page }
         let window = window ?? makeWindow()
         self.window = window
         NSApp.activate()
@@ -21,13 +24,15 @@ final class SettingsWindowController {
     }
 
     private func makeWindow() -> NSWindow {
-        let controller = NSHostingController(rootView: SettingsView(host: host, launchAtLogin: launchAtLogin))
-        controller.sizingOptions = [.preferredContentSize]
+        let controller = NSHostingController(rootView: SettingsView(host: host, launchAtLogin: launchAtLogin, router: router))
         let window = NSWindow(contentViewController: controller)
         window.title = "Gili Settings"
-        window.styleMask = [.titled, .closable]
+        window.styleMask = [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView]
+        window.toolbarStyle = .unified
         window.isReleasedWhenClosed = false
-        window.center()
+        window.setContentSize(NSSize(width: 760, height: 560))
+        if !window.setFrameUsingName("GiliSettings") { window.center() }
+        window.setFrameAutosaveName("GiliSettings")
         return window
     }
 }

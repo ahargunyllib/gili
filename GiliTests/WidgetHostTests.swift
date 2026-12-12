@@ -62,4 +62,59 @@ struct WidgetHostTests {
         #expect(storage.int("glasses", default: 0) == 3)
         #expect(storage.bool("missing", default: true))
     }
+
+    // MARK: Tab order
+
+    private func defaults() throws -> UserDefaults {
+        try #require(UserDefaults(suiteName: "gili-tests-\(UUID().uuidString)"))
+    }
+
+    @Test func savedOrderComesFirstAndNewWidgetsFollow() throws {
+        let defaults = try defaults()
+        defaults.set(["c", "a"], forKey: WidgetHost.orderKey)
+        let host = WidgetHost(widgets: [FakeWidget(id: "a"), FakeWidget(id: "b"), FakeWidget(id: "c")], defaults: defaults)
+        #expect(host.widgets.map(\.id) == ["c", "a", "b"])
+    }
+
+    @Test func movingATabIsSavedAndSurvivesARestart() throws {
+        let defaults = try defaults()
+        let make = { [FakeWidget(id: "a"), FakeWidget(id: "b"), FakeWidget(id: "c")] }
+        let host = WidgetHost(widgets: make(), defaults: defaults)
+        host.moveTab("c", toTabIndex: 0)
+        #expect(host.tabWidgets.map(\.id) == ["c", "a", "b"])
+        let again = WidgetHost(widgets: make(), defaults: defaults)
+        #expect(again.widgets.map(\.id) == ["c", "a", "b"])
+        again.resetOrder()
+        #expect(again.widgets.map(\.id) == ["a", "b", "c"])
+        #expect(again.isDefaultOrder)
+    }
+
+    @Test func movingATabSkipsHiddenOnes() throws {
+        let host = WidgetHost(widgets: [FakeWidget(id: "a"), FakeWidget(id: "b"), FakeWidget(id: "c")], defaults: try defaults())
+        host.setShowsTab(false, for: "b")
+        host.moveTab("a", by: 1)
+        #expect(host.tabWidgets.map(\.id) == ["c", "a"])
+        host.moveTab("a", by: 1)
+        #expect(host.tabWidgets.map(\.id) == ["c", "a"])
+    }
+
+    @Test func aHiddenTabStillPeeks() throws {
+        let widget = FakeWidget(id: "music", priority: PeekPriority.nowPlaying)
+        widget.showsPeek = true
+        let host = WidgetHost(widgets: [widget], defaults: try defaults())
+        host.setShowsTab(false, for: "music")
+        #expect(host.tabWidgets.isEmpty)
+        #expect(host.peekCandidates.count == 1)
+    }
+
+    @Test func aDraggedTabPassesTheMiddleOfTheOthers() {
+        let frames: [String: CGRect] = [
+            "a": CGRect(x: 0, y: 0, width: 30, height: 20),
+            "b": CGRect(x: 30, y: 0, width: 100, height: 20),
+            "c": CGRect(x: 130, y: 0, width: 30, height: 20),
+        ]
+        #expect(TabReorder.index(of: "a", at: 40, in: ["a", "b", "c"], frames: frames) == 0)
+        #expect(TabReorder.index(of: "a", at: 90, in: ["a", "b", "c"], frames: frames) == 1)
+        #expect(TabReorder.index(of: "a", at: 150, in: ["a", "b", "c"], frames: frames) == 2)
+    }
 }
