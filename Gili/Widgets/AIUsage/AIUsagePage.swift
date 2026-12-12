@@ -1,0 +1,144 @@
+import SwiftUI
+
+/// The AI tab: the T3 Code card on the left, the other sources stacked on the right.
+struct AIUsagePage: View {
+    let service: AIUsageService
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 12) {
+            T3Card(state: service.t3)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .onAppear { service.refreshT3() }
+    }
+}
+
+// MARK: Card chrome
+
+/// The frame every source card shares: a title, a "last updated" time, and the content.
+struct UsageCard<Value: Equatable, Content: View>: View {
+    let title: String
+    let state: UsageCardState<Value>
+    var updated: (Value) -> Date?
+    @ViewBuilder var content: (Value) -> Content
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(alignment: .firstTextBaseline) {
+                Text(title)
+                    .font(.callout.weight(.semibold))
+                Spacer(minLength: 4)
+                if let value = state.value, let date = updated(value) {
+                    Text(date, format: .relative(presentation: .named))
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
+            }
+            switch state {
+            case .loading:
+                ProgressView()
+                    .controlSize(.small)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            case .ready(let value):
+                content(value)
+            case .unavailable(let message):
+                Text(message)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            }
+        }
+        .padding(12)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .background(Color.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 12))
+    }
+}
+
+// MARK: T3 Code
+
+private struct T3Card: View {
+    let state: UsageCardState<T3UsageReport>
+
+    var body: some View {
+        UsageCard(title: "T3 Code", state: state, updated: \.readAt) { report in
+            VStack(alignment: .leading, spacing: 10) {
+                HStack(spacing: 16) {
+                    Figure(label: "Today", value: UsageFormat.usd(report.todayUsd))
+                    Figure(label: "This week", value: UsageFormat.usd(report.weekUsd))
+                    Figure(label: "This month", value: UsageFormat.usd(report.monthUsd))
+                }
+                Text("\(UsageFormat.tokens(report.todayTokens)) tokens today · \(UsageFormat.tokens(report.monthTokens)) this month")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                Sparkline(days: report.days)
+                    .frame(height: 34)
+                VStack(alignment: .leading, spacing: 3) {
+                    ForEach(report.models.prefix(3)) { row in
+                        HStack {
+                            Text(row.model)
+                                .lineLimit(1)
+                                .truncationMode(.middle)
+                            Spacer()
+                            Text(UsageFormat.tokens(row.tokens))
+                                .foregroundStyle(.secondary)
+                            Text(UsageFormat.usd(row.costUsd))
+                                .frame(minWidth: 64, alignment: .trailing)
+                        }
+                        .font(.caption.monospacedDigit())
+                    }
+                }
+            }
+        }
+    }
+}
+
+private struct Figure: View {
+    let label: String
+    let value: String
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 1) {
+            Text(value)
+                .font(.system(size: 18, weight: .semibold, design: .rounded).monospacedDigit())
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+            Text(label)
+                .font(.caption2)
+                .foregroundStyle(.secondary)
+        }
+    }
+}
+
+/// One bar per day, scaled to the most expensive day.
+private struct Sparkline: View {
+    let days: [T3UsageReport.Day]
+
+    var body: some View {
+        let peak = max(days.map(\.costUsd).max() ?? 0, 0.01)
+        GeometryReader { proxy in
+            HStack(alignment: .bottom, spacing: 2) {
+                ForEach(days, id: \.date) { day in
+                    RoundedRectangle(cornerRadius: 1.5)
+                        .fill(day.date == days.last?.date ? Color.orange : Color.white.opacity(0.35))
+                        .frame(height: max(2, proxy.size.height * day.costUsd / peak))
+                }
+            }
+            .frame(maxHeight: .infinity, alignment: .bottom)
+        }
+    }
+}
+
+// MARK: Formatting
+
+enum UsageFormat {
+    static func usd(_ value: Double) -> String {
+        value.formatted(.currency(code: "USD").locale(Locale(identifier: "en_US")).precision(.fractionLength(value >= 1000 ? 0 : 2)))
+    }
+
+    /// 950, 12.3K, 4.5M, 1.2B.
+    static func tokens(_ value: Int) -> String {
+        value.formatted(.number.notation(.compactName).precision(.significantDigits(1...3)).locale(Locale(identifier: "en_US")))
+    }
+}

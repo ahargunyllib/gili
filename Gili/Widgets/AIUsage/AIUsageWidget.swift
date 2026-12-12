@@ -1,0 +1,27 @@
+import SwiftUI
+
+/// AI spend and limits: one card per source.
+@Observable
+final class AIUsageWidget: GiliWidget {
+    nonisolated let id = "aiusage"
+    let title = "AI"
+    let symbol = "sparkles"
+
+    let service: AIUsageService
+    private let storage: WidgetStorage
+
+    var isEnabled: Bool {
+        didSet { storage.set(isEnabled, for: "enabled") }
+    }
+
+    init(_ context: WidgetContext) {
+        storage = WidgetStorage(widgetID: id)
+        isEnabled = storage.bool("enabled", default: true)
+        service = AIUsageService()
+    }
+
+    func start() async { service.start() }
+    func stop() { service.stop() }
+
+    func page() -> some View { AIUsagePage(service: service) }
+}
