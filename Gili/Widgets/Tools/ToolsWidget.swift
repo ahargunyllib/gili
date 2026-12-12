@@ -21,6 +21,7 @@ final class ToolsWidget: GiliWidget {
     let symbol = "wrench.and.screwdriver"
 
     let runner: JobRunner
+    let downloader: MediaDownloader
     private(set) var tools: [ToolItem] = []
     /// The tool whose panel is showing, and the files it was opened with.
     private(set) var openTool: (id: String, files: [URL], opened: UUID)?
@@ -39,8 +40,9 @@ final class ToolsWidget: GiliWidget {
         storage = WidgetStorage(widgetID: id)
         island = context.island
         runner = JobRunner(island: context.island)
+        downloader = MediaDownloader(runner: runner)
         isEnabled = storage.bool("enabled", default: true)
-        tools = []
+        tools = makeTools()
         updateDropTab()
     }
 
@@ -48,6 +50,15 @@ final class ToolsWidget: GiliWidget {
     func stop() {}
 
     func page() -> some View { ToolsPage(widget: self) }
+
+    /// Every tool, in grid order.
+    private func makeTools() -> [ToolItem] {
+        [
+            ToolItem(id: "download", title: "Download media", symbol: "arrow.down.circle") { [downloader] _ in
+                AnyView(MediaDownloaderPanel(downloader: downloader))
+            },
+        ]
+    }
 
     func open(_ tool: ToolItem, files: [URL] = []) {
         openTool = (tool.id, files, UUID())
