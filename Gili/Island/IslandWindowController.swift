@@ -56,7 +56,7 @@ final class IslandWindowController {
         self.geometry = geometry
         let hosting = IslandHostingView(rootView: IslandView(island: island, host: host, geometry: geometry))
         hosting.onHoverChange = { [weak self] inside in self?.hoverChanged(inside) }
-        hosting.onFileDragChange = { [weak self] inside in self?.fileDragChanged(inside) }
+        hosting.onDragChange = { [weak self] contents in self?.dragChanged(contents) }
         hosting.onFileDrop = { [weak self] urls in self?.dropFiles(urls) ?? false }
         hosting.onFileDragMove = { [weak self] point in self?.fileDragMoved(to: point) }
         hosting.pageTakesDrops = { [weak self] in self?.island.pageTakesDrops ?? false }
@@ -79,15 +79,20 @@ final class IslandWindowController {
 
     // MARK: File drops
 
-    /// A file dragged over the closed island opens it on the drop target's tab.
-    /// Over the open island, it stays on the tab that is showing.
-    private func fileDragChanged(_ inside: Bool) {
+    /// A file dragged over the closed island opens it on the drop target's tab, and a web
+    /// link opens it on the tab that takes links. Over the open island, it stays on the
+    /// tab that is showing.
+    private func dragChanged(_ contents: DragContents?) {
         hoverTask?.cancel()
         springTask?.cancel()
         springTab = nil
-        if inside {
-            if !island.isOpen, let target = island.fileDropTarget {
-                island.open(tab: target.tab)
+        if let contents {
+            guard !island.isOpen else { return }
+            switch contents {
+            case .files:
+                if let target = island.fileDropTarget { island.open(tab: target.tab) }
+            case .link:
+                if let tab = island.linkDropTab { island.open(tab: tab) }
             }
         } else if island.isOpen {
             hoverTask = after(Self.closeDelay) { $0.island.close() }

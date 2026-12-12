@@ -8,6 +8,8 @@ struct ToolItem: Identifiable {
     let symbol: String
     /// The file types it takes, by drop or by the file picker. Empty: it takes no files.
     var accepts: [UTType] = []
+    /// True when it also takes a dropped web link, which `receive` then gets.
+    var takesLinks = false
     /// Takes the files dropped on the tile. Its state lives in a model, not the view,
     /// because the page goes away whenever the island closes.
     var receive: @MainActor ([URL]) -> Void = { _ in }
@@ -75,7 +77,9 @@ final class ToolsWidget: GiliWidget {
     /// Every tool, in grid order.
     private func makeTools() -> [ToolItem] {
         [
-            ToolItem(id: "download", title: "Download media", symbol: "arrow.down.circle", panel: { [downloader] in
+            ToolItem(id: "download", title: "Download media", symbol: "arrow.down.circle", takesLinks: true, receive: { [downloader] links in
+                downloader.receive(links[0])
+            }, panel: { [downloader] in
                 AnyView(MediaDownloaderPanel(downloader: downloader))
             }),
             batchTool("merge", "Merge PDFs", "doc.on.doc", merge) { [unowned self] in
@@ -131,12 +135,15 @@ final class ToolsWidget: GiliWidget {
 
     func closeTool() { openTool = nil }
 
-    /// Drops on the Tools page go to its tiles, not to the Shelf.
+    /// Drops on the Tools page go to its tiles, not to the Shelf. A web link dragged over
+    /// the closed island opens this tab, for the media downloader.
     private func updateDropTab() {
         if isEnabled {
             island.pageDropTabs.insert(id)
+            island.linkDropTab = id
         } else {
             island.pageDropTabs.remove(id)
+            if island.linkDropTab == id { island.linkDropTab = nil }
         }
     }
 }
@@ -213,10 +220,11 @@ private struct ToolTile: View {
         .buttonStyle(.plain)
         .dropDestination(for: URL.self) { urls, _ in
             let files = ToolFiles.accepted(urls, by: tool.accepts)
-            guard !files.isEmpty else { return false }
-            open(files)
+            let links = tool.takesLinks ? ToolFiles.webLinks(urls) : []
+            guard !files.isEmpty || !links.isEmpty else { return false }
+            open(files.isEmpty ? links : files)
             return true
-        } isTargeted: { isTargeted = $0 && !tool.accepts.isEmpty }
+        } isTargeted: { isTargeted = $0 && (!tool.accepts.isEmpty || tool.takesLinks) }
     }
 }
 
@@ -330,6 +338,11 @@ enum ToolFiles {
             guard url.isFileURL, let type = UTType(filenameExtension: url.pathExtension) else { return false }
             return types.contains { type.conforms(to: $0) }
         }
+    }
+
+    /// The http and https links among `urls`.
+    static func webLinks(_ urls: [URL]) -> [URL] {
+        urls.compactMap { MediaDownloader.webLink($0.absoluteString) }
     }
 
     /// Asks for files with the open panel. Gili has no Dock icon, so it activates first.

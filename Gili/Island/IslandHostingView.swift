@@ -1,12 +1,20 @@
 import AppKit
 import SwiftUI
 
+/// What a drag over the island carries.
+enum DragContents {
+    case files
+    /// A web link, for example from a browser's address bar.
+    case link
+}
+
 /// Hosts the island's SwiftUI view and reports when the mouse enters or leaves it,
 /// through an `NSTrackingArea` that follows the window as it resizes.
 final class IslandHostingView: NSHostingView<IslandView> {
     var onHoverChange: (Bool) -> Void = { _ in }
-    /// Called when files are dragged in (true) or leave without a drop (false).
-    var onFileDragChange: (Bool) -> Void = { _ in }
+    /// Called when files or a web link are dragged in, and with nil when the drag
+    /// leaves without a drop.
+    var onDragChange: (DragContents?) -> Void = { _ in }
     /// Returns true when the dropped files were taken.
     var onFileDrop: ([URL]) -> Bool = { _ in false }
 
@@ -18,7 +26,7 @@ final class IslandHostingView: NSHostingView<IslandView> {
             options: [.mouseEnteredAndExited, .activeAlways, .inVisibleRect],
             owner: self
         ))
-        registerForDraggedTypes([.fileURL])
+        registerForDraggedTypes([.fileURL, .URL])
     }
 
     @available(*, unavailable)
@@ -44,13 +52,13 @@ final class IslandHostingView: NSHostingView<IslandView> {
     private var forwarding = false
 
     override func draggingEntered(_ sender: any NSDraggingInfo) -> NSDragOperation {
-        guard !fileURLs(in: sender).isEmpty else { return [] }
-        onFileDragChange(true)
+        guard let contents = contents(of: sender) else { return [] }
+        onDragChange(contents)
         return route(sender)
     }
 
     override func draggingUpdated(_ sender: any NSDraggingInfo) -> NSDragOperation {
-        guard !fileURLs(in: sender).isEmpty else { return [] }
+        guard contents(of: sender) != nil else { return [] }
         onFileDragMove(convert(sender.draggingLocation, from: nil))
         return route(sender)
     }
@@ -60,7 +68,7 @@ final class IslandHostingView: NSHostingView<IslandView> {
             forwarding = false
             super.draggingExited(sender)
         }
-        onFileDragChange(false)
+        onDragChange(nil)
     }
 
     override func prepareForDragOperation(_ sender: any NSDraggingInfo) -> Bool {
@@ -87,10 +95,19 @@ final class IslandHostingView: NSHostingView<IslandView> {
             forwarding = false
             super.draggingExited(sender)
         }
-        guard forwarding else { return .copy }
+        // Outside a page that takes drops, only files have somewhere to go (the Shelf).
+        guard forwarding else { return contents(of: sender) == .files ? .copy : [] }
         // Keep the copy cursor over tabs, so a drag can rest on one to switch.
         let operation = super.draggingUpdated(sender)
         return operation.isEmpty ? .generic : operation
+    }
+
+    /// What the drag carries, or nil when the island takes none of it.
+    /// Files win, so a dragged file is never treated as a link.
+    private func contents(of info: any NSDraggingInfo) -> DragContents? {
+        if !fileURLs(in: info).isEmpty { return .files }
+        let urls = info.draggingPasteboard.readObjects(forClasses: [NSURL.self]) as? [URL] ?? []
+        return urls.contains { ["http", "https"].contains($0.scheme?.lowercased()) } ? .link : nil
     }
 
     private func fileURLs(in info: any NSDraggingInfo) -> [URL] {

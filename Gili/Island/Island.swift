@@ -99,6 +99,10 @@ final class Island {
     /// is open, drags go to the page instead of `fileDropTarget`.
     @ObservationIgnored var pageDropTabs: Set<String> = []
 
+    /// The tab that takes dragged web links (Tools, for the media downloader). A link dragged
+    /// over the closed island opens it there. Nil: links open nothing.
+    @ObservationIgnored var linkDropTab: String?
+
     /// Where each tab button is, in the island view's coordinates. A drag that rests on a tab
     /// switches to it.
     @ObservationIgnored var tabFrames: [String: CGRect] = [:]

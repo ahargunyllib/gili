@@ -89,6 +89,11 @@ final class MediaDownloader {
         ytDLP != nil && Self.webLink(link) != nil
     }
 
+    /// Takes a link dropped on the tile or the panel.
+    func receive(_ url: URL) {
+        link = url.absoluteString
+    }
+
     /// Finds yt-dlp, and fills in a link from the clipboard when the field is empty.
     func prepare() {
         ytDLP = locator.locate(.ytDLP)
@@ -181,6 +186,13 @@ struct MediaDownloaderPanel: View {
                 Text("Saves to Downloads. Progress shows in the island.")
                     .font(.caption)
                     .foregroundStyle(.tertiary)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .contentShape(Rectangle())
+            .dropDestination(for: URL.self) { urls, _ in
+                guard let link = ToolFiles.webLinks(urls).first else { return false }
+                downloader.receive(link)
+                return true
             }
             .onAppear { downloader.prepare() }
         }
