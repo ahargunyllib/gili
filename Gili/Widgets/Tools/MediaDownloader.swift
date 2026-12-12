@@ -179,8 +179,7 @@ struct MediaDownloaderPanel: View {
                     .fixedSize()
                     Spacer()
                     Button("Download") { downloader.download() }
-                        .buttonStyle(.borderedProminent)
-                        .tint(.white.opacity(0.2))
+                        .buttonStyle(.islandProminent)
                         .disabled(!downloader.canDownload)
                 }
                 Text("Saves to Downloads. Progress shows in the island.")

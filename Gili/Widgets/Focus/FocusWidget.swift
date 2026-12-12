@@ -66,11 +66,11 @@ private struct FocusPage: View {
                 switch (timer.phase, timer.isPaused) {
                 case (.idle, _):
                     Button("Start focus") { timer.startFocus() }
-                        .buttonStyle(.borderedProminent)
+                        .buttonStyle(.islandProminent)
                         .tint(.orange)
                 case (_, true):
                     Button("Resume") { timer.resume() }
-                        .buttonStyle(.borderedProminent)
+                        .buttonStyle(.islandProminent)
                         .tint(.orange)
                     Button("Stop") { timer.stop() }
                 case (_, false):

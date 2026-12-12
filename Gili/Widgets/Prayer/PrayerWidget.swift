@@ -78,7 +78,7 @@ private struct PrayerPage: View {
                     }
                 }
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         } else {
             WidgetUnavailableView(message: "Pick a place in Settings.", symbol: "moon.stars")
         }

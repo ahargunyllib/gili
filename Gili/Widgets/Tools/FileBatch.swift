@@ -148,8 +148,7 @@ struct ToolActionBar<Leading: View>: View {
                     .controlSize(.small)
             }
             Button(actionTitle, action: run)
-                .buttonStyle(.borderedProminent)
-                .tint(.white.opacity(0.2))
+                .buttonStyle(.islandProminent)
                 .disabled(batch.files.isEmpty || !canRun)
         }
     }

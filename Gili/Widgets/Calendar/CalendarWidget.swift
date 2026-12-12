@@ -91,8 +91,8 @@ private struct MeetingRow: View {
             Spacer(minLength: 0)
             if meeting.joinURL != nil {
                 Button("Join", action: join)
-                    .buttonStyle(.borderedProminent)
-                    .tint(isNext ? .blue : .white.opacity(0.2))
+                    .buttonStyle(IslandButtonStyle(prominent: isNext))
+                    .tint(.blue)
                     .controlSize(.small)
             }
         }
