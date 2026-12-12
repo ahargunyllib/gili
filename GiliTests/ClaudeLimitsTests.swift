@@ -67,13 +67,8 @@ struct ClaudeLimitsTests {
         let now = calendar.date(from: DateComponents(year: 2026, month: 12, day: 12, hour: 10))!
         let later = calendar.date(from: DateComponents(year: 2026, month: 12, day: 12, hour: 14, minute: 30))!
         let monday = calendar.date(from: DateComponents(year: 2026, month: 12, day: 14, hour: 9))!
-        // The separator follows the locale ("14:30" or "14.30"), so compare shapes.
-        let today = UsageFormat.reset(later, now: now)
-        #expect(today.contains("14") && today.contains("30"))
-        let hasLetters = today.contains { $0.isLetter }
-        #expect(!hasLetters)
-        let otherDay = UsageFormat.reset(monday, now: now)
-        #expect(otherDay.first?.isLetter == true)
-        #expect(otherDay.contains("09"))
+        let british = Locale(identifier: "en_GB")
+        #expect(UsageFormat.reset(later, now: now, locale: british) == "14:30")
+        #expect(UsageFormat.reset(monday, now: now, locale: british) == "Mon 09:00")
     }
 }

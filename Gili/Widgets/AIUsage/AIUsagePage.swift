@@ -210,10 +210,10 @@ enum UsageFormat {
     }
 
     /// "14:30" today, or "Mon 09:00" on another day.
-    static func reset(_ date: Date, now: Date = .now) -> String {
-        let time = date.formatted(.dateTime.hour(.twoDigits(amPM: .omitted)).minute(.twoDigits))
+    static func reset(_ date: Date, now: Date = .now, locale: Locale = .current) -> String {
+        let time = date.formatted(.dateTime.hour(.twoDigits(amPM: .omitted)).minute(.twoDigits).locale(locale))
         guard !Calendar.current.isDate(date, inSameDayAs: now) else { return time }
-        return "\(date.formatted(.dateTime.weekday(.abbreviated))) \(time)"
+        return "\(date.formatted(.dateTime.weekday(.abbreviated).locale(locale))) \(time)"
     }
 
     /// 950, 12.3K, 4.5M, 1.2B.
