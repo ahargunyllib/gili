@@ -30,6 +30,7 @@ final class ToolsWidget: GiliWidget {
     let compress: FileBatch
     let extract: FileBatch
     let imageConvert = ImageConvertModel()
+    let videoConvert = VideoConvertModel()
     /// The quality for Compress PDF, from 0 to 1.
     var compressQuality = 0.6
     /// The pages for Extract pages, like "3-5, 8".
@@ -87,6 +88,9 @@ final class ToolsWidget: GiliWidget {
             },
             batchTool("convert-image", "Convert image", "photo", imageConvert.batch) { [unowned self] in
                 AnyView(ImageConvertPanel(tools: self, model: imageConvert))
+            },
+            batchTool("convert-video", "Convert video", "film", videoConvert.batch) { [unowned self] in
+                AnyView(VideoConvertPanel(tools: self, model: videoConvert))
             },
         ]
     }
