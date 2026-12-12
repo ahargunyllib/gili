@@ -21,12 +21,15 @@ final class AIUsageService {
     private(set) var claudeNote: String?
     private(set) var openRouter: UsageCardState<OpenRouterCredits> = .loading
     private(set) var openRouterNote: String?
+    private(set) var anthropic: UsageCardState<AnthropicSpend> = .loading
+    private(set) var anthropicNote: String?
 
     private let storage: WidgetStorage
     private let island: Island
     private let t3URL: URL
     private let claudeClient = ClaudeLimitsClient()
     private let openRouterClient = OpenRouterClient()
+    private let anthropicClient = AnthropicSpendClient()
     private var pollers: [Task<Void, Never>] = []
     private var claudeDelay = ClaudeLimitsPolicy.interval
 
@@ -39,6 +42,9 @@ final class AIUsageService {
         }
         if let cached = storage.decoded(OpenRouterCredits.self, for: "openRouterCredits") {
             openRouter = .ready(cached)
+        }
+        if let cached = storage.decoded(AnthropicSpend.self, for: "anthropicSpend") {
+            anthropic = .ready(cached)
         }
     }
 
@@ -61,6 +67,7 @@ final class AIUsageService {
         pollers.append(Task { [weak self] in
             while !Task.isCancelled, let self {
                 await self.refreshOpenRouter()
+                await self.refreshAnthropic()
                 try? await Task.sleep(for: .seconds(Self.keyedInterval))
             }
         })
@@ -147,6 +154,32 @@ final class AIUsageService {
         if key.isEmpty { storage.set(nil, for: "openRouterCredits") }
         openRouter = .loading
         Task { await refreshOpenRouter() }
+    }
+
+    // MARK: Anthropic
+
+    func refreshAnthropic() async {
+        guard let key = await Keychain.loadGiliSecret(AnthropicSpendClient.keyAccount) else {
+            anthropic = .unavailable("Add an Admin key in Settings.")
+            anthropicNote = nil
+            return
+        }
+        do {
+            let spend = try await anthropicClient.fetch(key: key)
+            anthropic = .ready(spend)
+            anthropicNote = nil
+            storage.encode(spend, for: "anthropicSpend")
+        } catch {
+            keepLastValue(&anthropic, note: &anthropicNote, message: Self.message(for: error, keyKind: "Admin key (sk-ant-admin…)"))
+        }
+    }
+
+    /// Saves or removes the Anthropic Admin key, then asks again.
+    func setAnthropicKey(_ key: String) {
+        Keychain.setGiliSecret(key.trimmingCharacters(in: .whitespacesAndNewlines), for: AnthropicSpendClient.keyAccount)
+        if key.isEmpty { storage.set(nil, for: "anthropicSpend") }
+        anthropic = .loading
+        Task { await refreshAnthropic() }
     }
 
     static func message(for failure: APIFailure, keyKind: String) -> String {
