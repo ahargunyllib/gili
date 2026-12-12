@@ -12,6 +12,8 @@ final class IslandWindowController {
     private var geometry: NotchGeometry?
     private var screenObserver: NSObjectProtocol?
     private var clickMonitor: Any?
+    private var keyMonitor: Any?
+    private var resignObserver: NSObjectProtocol?
     private var hoverTask: Task<Void, Never>?
     /// Switches tabs under a resting drag.
     private var springTask: Task<Void, Never>?
@@ -37,6 +39,27 @@ final class IslandWindowController {
                 guard let self, self.island.isOpen else { return }
                 self.hoverTask?.cancel()
                 self.island.close()
+            }
+        }
+        // Local monitors run on the main thread, before the key reaches the page.
+        keyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
+            guard let self, event.window === self.panel else { return event }
+            return self.handleKey(event) ? nil : event
+        }
+        // Switching to another app, with ⌘Tab for example, takes the keyboard away. Then the
+        // island closes, as it does on a click outside. A window of Gili's own, like a file
+        // picker that a page opened, keeps it open.
+        resignObserver = NotificationCenter.default.addObserver(
+            forName: NSWindow.didResignKeyNotification,
+            object: panel,
+            queue: .main
+        ) { [weak self] _ in
+            // The next key window is known only after this notification.
+            DispatchQueue.main.async {
+                MainActor.assumeIsolated {
+                    guard let self, self.island.isOpen, self.island.wantsKeyboard, NSApp.keyWindow == nil else { return }
+                    self.island.close()
+                }
             }
         }
     }
@@ -75,32 +98,93 @@ final class IslandWindowController {
             // A pop stays a pop under the mouse, so its button can be clicked.
             guard settings.openTrigger == .hover, !island.isOpen, island.mode != .pop else { return }
             hoverTask = after(openDelay) { $0.openFromPointer() }
-        } else if island.isOpen && settings.closesOnLeave {
+        } else if island.isOpen && settings.closesOnLeave && !island.openedFromKeyboard {
             hoverTask = after(closeDelay) { $0.island.close() }
         }
     }
 
     /// With click to open, a click on the closed or peeking island opens it.
+    /// A click on the open island gives it the keyboard, so its keys work.
     private func clicked() {
-        guard settings.openTrigger == .click, !island.isOpen, island.mode != .pop else { return }
+        if island.isOpen {
+            island.takeKeyboard()
+            return
+        }
+        guard settings.openTrigger == .click, island.mode != .pop else { return }
         hoverTask?.cancel()
         openFromPointer()
     }
 
     /// Opens the island on the tab that Settings asks for, with a trackpad tap if wanted.
     private func openFromPointer() {
-        switch settings.firstTab {
-        case .last:
-            island.open()
-        case .first:
-            island.open(tab: host.tabWidgets.first?.id)
-        case .live:
-            let live = island.activeCandidate?.widgetID
-            island.open(tab: live.flatMap { id in host.tabWidgets.contains { $0.id == id } ? id : nil })
-        }
+        openOnFirstTab(keyboard: false)
         if settings.haptics {
             NSHapticFeedbackManager.defaultPerformer.perform(.levelChange, performanceTime: .now)
         }
+    }
+
+    private func openOnFirstTab(keyboard: Bool) {
+        switch settings.firstTab {
+        case .last:
+            island.open(keyboard: keyboard)
+        case .first:
+            island.open(tab: host.tabWidgets.first?.id, keyboard: keyboard)
+        case .live:
+            let live = island.activeCandidate?.widgetID
+            island.open(tab: live.flatMap { id in host.tabWidgets.contains { $0.id == id } ? id : nil }, keyboard: keyboard)
+        }
+    }
+
+    // MARK: Keyboard shortcut and keys
+
+    /// The island shortcut: opens the island with the keyboard, or closes it. On an island
+    /// that the mouse opened, it takes the keyboard instead.
+    func toggleFromKeyboard() {
+        hoverTask?.cancel()
+        if !island.isOpen {
+            openOnFirstTab(keyboard: true)
+        } else if !island.wantsKeyboard {
+            island.open(keyboard: true)
+        } else {
+            island.close()
+        }
+    }
+
+    /// Runs the island's command for a key press. Returns false to let the page have it.
+    private func handleKey(_ event: NSEvent) -> Bool {
+        guard island.isOpen, let command = IslandCommand.of(
+            keyCode: Int(event.keyCode),
+            flags: event.modifierFlags,
+            characters: event.characters,
+            editingText: panel.firstResponder is NSTextView
+        ) else { return false }
+
+        let tabs = host.tabWidgets
+        let ids = tabs.map(\.id)
+        let selected = tabs.first { $0.id == island.selectedTab } ?? tabs.first
+        switch command {
+        case .close:
+            if island.showsKeyList {
+                island.showsKeyList = false
+            } else {
+                island.close()
+            }
+        case .nextTab, .previousTab:
+            island.selectedTab = IslandCommand.neighbor(of: selected?.id, by: command == .nextTab ? 1 : -1, in: ids)
+        case .tab(let index):
+            guard ids.indices.contains(index) else { return true }
+            island.selectedTab = ids[index]
+        case .lastTab:
+            island.selectedTab = ids.last
+        case .settings:
+            island.showSettings(selected?.id)
+        case .toggleKeyList:
+            island.showsKeyList.toggle()
+        case .page(let key):
+            guard !island.showsKeyList, let match = selected?.keyCommands.first(where: { $0.key == key }) else { return false }
+            match.perform()
+        }
+        return true
     }
 
     // MARK: File drops

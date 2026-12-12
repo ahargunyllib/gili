@@ -41,6 +41,22 @@ struct ClipboardTests {
         #expect(history.items.map(\.text) == ["copied"])
     }
 
+    @Test func arrowsPickAndReturnCopies() {
+        let (history, pasteboard) = makeHistory()
+        #expect(!history.copySelected())
+        for text in ["a", "b", "c"] { history.add(text) }
+        history.moveSelection(by: -1)
+        #expect(history.selectedID == history.items[0].id)
+        history.moveSelection(by: 1)
+        history.moveSelection(by: 1)
+        history.moveSelection(by: 1)
+        #expect(history.selectedID == history.items[2].id)
+        #expect(history.copySelected())
+        #expect(pasteboard.string(forType: .string) == "a")
+        #expect(history.items.first?.text == "a")
+        #expect(history.selectedID == nil)
+    }
+
     @Test func copyPutsItBackAndMovesItUp() {
         let (history, pasteboard) = makeHistory()
         history.add("old")

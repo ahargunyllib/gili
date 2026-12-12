@@ -1,4 +1,5 @@
 import AppKit
+import Carbon.HIToolbox
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
     let island: Island
@@ -6,9 +7,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     let launchAtLogin = LaunchAtLogin()
     let appSettings = AppSettings()
     let usage = UsageLog(file: RuntimeEnvironment.isRunningTests ? nil : UsageLog.defaultFile)
-    lazy var settings = SettingsWindowController(host: host, appSettings: appSettings, usage: usage, island: island, launchAtLogin: launchAtLogin)
+    /// The shortcut that opens and closes the island from any app.
+    lazy var islandShortcut = ShortcutSlot(
+        key: "island.openShortcut",
+        default: Self.defaultIslandShortcut,
+        fallback: "Hover over the notch instead."
+    ) { [weak self] in
+        self?.islandWindow?.toggleFromKeyboard()
+    }
+    lazy var settings = SettingsWindowController(host: host, appSettings: appSettings, usage: usage, island: island, islandShortcut: islandShortcut, launchAtLogin: launchAtLogin)
     private var usageRecorder: UsageRecorder?
     private var islandWindow: IslandWindowController?
+
+    static let defaultIslandShortcut = HotKeyCombo(keyCode: kVK_ANSI_G, modifiers: cmdKey | optionKey, key: "G")
 
     override init() {
         let island = Island()
@@ -35,6 +46,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let islandWindow = IslandWindowController(island: island, host: host, settings: appSettings)
         islandWindow.show()
         self.islandWindow = islandWindow
+        islandShortcut.register()
+        let islandShortcut = islandShortcut
+        island.openShortcut = { islandShortcut.isRegistered ? islandShortcut.combo.display : nil }
         if let tab = RuntimeEnvironment.openTab { island.open(tab: tab) }
         if RuntimeEnvironment.testPop {
             island.pop(Pop(

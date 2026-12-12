@@ -61,6 +61,28 @@ struct IslandTests {
         #expect(!island.wantsKeyboard)
     }
 
+    @Test func aShortcutOpenKeepsTheIslandOpenWhenTheMouseLeaves() {
+        let island = Island()
+        island.open(keyboard: true)
+        #expect(island.openedFromKeyboard)
+        // A file drop opens a tab on the open island; it keeps the keyboard.
+        island.open(tab: "shelf")
+        #expect(island.wantsKeyboard && island.openedFromKeyboard)
+        island.showsKeyList = true
+        island.close()
+        #expect(!island.openedFromKeyboard && !island.showsKeyList)
+    }
+
+    @Test func aClickGivesTheOpenIslandTheKeyboard() {
+        let island = Island()
+        island.takeKeyboard()
+        #expect(!island.wantsKeyboard)
+        island.open()
+        island.takeKeyboard()
+        #expect(island.wantsKeyboard)
+        #expect(!island.openedFromKeyboard)
+    }
+
     @Test func popsShowOneAtATimeInOrder() {
         let island = Island()
         island.pop(Pop(title: "First"))

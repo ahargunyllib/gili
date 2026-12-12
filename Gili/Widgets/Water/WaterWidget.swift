@@ -23,6 +23,14 @@ final class WaterWidget: GiliWidget {
     func start() async { service.start() }
     func stop() { service.stop() }
 
+    var keyCommands: [KeyCommand] {
+        let service = service
+        return [
+            KeyCommand(.return, "+1 glass") { service.addGlass() },
+            KeyCommand(.delete, "−1 glass") { service.removeGlass() },
+        ]
+    }
+
     func page() -> some View { WaterPage(service: service) }
     func settings() -> some View { WaterSettings(service: service) }
 }

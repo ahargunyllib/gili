@@ -23,6 +23,14 @@ final class FocusWidget: GiliWidget {
     func start() async {}
     func stop() { timer.stop() }
 
+    var keyCommands: [KeyCommand] {
+        let timer = timer
+        return [
+            KeyCommand(.space, "Start, pause or resume") { timer.startPauseOrResume() },
+            KeyCommand(.delete, "Stop") { timer.stop() },
+        ]
+    }
+
     func page() -> some View { FocusPage(timer: timer) }
     func settings() -> some View { FocusSettings(timer: timer) }
 }

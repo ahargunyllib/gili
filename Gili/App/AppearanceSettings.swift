@@ -96,6 +96,7 @@ private struct AccentSwatch: View {
 struct BehaviorSettings: View {
     @Bindable var settings: AppSettings
     let host: WidgetHost
+    let shortcut: ShortcutSlot
 
     var body: some View {
         Form {
@@ -135,6 +136,35 @@ struct BehaviorSettings: View {
                         }
                     }
                 }
+            }
+
+            Section {
+                LabeledContent("Open from any app") {
+                    HStack {
+                        ShortcutRecorder(combo: shortcut.combo, record: shortcut.set)
+                        if shortcut.combo != shortcut.defaultCombo {
+                            Button("Reset") { shortcut.set(shortcut.defaultCombo) }
+                        }
+                    }
+                }
+                if let note = shortcut.note {
+                    Text(note)
+                        .font(.caption)
+                        .foregroundStyle(.orange)
+                }
+                ForEach(IslandKeyList.rows, id: \.keys) { row in
+                    LabeledContent(row.title) {
+                        Text(row.keys)
+                            .monospaced()
+                            .foregroundStyle(.secondary)
+                    }
+                }
+            } header: {
+                Text("Keyboard")
+            } footer: {
+                Text("The shortcut opens the island with the keyboard, on the tab chosen above. The keys work while it has the keyboard: after the shortcut, or a click on the island. Pages add their own keys; press ? on a page to see them.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
             }
 
             Section("Pops") {

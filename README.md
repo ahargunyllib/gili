@@ -8,7 +8,7 @@ A living notch for my MacBook Air, built from scratch in Swift. *Gili* is the Sa
   <img src="docs/images/peek-prayer.png" alt="The closed island next to the notch, showing Isha in 4 minutes" width="295">
 </p>
 
-Gili turns the black notch into a small island. While it's closed, it shows one thing that's happening right now: a song, a prayer countdown, a download, an agent that needs you. Hover over it and it opens into pages: music, files, AI usage, markets, notes, tools and more. Short messages, like a water reminder or a finished download, pop out of the notch for a few seconds.
+Gili turns the black notch into a small island. While it's closed, it shows one thing that's happening right now: a song, a prayer countdown, a download, an agent that needs you. Hover over it, or press ⌥⌘G from any app, and it opens into pages: music, files, AI usage, markets, notes, tools and more. Short messages, like a water reminder or a finished download, pop out of the notch for a few seconds.
 
 > **Status:** a personal app for one MacBook Air, used every day. Milestones M0 to M6 are built. There's no download: you build it yourself. See [PRODUCT.md](PRODUCT.md) for the spec.
 
@@ -56,6 +56,20 @@ Each feature is a widget with its own tab. You choose which tabs show and in wha
 
 Only one thing shows in the peek at a time. A pop comes first, then a running task, an agent that needs you, a meeting, a prayer countdown, Now Playing, and pinned market symbols.
 
+### Keys
+
+⌥⌘G opens the island from any app, with the keyboard. Press it again to close. After a click on the island, its keys work too.
+
+| Key | What it does |
+|---|---|
+| ⌘1 – ⌘9 | Go to a tab (⌘9 is the last) |
+| ← → or ⌃Tab | Previous or next tab |
+| ⌘, | Settings for this tab |
+| ? | Show or hide the keys for this page |
+| Esc | Close |
+
+Pages add their own keys: Space plays or pauses music, ↩ logs a glass of water, Space starts or pauses the focus timer, and ↑ ↓ ↩ copy a text back from the clipboard history. Change ⌥⌘G in Settings › Behavior.
+
 ## How it works
 
 The island is a borderless `NSPanel` above the menu bar, pinned to the notch. It reads the notch size from the screen, so nothing is hard-coded. When it's closed, the panel covers only the notch, so clicks around it still reach the menu bar.
@@ -86,6 +100,7 @@ flowchart LR
 
 1. Create `Gili/Widgets/<Name>/` with a class that conforms to `GiliWidget`. [ClockWidget.swift](Gili/Widgets/Clock/ClockWidget.swift) is the smallest one to copy.
 2. Add one line for it in [WidgetRegistry.swift](Gili/Widgets/WidgetRegistry.swift).
+3. Optional: list its keys in `keyCommands`, like Space to play.
 
 Its tab, its Settings page, and its tab, peek and pop counts in the usage stats come with it.
 

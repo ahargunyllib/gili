@@ -58,6 +58,18 @@ struct FocusTimerTests {
         timer.stop()
     }
 
+    @Test func oneKeyStartsPausesAndResumes() throws {
+        let island = Island()
+        let timer = try makeTimer(island: island, clock: Clock())
+        timer.startPauseOrResume()
+        #expect(timer.phase == .focus && !timer.isPaused)
+        timer.startPauseOrResume()
+        #expect(timer.isPaused)
+        timer.startPauseOrResume()
+        #expect(!timer.isPaused)
+        timer.stop()
+    }
+
     @Test func pauseKeepsTheTimeLeft() throws {
         let island = Island()
         let clock = Clock()

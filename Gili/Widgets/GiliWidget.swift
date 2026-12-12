@@ -31,6 +31,10 @@ protocol GiliWidget: AnyObject, Identifiable where ID == String {
     var peek: PeekContent? { get }
     var peekPriority: Int { get }
 
+    /// Keys the page answers while the open island has the keyboard, like Space to play.
+    /// They show in the island's list of keys.
+    var keyCommands: [KeyCommand] { get }
+
     /// The open-tab content.
     @ViewBuilder func page() -> Page
     /// The widget's section in Settings.
@@ -40,6 +44,7 @@ protocol GiliWidget: AnyObject, Identifiable where ID == String {
 extension GiliWidget {
     var peek: PeekContent? { nil }
     var peekPriority: Int { 0 }
+    var keyCommands: [KeyCommand] { [] }
 
     func settings() -> EmptyView { EmptyView() }
 

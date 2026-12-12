@@ -125,10 +125,10 @@ final class NotesService {
         text.split(whereSeparator: \.isWhitespace).joined(separator: " ")
     }
 
-    /// Leaves capture without saving. The draft stays for next time.
-    func cancel() {
+    /// Leaves capture without saving, when the page goes away. The draft stays for next time,
+    /// and a later save from the page leaves the island open.
+    func endCapture() {
         capturingFromHotKey = false
-        island.close()
     }
 
     func setDone(_ done: Bool, for note: Note) {

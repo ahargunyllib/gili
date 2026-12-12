@@ -11,12 +11,9 @@ final class NotesWidget: GiliWidget {
 
     let service: NotesService
     private let storage: WidgetStorage
-    private var hotKey: GlobalHotKey?
-    private var servicesProvider: NotesServicesProvider?
-    /// Set when the shortcut couldn't be registered.
-    private(set) var hotKeyNote: String?
     /// The capture shortcut.
-    private(set) var shortcut: HotKeyCombo
+    let shortcut: ShortcutSlot
+    private var servicesProvider: NotesServicesProvider?
 
     static let defaultShortcut = HotKeyCombo(keyCode: kVK_ANSI_N, modifiers: cmdKey | optionKey, key: "N")
 
@@ -25,10 +22,20 @@ final class NotesWidget: GiliWidget {
     }
 
     init(_ context: WidgetContext) {
-        storage = WidgetStorage(widgetID: id)
+        let storage = WidgetStorage(widgetID: id)
+        let service = NotesService(storage: storage, island: context.island)
+        let tab = id
+        self.storage = storage
+        self.service = service
         isEnabled = storage.bool("enabled", default: true)
-        service = NotesService(storage: storage, island: context.island)
-        shortcut = storage.decoded(HotKeyCombo.self, for: "shortcut") ?? Self.defaultShortcut
+        shortcut = ShortcutSlot(
+            key: storage.key("shortcut"),
+            default: Self.defaultShortcut,
+            fallback: "Use the Notes tab instead.",
+            defaults: storage.defaults
+        ) { [weak service] in
+            service?.captureFromHotKey(tab: tab)
+        }
     }
 
     func start() async {
@@ -39,45 +46,18 @@ final class NotesWidget: GiliWidget {
             NSUpdateDynamicServices()
             servicesProvider = provider
         }
-        guard hotKey == nil else { return }
-        register()
-    }
-
-    /// Switches to a new shortcut. If another app owns it, the old one stays.
-    func setShortcut(_ combo: HotKeyCombo) {
-        guard combo != shortcut else { return }
-        let previous = shortcut
-        hotKey?.unregister()
-        hotKey = nil
-        shortcut = combo
-        register()
-        if hotKey == nil {
-            shortcut = previous
-            register()
-            hotKeyNote = "\(combo.display) is taken by another app. Kept \(previous.display)."
-            return
-        }
-        storage.encode(combo, for: "shortcut")
-    }
-
-    private func register() {
-        let tab = id
-        hotKey = GlobalHotKey(keyCode: shortcut.keyCode, modifiers: shortcut.modifiers) { [weak self] in
-            self?.service.captureFromHotKey(tab: tab)
-        }
-        hotKeyNote = hotKey == nil ? "\(shortcut.display) is taken by another app. Use the Notes tab instead." : nil
+        shortcut.register()
     }
 
     func stop() {
-        hotKey?.unregister()
-        hotKey = nil
+        shortcut.unregister()
         if NSApp.servicesProvider as? NotesServicesProvider === servicesProvider {
             NSApp.servicesProvider = nil
         }
         servicesProvider = nil
     }
 
-    func page() -> some View { NotesPage(service: service, shortcut: shortcut) }
+    func page() -> some View { NotesPage(service: service, shortcut: shortcut.combo) }
     func settings() -> some View { NotesSettings(widget: self, service: service) }
 }
 
@@ -96,7 +76,6 @@ private struct NotesPage: View {
                     .font(.body)
                     .focused($isFocused)
                     .onSubmit { service.save() }
-                    .onExitCommand { service.cancel() }
                 if let link = service.draftLink {
                     LinkChip(link: link) { service.draftLink = nil }
                 }
@@ -146,6 +125,7 @@ private struct NotesPage: View {
             isFocused = true
         }
         .onChange(of: service.focusRequest) { isFocused = true }
+        .onDisappear { service.endCapture() }
     }
 }
 
@@ -229,14 +209,14 @@ private struct NotesSettings: View {
         }
         LabeledContent("Shortcut") {
             HStack {
-                ShortcutRecorder(combo: widget.shortcut, record: widget.setShortcut)
-                if widget.shortcut != NotesWidget.defaultShortcut {
-                    Button("Reset") { widget.setShortcut(NotesWidget.defaultShortcut) }
+                ShortcutRecorder(combo: widget.shortcut.combo, record: widget.shortcut.set)
+                if widget.shortcut.combo != NotesWidget.defaultShortcut {
+                    Button("Reset") { widget.shortcut.set(NotesWidget.defaultShortcut) }
                 }
             }
         }
-        if let hotKeyNote = widget.hotKeyNote {
-            Text(hotKeyNote)
+        if let note = widget.shortcut.note {
+            Text(note)
                 .font(.caption)
                 .foregroundStyle(.orange)
         }
