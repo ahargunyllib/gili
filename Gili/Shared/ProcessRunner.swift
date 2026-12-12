@@ -27,7 +27,7 @@ nonisolated enum ProcessRunner {
 
     /// Runs `executable` and calls `onLine` for each line of output. Lines end at
     /// `\n` or `\r`, so progress lines that redraw in place arrive one by one.
-    /// Cancelling the calling task stops the tool.
+    /// Cancelling the calling task stops the tool and any children it started.
     static func run(
         _ executable: URL,
         arguments: [String],
@@ -83,6 +83,11 @@ private nonisolated final class ProcessBox: @unchecked Sendable {
 
     init(_ process: Process) { self.process = process }
 
+    /// On macOS, `Process` starts the tool as the leader of its own process group, and
+    /// `terminate()` sends SIGTERM to that whole group. So children the tool started,
+    /// like yt-dlp's ffmpeg, stop too, even when the tool doesn't pass the signal on.
+    /// Don't swap this for `kill(pid, SIGTERM)`: an orphaned child would keep the
+    /// output pipe open and the job would hang until the child exits.
     func terminate() {
         if process.isRunning { process.terminate() }
     }
