@@ -19,6 +19,7 @@ struct SettingsView: View {
                         .foregroundStyle(.secondary)
                 }
             }
+            ExternalToolsSection()
             ForEach(host.widgets, id: \.id) { widget in
                 Section {
                     Toggle(isOn: Binding(
