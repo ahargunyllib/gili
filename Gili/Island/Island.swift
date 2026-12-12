@@ -95,6 +95,24 @@ final class Island {
     /// Set by the widget that takes dropped files (the Shelf). Nil: the island takes no drops.
     var fileDropTarget: FileDropTarget?
 
+    /// Tabs whose pages take dropped files themselves, like the Tools tiles. While one of them
+    /// is open, drags go to the page instead of `fileDropTarget`.
+    @ObservationIgnored var pageDropTabs: Set<String> = []
+
+    /// Where each tab button is, in the island view's coordinates. A drag that rests on a tab
+    /// switches to it.
+    @ObservationIgnored var tabFrames: [String: CGRect] = [:]
+
+    /// True when drags should go to the open page's own drop targets.
+    var pageTakesDrops: Bool {
+        isOpen && selectedTab.map(pageDropTabs.contains) == true
+    }
+
+    /// The tab under `point`, in the island view's coordinates.
+    func tab(at point: CGPoint) -> String? {
+        tabFrames.first { $0.value.contains(point) }?.key
+    }
+
     private var queue: [Pop] = []
     private var popTimer: Task<Void, Never>?
 

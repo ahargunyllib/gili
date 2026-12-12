@@ -36,22 +36,61 @@ final class IslandHostingView: NSHostingView<IslandView> {
 
     // MARK: File drops
 
+    /// True when drags should go to SwiftUI drop targets on the open page, not `onFileDrop`.
+    var pageTakesDrops: () -> Bool = { false }
+    /// Called as a drag moves, with its point in this view's coordinates.
+    var onFileDragMove: (CGPoint) -> Void = { _ in }
+    /// True while the current drag is handed to SwiftUI.
+    private var forwarding = false
+
     override func draggingEntered(_ sender: any NSDraggingInfo) -> NSDragOperation {
         guard !fileURLs(in: sender).isEmpty else { return [] }
         onFileDragChange(true)
-        return .copy
+        return route(sender)
     }
 
     override func draggingUpdated(_ sender: any NSDraggingInfo) -> NSDragOperation {
-        fileURLs(in: sender).isEmpty ? [] : .copy
+        guard !fileURLs(in: sender).isEmpty else { return [] }
+        onFileDragMove(convert(sender.draggingLocation, from: nil))
+        return route(sender)
     }
 
     override func draggingExited(_ sender: (any NSDraggingInfo)?) {
+        if forwarding {
+            forwarding = false
+            super.draggingExited(sender)
+        }
         onFileDragChange(false)
     }
 
+    override func prepareForDragOperation(_ sender: any NSDraggingInfo) -> Bool {
+        forwarding ? super.prepareForDragOperation(sender) : true
+    }
+
     override func performDragOperation(_ sender: any NSDraggingInfo) -> Bool {
-        onFileDrop(fileURLs(in: sender))
+        if forwarding { return super.performDragOperation(sender) }
+        return onFileDrop(fileURLs(in: sender))
+    }
+
+    override func concludeDragOperation(_ sender: (any NSDraggingInfo)?) {
+        if forwarding { super.concludeDragOperation(sender) }
+        forwarding = false
+    }
+
+    /// Hands the drag to SwiftUI while the open page takes drops, and back when it doesn't.
+    private func route(_ sender: any NSDraggingInfo) -> NSDragOperation {
+        let toPage = pageTakesDrops()
+        if toPage && !forwarding {
+            forwarding = true
+            _ = super.draggingEntered(sender)
+        } else if !toPage && forwarding {
+            forwarding = false
+            super.draggingExited(sender)
+        }
+        guard forwarding else { return .copy }
+        // Keep the copy cursor over tabs, so a drag can rest on one to switch.
+        let operation = super.draggingUpdated(sender)
+        return operation.isEmpty ? .generic : operation
     }
 
     private func fileURLs(in info: any NSDraggingInfo) -> [URL] {

@@ -14,6 +14,11 @@ struct MenuBarMenu: View {
         Button("Test pop") {
             island.pop(Pop(symbol: "sparkles", title: "Test pop", detail: "Pops work."))
         }
+        if let tools = host.widget(id: "tools") as? ToolsWidget {
+            Button("Test job") {
+                tools.runner.runTestJob()
+            }
+        }
         Button("Reload widgets") {
             host.reload()
         }

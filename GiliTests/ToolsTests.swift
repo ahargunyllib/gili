@@ -1,0 +1,98 @@
+import Foundation
+import Testing
+import UniformTypeIdentifiers
+@testable import Gili
+
+struct OutputPathTests {
+    @Test func freePathIsKept() {
+        let url = URL(filePath: "/x/a.pdf")
+        #expect(OutputPath.unique(url) { _ in false } == url)
+    }
+
+    @Test func takenPathGetsANumber() {
+        let taken: Set = ["/x/a.pdf", "/x/a (1).pdf"]
+        #expect(OutputPath.unique(URL(filePath: "/x/a.pdf")) { taken.contains($0) }.path == "/x/a (2).pdf")
+        #expect(OutputPath.unique(URL(filePath: "/x/notes")) { $0 == "/x/notes" }.path == "/x/notes (1)")
+    }
+
+    @Test func nextToTheInput() {
+        let input = URL(filePath: "/x/photo.heic")
+        #expect(OutputPath.nextTo(input, extension: "jpg") { _ in false }.path == "/x/photo.jpg")
+        #expect(OutputPath.nextTo(URL(filePath: "/x/r.pdf"), extension: "pdf", suffix: "compressed") { _ in false }.path == "/x/r compressed.pdf")
+        #expect(OutputPath.nextTo(URL(filePath: "/x/r.pdf"), extension: "pdf") { $0 == "/x/r.pdf" }.path == "/x/r (1).pdf")
+    }
+}
+
+@MainActor
+struct JobRunnerTests {
+    @Test func jobShowsInPeekThenPops() async throws {
+        let island = Island()
+        let runner = JobRunner(island: island)
+        let output = URL(filePath: "/x/out.pdf")
+        let job = runner.run("Merge", symbol: "doc") { progress in
+            progress(0.5)
+            try await Task.sleep(for: .milliseconds(50))
+            return [output]
+        }
+        #expect(island.tasks.count == 1)
+        #expect(island.activeCandidate?.priority == PeekPriority.runningTask)
+
+        try await waitUntil { job.state != .running }
+        #expect(job.state == .done([output]))
+        #expect(island.tasks.isEmpty)
+        #expect(island.currentPop?.title == "Merge done")
+        #expect(island.currentPop?.detail == "out.pdf")
+        #expect(island.currentPop?.action != nil)
+    }
+
+    @Test func failureBecomesAMessage() async throws {
+        let island = Island()
+        let runner = JobRunner(island: island)
+        let job = runner.run("Convert", symbol: "photo") { _ in throw JobError("Not an image") }
+        try await waitUntil { job.state != .running }
+        #expect(job.state == .failed("Not an image"))
+        #expect(island.currentPop?.title == "Convert failed")
+        #expect(island.tasks.isEmpty)
+    }
+
+    @Test func cancelledJobDoesNotPop() async throws {
+        let island = Island()
+        let runner = JobRunner(island: island)
+        let job = runner.run("Download", symbol: "arrow.down") { _ in
+            try await Task.sleep(for: .seconds(30))
+            return []
+        }
+        job.cancel()
+        try await waitUntil { job.state != .running }
+        #expect(job.state == .cancelled)
+        #expect(island.currentPop == nil)
+        #expect(island.tasks.isEmpty)
+    }
+
+    @Test func toolFilesMatchTheirTypes() {
+        let urls = [URL(filePath: "/x/a.pdf"), URL(filePath: "/x/b.png"), URL(filePath: "/x/c.txt")]
+        #expect(ToolFiles.accepted(urls, by: [.pdf]).map(\.lastPathComponent) == ["a.pdf"])
+        #expect(ToolFiles.accepted(urls, by: [.image]).map(\.lastPathComponent) == ["b.png"])
+    }
+
+    @Test func dropsGoToThePageOnlyOnItsTab() {
+        let island = Island()
+        island.pageDropTabs = ["tools"]
+        island.open(tab: "shelf")
+        #expect(!island.pageTakesDrops)
+        island.selectedTab = "tools"
+        #expect(island.pageTakesDrops)
+        island.close()
+        #expect(!island.pageTakesDrops)
+        island.tabFrames = ["tools": CGRect(x: 10, y: 0, width: 50, height: 20)]
+        #expect(island.tab(at: CGPoint(x: 20, y: 10)) == "tools")
+        #expect(island.tab(at: CGPoint(x: 80, y: 10)) == nil)
+    }
+
+    private func waitUntil(_ condition: () -> Bool) async throws {
+        for _ in 0..<200 where !condition() {
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        #expect(condition())
+    }
+}
