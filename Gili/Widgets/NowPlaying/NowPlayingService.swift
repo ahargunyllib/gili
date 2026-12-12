@@ -16,11 +16,15 @@ final class NowPlayingService {
     private(set) var artwork: NSImage?
     /// When `track.position` was read, to move the progress bar forward between updates.
     private(set) var positionDate = Date.now
+    /// Synced lyrics for the track, when LRCLIB has them.
+    private(set) var lyrics: [Lyrics.Line]?
 
     private let client = SpotifyClient()
     private var observers: [(NotificationCenter, NSObjectProtocol)] = []
     private var artworkURL: URL?
     private var refreshTask: Task<Void, Never>?
+    /// The track the lyrics belong to, so they're fetched once per track.
+    private var lyricsKey: String?
 
     var isPlaying: Bool { status == .ready && track?.isPlaying == true }
 
@@ -113,6 +117,29 @@ final class NowPlayingService {
             artworkURL = snapshot?.artworkURL
             artwork = nil
             loadArtwork()
+        }
+        let key = snapshot.map { "\($0.artist)\n\($0.title)" }
+        if key != lyricsKey {
+            lyricsKey = key
+            lyrics = nil
+            loadLyrics()
+        }
+    }
+
+    /// The lyric line being sung now, and the next one.
+    func lyricLines(at date: Date) -> (current: String?, next: String?)? {
+        guard let lyrics else { return nil }
+        let index = Lyrics.index(in: lyrics, at: position(at: date))
+        let next = (index.map { $0 + 1 } ?? 0)
+        return (index.map { lyrics[$0].text }, next < lyrics.count ? lyrics[next].text : nil)
+    }
+
+    private func loadLyrics() {
+        guard let track, let key = lyricsKey else { return }
+        Task {
+            let lines = try? await Lyrics.fetch(title: track.title, artist: track.artist, album: track.album, duration: track.duration)
+            guard key == lyricsKey else { return }
+            lyrics = lines
         }
     }
 

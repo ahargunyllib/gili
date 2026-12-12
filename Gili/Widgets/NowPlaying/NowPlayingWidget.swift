@@ -60,6 +60,9 @@ private struct NowPlayingPage: View {
                         .lineLimit(1)
                         ProgressBar(service: service, duration: track.duration)
                         Controls(service: service, isPlaying: track.isPlaying)
+                        if service.lyrics != nil {
+                            LyricsView(service: service)
+                        }
                     }
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -69,6 +72,26 @@ private struct NowPlayingPage: View {
 }
 
 /// A scrubbable progress bar. While dragging, it shows the drag position; on release, it seeks.
+/// The lyric line being sung, with the next one dimmed below it.
+private struct LyricsView: View {
+    let service: NowPlayingService
+
+    var body: some View {
+        TimelineView(.periodic(from: .now, by: 0.25)) { context in
+            let lines = service.lyricLines(at: context.date)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(lines?.current ?? "…")
+                    .font(.callout.weight(.semibold))
+                Text(lines?.next ?? " ")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            .lineLimit(1)
+            .animation(.smooth(duration: 0.3), value: lines?.current)
+        }
+    }
+}
+
 private struct ProgressBar: View {
     let service: NowPlayingService
     let duration: TimeInterval
