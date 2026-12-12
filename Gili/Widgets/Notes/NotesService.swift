@@ -73,8 +73,30 @@ final class NotesService {
     /// Saves the draft as a new line now, then adds the page title when it arrives.
     func save() {
         let text = draft.trimmingCharacters(in: .whitespacesAndNewlines)
-        let link = draftLink
-        guard !text.isEmpty || link != nil else { return }
+        guard add(text: text, link: draftLink) else { return }
+        draft = ""
+        draftLink = nil
+        if capturingFromHotKey {
+            capturingFromHotKey = false
+            island.close()
+        }
+    }
+
+    /// Saves text sent from another app, through the Services menu. A lone link is saved
+    /// as a link; other text is saved on one line.
+    @discardableResult
+    func saveShared(_ shared: String) -> Bool {
+        let link = Self.link(from: shared)
+        let text = link == nil ? Self.oneLine(shared) : ""
+        guard add(text: text, link: link) else { return false }
+        island.pop(Pop(symbol: "tray.and.arrow.down", title: "Saved to inbox", detail: link?.host() ?? text))
+        return true
+    }
+
+    /// Appends a note, then fills in the link's page title when it arrives.
+    /// Returns false when there is nothing to save or the file can't be written.
+    private func add(text: String, link: URL?) -> Bool {
+        guard !text.isEmpty || link != nil else { return false }
         let now = Date.now
         let line = Note.line(text: text, link: link, title: nil, date: now)
         do {
@@ -82,21 +104,22 @@ final class NotesService {
             errorMessage = nil
         } catch {
             errorMessage = "Couldn't write to \(inbox.fileURL.path): \(error.localizedDescription)"
-            return
+            return false
         }
-        draft = ""
-        draftLink = nil
         reload()
-        if capturingFromHotKey {
-            capturingFromHotKey = false
-            island.close()
+        if let link {
+            Task {
+                guard let title = await PageTitle.fetch(link) else { return }
+                try? inbox.replaceLine(line, with: Note.line(text: text, link: link, title: title, date: now))
+                reload()
+            }
         }
-        guard let link else { return }
-        Task {
-            guard let title = await PageTitle.fetch(link) else { return }
-            try? inbox.replaceLine(line, with: Note.line(text: text, link: link, title: title, date: now))
-            reload()
-        }
+        return true
+    }
+
+    /// Joins lines and runs of spaces, so a note stays one Markdown line.
+    static func oneLine(_ text: String) -> String {
+        text.split(whereSeparator: \.isWhitespace).joined(separator: " ")
     }
 
     /// Leaves capture without saving. The draft stays for next time.

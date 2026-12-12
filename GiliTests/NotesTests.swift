@@ -1,4 +1,4 @@
-import Foundation
+import AppKit
 import Testing
 @testable import Gili
 
@@ -97,5 +97,45 @@ struct NotesTests {
         #expect(NotesService.link(from: "ftp://example.com") == nil)
         #expect(NotesService.link(from: "just words") == nil)
         #expect(NotesService.link(from: nil) == nil)
+    }
+}
+
+@MainActor
+struct NotesSharedTests {
+    private func makeService(_ island: Island) throws -> (NotesService, URL) {
+        let defaults = try #require(UserDefaults(suiteName: "gili-tests-\(UUID().uuidString)"))
+        let folder = FileManager.default.temporaryDirectory.appending(path: "gili-notes-\(UUID().uuidString)")
+        let storage = WidgetStorage(widgetID: "notes", defaults: defaults)
+        storage.set(folder.path, for: "folder")
+        return (NotesService(storage: storage, island: island), folder)
+    }
+
+    @Test func savesSharedTextOnOneLine() throws {
+        let island = Island()
+        let (service, folder) = try makeService(island)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        #expect(service.saveShared("An idea\n  worth   keeping #gili"))
+        #expect(service.notes.last?.text == "An idea worth keeping #gili")
+        #expect(island.currentPop?.title == "Saved to inbox")
+    }
+
+    @Test func sharedBlankTextIsRefused() throws {
+        let (service, folder) = try makeService(Island())
+        defer { try? FileManager.default.removeItem(at: folder) }
+        #expect(!service.saveShared("  \n "))
+        #expect(service.notes.isEmpty)
+    }
+
+    @Test func providerReadsThePasteboard() throws {
+        let island = Island()
+        let (service, folder) = try makeService(island)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let pasteboard = NSPasteboard(name: NSPasteboard.Name("gili-tests-\(UUID().uuidString)"))
+        pasteboard.clearContents()
+        pasteboard.setString("Read later", forType: .string)
+        var error: NSString?
+        NotesServicesProvider(notes: service).saveToInbox(pasteboard, userData: nil, error: &error)
+        #expect(error == nil)
+        #expect(service.notes.last?.text == "Read later")
     }
 }
