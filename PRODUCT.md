@@ -42,7 +42,8 @@ Build only the simple, normal path. If an edge case shows up, note it in the bac
 2. A running task: a download, a conversion, a timer
 3. A prayer countdown, within 15 minutes of the next prayer
 4. Now Playing
-5. Nothing: the island stays closed
+5. Pinned market symbols, only when that peek is turned on
+6. Nothing: the island stays closed
 
 ## Architecture
 
