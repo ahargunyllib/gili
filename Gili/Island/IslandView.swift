@@ -126,7 +126,8 @@ private struct PopView: View {
     }
 }
 
-/// The open panel: a tab per enabled widget along the top, and the selected widget's page.
+/// The open panel: the page title and Settings beside the notch, the selected widget's page,
+/// and a dock of tabs along the bottom.
 private struct OpenPanel: View {
     let island: Island
     let host: WidgetHost
@@ -138,16 +139,24 @@ private struct OpenPanel: View {
         let selected = widgets.first { $0.id == island.selectedTab } ?? widgets.first
 
         VStack(spacing: 0) {
-            Color.clear.frame(height: geometry.notchSize.height)
+            HeaderRow(selected: selected, island: island, notchWidth: geometry.notchSize.width)
+                .frame(height: geometry.notchSize.height)
             if let selected {
-                TabBar(widgets: widgets, selectedID: selected.id, island: island, host: host, settings: settings) { island.selectedTab = $0 }
-                    .padding(.horizontal, 16)
-                    .padding(.top, 6)
                 selected.pageView
                     .id(selected.id)
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, 10)
+                    .padding(.horizontal, 18)
+                    .padding(.vertical, 12)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
+                TabBar(widgets: widgets, selectedID: selected.id, island: island, host: host, settings: settings) { island.selectedTab = $0 }
+                    .padding(.horizontal, 24)
+                    .padding(.top, 6)
+                    .padding(.bottom, 8)
+                    .overlay(alignment: .top) {
+                        Rectangle()
+                            .fill(.white.opacity(0.07))
+                            .frame(height: 1)
+                            .padding(.horizontal, 18)
+                    }
             } else {
                 VStack(spacing: 10) {
                     WidgetUnavailableView(
@@ -158,13 +167,59 @@ private struct OpenPanel: View {
                     Button("Open Settings") { island.showSettings(nil) }
                         .controlSize(.small)
                 }
+                .frame(maxHeight: .infinity)
             }
         }
     }
 }
 
-/// The tabs, and a Settings button at the end. Drag a tab sideways to move it.
-/// Right-click a tab to move it, hide it or open its settings.
+/// The row beside the notch: the selected page's title on the left, and the date and a
+/// Settings button on the right.
+private struct HeaderRow: View {
+    let selected: (any GiliWidget)?
+    let island: Island
+    let notchWidth: CGFloat
+
+    var body: some View {
+        HStack(spacing: 0) {
+            HStack(spacing: 7) {
+                if let selected {
+                    Image(systemName: selected.symbol)
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(.tint)
+                    Text(selected.title)
+                        .font(.system(size: 15, weight: .semibold))
+                        .lineLimit(1)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            Color.clear.frame(width: notchWidth)
+            HStack(spacing: 4) {
+                Text(Date.now, format: .dateTime.weekday(.abbreviated).day().month(.abbreviated))
+                    .font(.system(size: 12, weight: .medium))
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                Button {
+                    island.showSettings(selected?.id)
+                } label: {
+                    Image(systemName: "gearshape")
+                        .font(.system(size: 13, weight: .medium))
+                        .foregroundStyle(.secondary)
+                        .frame(width: 26, height: 26)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .help("Settings")
+            }
+            .frame(maxWidth: .infinity, alignment: .trailing)
+        }
+        .padding(.leading, 18)
+        .padding(.trailing, 10)
+    }
+}
+
+/// The dock of tabs along the bottom. The selected tab is white with a dot under it.
+/// Drag a tab sideways to move it. Right-click a tab to move it, hide it or open its settings.
 private struct TabBar: View {
     let widgets: [any GiliWidget]
     let selectedID: String
@@ -176,41 +231,24 @@ private struct TabBar: View {
     @State private var dragging: String?
 
     var body: some View {
-        HStack(spacing: 4) {
+        Group {
             if settings.tabStyle == .allTitles {
                 ScrollViewReader { proxy in
                     ScrollView(.horizontal, showsIndicators: false) {
-                        tabs
+                        HStack(spacing: 4) {
+                            ForEach(widgets, id: \.id) { tab($0, spread: false) }
+                        }
                     }
                     .onAppear { proxy.scrollTo(selectedID, anchor: .center) }
                     .onChange(of: selectedID) { proxy.scrollTo(selectedID, anchor: .center) }
                 }
             } else {
-                tabs
+                HStack(spacing: 0) {
+                    ForEach(widgets, id: \.id) { tab($0, spread: true) }
+                }
             }
-            Spacer(minLength: 0)
-            Button {
-                island.showSettings(selectedID)
-            } label: {
-                Image(systemName: "gearshape")
-                    .font(.callout.weight(.medium))
-                    .padding(.horizontal, 6)
-                    .padding(.vertical, 5)
-                    .foregroundStyle(.secondary)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .help("Settings")
         }
         .animation(.spring(duration: 0.25), value: widgets.map(\.id))
-    }
-
-    private var tabs: some View {
-        HStack(spacing: 4) {
-            ForEach(widgets, id: \.id) { widget in
-                tab(widget)
-            }
-        }
     }
 
     private func showsTitle(_ isSelected: Bool) -> Bool {
@@ -221,25 +259,28 @@ private struct TabBar: View {
         }
     }
 
-    private var selectedFill: Color {
-        settings.accent == .white ? .white.opacity(0.16) : settings.accent.color.opacity(0.35)
-    }
-
-    private func tab(_ widget: any GiliWidget) -> some View {
+    /// One tab. A spread tab takes an equal share of the dock's width.
+    private func tab(_ widget: any GiliWidget, spread: Bool) -> some View {
         let isSelected = widget.id == selectedID
         return Button {
             select(widget.id)
         } label: {
-            Label(widget.title, systemImage: widget.symbol)
-                .labelStyle(TabLabelStyle(showsTitle: showsTitle(isSelected)))
-                .font(.callout.weight(.medium))
-                .lineLimit(1)
-                .fixedSize()
-                .padding(.horizontal, 10)
-                .padding(.vertical, 5)
-                .background(isSelected ? selectedFill : .clear, in: Capsule())
-                .foregroundStyle(isSelected ? .primary : .secondary)
-                .contentShape(Capsule())
+            VStack(spacing: 4) {
+                Label(widget.title, systemImage: widget.symbol)
+                    .labelStyle(TabLabelStyle(showsTitle: showsTitle(isSelected)))
+                    .font(.system(size: 13, weight: isSelected ? .semibold : .regular))
+                    .lineLimit(1)
+                    .fixedSize()
+                    .frame(height: 18)
+                    .foregroundStyle(isSelected ? Color.white : Color.white.opacity(0.4))
+                Circle()
+                    .fill(isSelected ? settings.accent.color : .clear)
+                    .frame(width: 4, height: 4)
+            }
+            .padding(.horizontal, 6)
+            .padding(.vertical, 6)
+            .frame(maxWidth: spread ? .infinity : nil)
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .help(widget.title)

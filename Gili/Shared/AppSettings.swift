@@ -187,7 +187,7 @@ final class AppSettings {
         func read<T: RawRepresentable<String>>(_ name: String, _ fallback: T) -> T {
             defaults.string(forKey: "app.\(name)").flatMap(T.init(rawValue:)) ?? fallback
         }
-        tabStyle = read("tabStyle", .selectedTitle)
+        tabStyle = read("tabStyle", .iconsOnly)
         panelSize = read("panelSize", .regular)
         wingWidth = read("wingWidth", .regular)
         accent = read("accent", .white)
