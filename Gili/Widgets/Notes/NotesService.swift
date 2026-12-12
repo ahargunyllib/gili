@@ -1,0 +1,122 @@
+import AppKit
+
+/// Quick capture into a Markdown inbox. A note is saved the moment Enter is pressed;
+/// a link's page title is fetched afterwards and added to the same line.
+@Observable
+final class NotesService {
+    /// The folder that holds `inbox.md`.
+    var folderPath: String {
+        didSet {
+            storage.set(folderPath, for: "folder")
+            reload()
+        }
+    }
+
+    var draft = ""
+    /// The link that goes with the draft, taken from the clipboard when capture starts.
+    var draftLink: URL?
+    var showsOnlyGili = false
+
+    /// Bumped to move keyboard focus to the capture field.
+    private(set) var focusRequest = 0
+    private(set) var notes: [Note] = []
+    private(set) var errorMessage: String?
+
+    private let storage: WidgetStorage
+    private let island: Island
+    /// True when the hotkey opened the island; then Enter also closes it.
+    private var capturingFromHotKey = false
+    /// The clipboard's change count at the last pre-fill, so one copied link is offered once.
+    private var lastPasteboardChange = -1
+
+    static let defaultFolder = URL.documentsDirectory.appending(path: "Gili", directoryHint: .isDirectory).path
+
+    init(storage: WidgetStorage, island: Island) {
+        self.storage = storage
+        self.island = island
+        folderPath = storage.string("folder") ?? Self.defaultFolder
+    }
+
+    var inbox: NotesInbox {
+        NotesInbox(folder: URL(filePath: (folderPath as NSString).expandingTildeInPath, directoryHint: .isDirectory))
+    }
+
+    /// The last 20 notes, newest first, filtered to `#gili` when asked.
+    var recent: [Note] {
+        let shown = showsOnlyGili ? notes.filter(\.isGili) : notes
+        return Array(shown.suffix(20).reversed())
+    }
+
+    func reload() {
+        notes = inbox.notes()
+    }
+
+    // MARK: Capture
+
+    /// Opens the island on the Notes tab with the cursor in the capture field.
+    func captureFromHotKey(tab: String) {
+        capturingFromHotKey = true
+        beginCapture()
+        island.open(tab: tab, keyboard: true)
+    }
+
+    /// Pre-fills the link from the clipboard, once per copy, and asks for focus.
+    func beginCapture() {
+        let pasteboard = NSPasteboard.general
+        if draft.isEmpty && draftLink == nil && pasteboard.changeCount != lastPasteboardChange {
+            lastPasteboardChange = pasteboard.changeCount
+            draftLink = Self.link(from: pasteboard.string(forType: .string))
+        }
+        focusRequest += 1
+    }
+
+    /// Saves the draft as a new line now, then adds the page title when it arrives.
+    func save() {
+        let text = draft.trimmingCharacters(in: .whitespacesAndNewlines)
+        let link = draftLink
+        guard !text.isEmpty || link != nil else { return }
+        let now = Date.now
+        let line = Note.line(text: text, link: link, title: nil, date: now)
+        do {
+            try inbox.append(line)
+            errorMessage = nil
+        } catch {
+            errorMessage = "Couldn't write to \(inbox.fileURL.path): \(error.localizedDescription)"
+            return
+        }
+        draft = ""
+        draftLink = nil
+        reload()
+        if capturingFromHotKey {
+            capturingFromHotKey = false
+            island.close()
+        }
+        guard let link else { return }
+        Task {
+            guard let title = await PageTitle.fetch(link) else { return }
+            try? inbox.replaceLine(line, with: Note.line(text: text, link: link, title: title, date: now))
+            reload()
+        }
+    }
+
+    /// Leaves capture without saving. The draft stays for next time.
+    func cancel() {
+        capturingFromHotKey = false
+        island.close()
+    }
+
+    func setDone(_ done: Bool, for note: Note) {
+        try? inbox.setDone(done, for: note)
+        reload()
+    }
+
+    /// An http or https URL, when the text is exactly one.
+    static func link(from text: String?) -> URL? {
+        guard let text = text?.trimmingCharacters(in: .whitespacesAndNewlines),
+              !text.contains(where: \.isWhitespace),
+              let url = URL(string: text),
+              let scheme = url.scheme?.lowercased(), scheme == "http" || scheme == "https",
+              url.host() != nil else { return nil }
+        return url
+    }
+}

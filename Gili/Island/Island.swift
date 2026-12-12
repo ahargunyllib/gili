@@ -73,6 +73,9 @@ final class RunningTask: Identifiable {
 @Observable
 final class Island {
     private(set) var isOpen = false
+    /// True while the open island takes typing, like a Notes capture. The window controller
+    /// then gives the panel keyboard focus, and hands it back when the island closes.
+    private(set) var wantsKeyboard = false
     /// The open panel's selected tab: a widget id.
     var selectedTab: String?
     private(set) var currentPop: Pop?
@@ -110,13 +113,16 @@ final class Island {
 
     // MARK: Open and close
 
-    func open(tab: String? = nil) {
+    /// Opens the island, on `tab` if given. Pass `keyboard: true` when the page needs typing.
+    func open(tab: String? = nil, keyboard: Bool = false) {
         if let tab { selectedTab = tab }
+        wantsKeyboard = keyboard
         isOpen = true
     }
 
     func close() {
         isOpen = false
+        wantsKeyboard = false
     }
 
     // MARK: Pops

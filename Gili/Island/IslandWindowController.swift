@@ -104,12 +104,33 @@ final class IslandWindowController {
     private func observeMode() {
         withObservationTracking {
             _ = island.mode
+            _ = island.wantsKeyboard
         } onChange: { [weak self] in
             Task { @MainActor in
                 self?.resize()
+                self?.updateKeyboard()
                 self?.observeMode()
             }
         }
+    }
+
+    // MARK: Keyboard
+
+    /// Makes the panel key while the open island wants typing. The panel doesn't activate
+    /// Gili, so the app in front stays in front.
+    private func updateKeyboard() {
+        if island.isOpen && island.wantsKeyboard && !panel.isKeyWindow {
+            panel.makeKey()
+        }
+    }
+
+    /// Hands the keyboard back to the app in front once the island has closed.
+    /// The panel can't just resign key, so it is ordered out and straight back in.
+    /// Closed, it is black on the black notch, so this doesn't show.
+    private func releaseKeyboard() {
+        guard !island.isOpen, panel.isKeyWindow else { return }
+        panel.orderOut(nil)
+        panel.orderFrontRegardless()
     }
 
     /// Grows the panel at once, so the spring animation has room. Shrinks it only after
@@ -127,11 +148,15 @@ final class IslandWindowController {
         ))
         panel.setFrame(union, display: true)
 
-        guard union != target else { return }
+        guard union != target else {
+            releaseKeyboard()
+            return
+        }
         Task { @MainActor [weak self] in
             try? await Task.sleep(for: .milliseconds(450))
             guard let self, self.resizeGeneration == generation else { return }
             self.panel.setFrame(target, display: true)
+            self.releaseKeyboard()
         }
     }
 
