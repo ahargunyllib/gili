@@ -7,6 +7,7 @@ enum WidgetRegistry {
         [
             NowPlayingWidget(context),
             ShelfWidget(context),
+            NotesWidget(context),
             AIUsageWidget(context),
             PrayerWidget(context),
             WaterWidget(context),

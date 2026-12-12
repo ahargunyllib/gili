@@ -50,6 +50,17 @@ struct IslandTests {
         #expect(island.mode == .pop)
     }
 
+    @Test func keyboardIsWantedOnlyWhileOpenForTyping() {
+        let island = Island()
+        island.open(tab: "notes", keyboard: true)
+        #expect(island.wantsKeyboard)
+        #expect(island.selectedTab == "notes")
+        island.close()
+        #expect(!island.wantsKeyboard)
+        island.open()
+        #expect(!island.wantsKeyboard)
+    }
+
     @Test func popsShowOneAtATimeInOrder() {
         let island = Island()
         island.pop(Pop(title: "First"))
