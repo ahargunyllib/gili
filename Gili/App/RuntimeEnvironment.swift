@@ -9,6 +9,8 @@ enum RuntimeEnvironment {
     /// For screenshots: `GILI_OPEN_SETTINGS=<page>` opens Settings at launch, on "general",
     /// "tabs", "appearance", "behavior", "usage", or a widget id.
     static let openSettings = ProcessInfo.processInfo.environment["GILI_OPEN_SETTINGS"]
+    /// For screenshots: `GILI_TEST_POP=1` shows a test pop with an action at launch.
+    static let testPop = ProcessInfo.processInfo.environment["GILI_TEST_POP"] != nil
 }
 
 extension SettingsPage {

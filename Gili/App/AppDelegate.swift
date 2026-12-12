@@ -36,6 +36,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         islandWindow.show()
         self.islandWindow = islandWindow
         if let tab = RuntimeEnvironment.openTab { island.open(tab: tab) }
+        if RuntimeEnvironment.testPop {
+            island.pop(Pop(
+                symbol: "drop.fill",
+                title: "Time for water",
+                detail: "3 of 8 glasses today",
+                duration: .seconds(30),
+                action: PopAction(title: "+1 glass") {}
+            ))
+        }
         if let page = RuntimeEnvironment.openSettings {
             settings.show(page: page.isEmpty ? .general : SettingsPage(devName: page))
         }

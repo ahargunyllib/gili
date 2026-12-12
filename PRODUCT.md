@@ -84,6 +84,7 @@ Rules:
 - **Registration.** All widgets are listed in one `WidgetRegistry.swift` file. Adding a widget means adding a folder plus one line there.
 - **Per-widget settings and data.** Each widget stores settings under its own key. Its files live in `~/Library/Application Support/Gili/<widget-id>/`.
 - **Secrets.** API keys go in the Keychain (service `Gili`), never in files.
+- **One look for buttons.** Buttons on a page get the island's capsule style. A page's main action uses `.islandProminent`, which fills with the tint.
 - **Fail quietly.** A widget whose source is down shows "unavailable" on its page, never a pop, and never crashes the app.
 
 ### External tools

@@ -53,7 +53,7 @@ private struct WaterPage: View {
             VStack(alignment: .leading, spacing: 14) {
                 HStack {
                     Button("+1 glass") { service.addGlass() }
-                        .buttonStyle(.borderedProminent)
+                        .buttonStyle(.islandProminent)
                         .tint(.cyan)
                     Button("Undo") { service.removeGlass() }
                         .disabled(service.todayGlasses == 0)

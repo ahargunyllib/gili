@@ -100,14 +100,16 @@ private struct PopView: View {
             HStack(spacing: 10) {
                 if let symbol = pop.symbol {
                     Image(systemName: symbol)
-                        .font(.title3)
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundStyle(.tint)
+                        .frame(width: 22)
                 }
-                VStack(alignment: .leading, spacing: 1) {
+                VStack(alignment: .leading, spacing: 2) {
                     Text(pop.title)
-                        .font(.headline)
+                        .font(.system(size: 14, weight: .semibold))
                     if let detail = pop.detail {
                         Text(detail)
-                            .font(.subheadline)
+                            .font(.system(size: 12, weight: .medium))
                             .foregroundStyle(.secondary)
                     }
                 }
@@ -115,9 +117,7 @@ private struct PopView: View {
                 Spacer(minLength: 8)
                 if let action = pop.action {
                     Button(action.title) { island.performPopAction() }
-                        .buttonStyle(.borderedProminent)
-                        .tint(.white.opacity(0.2))
-                        .controlSize(.small)
+                        .buttonStyle(.islandProminent)
                 }
             }
             .padding(.horizontal, 18)
@@ -144,6 +144,7 @@ private struct OpenPanel: View {
             if let selected {
                 selected.pageView
                     .id(selected.id)
+                    .buttonStyle(.island)
                     .padding(.horizontal, 18)
                     .padding(.vertical, 12)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -165,7 +166,7 @@ private struct OpenPanel: View {
                         symbol: "square.grid.2x2"
                     )
                     Button("Open Settings") { island.showSettings(nil) }
-                        .controlSize(.small)
+                        .buttonStyle(.island)
                 }
                 .frame(maxHeight: .infinity)
             }

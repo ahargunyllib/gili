@@ -212,8 +212,7 @@ struct ColorPickerPanel: View {
                 } label: {
                     Label("Pick a color", systemImage: "eyedropper")
                 }
-                .buttonStyle(.borderedProminent)
-                .tint(.white.opacity(0.2))
+                .buttonStyle(.islandProminent)
                 Text("Click anywhere on screen. The hex code is copied.")
                     .font(.caption)
                     .foregroundStyle(.tertiary)
