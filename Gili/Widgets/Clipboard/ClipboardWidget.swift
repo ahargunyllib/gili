@@ -1,0 +1,106 @@
+import SwiftUI
+
+/// The last texts I copied, in memory only. Click one to copy it again.
+@Observable
+final class ClipboardWidget: GiliWidget {
+    nonisolated let id = "clipboard"
+    let title = "Clipboard"
+    let symbol = "doc.on.clipboard"
+
+    let history = ClipboardHistory()
+    private let storage: WidgetStorage
+
+    var isEnabled: Bool {
+        didSet { storage.set(isEnabled, for: "enabled") }
+    }
+
+    init(_ context: WidgetContext) {
+        storage = WidgetStorage(widgetID: id)
+        isEnabled = storage.bool("enabled", default: true)
+    }
+
+    func start() async { history.start() }
+
+    /// Turning the widget off also forgets what it kept.
+    func stop() {
+        history.stop()
+        history.clear()
+    }
+
+    func page() -> some View { ClipboardPage(history: history) }
+}
+
+private struct ClipboardPage: View {
+    let history: ClipboardHistory
+    @State private var copied: ClipboardHistory.Item.ID?
+
+    var body: some View {
+        if history.items.isEmpty {
+            WidgetUnavailableView(
+                title: "Nothing copied yet",
+                message: "Texts you copy show up here. They stay in memory and are gone when Gili quits.",
+                symbol: "doc.on.clipboard"
+            )
+        } else {
+            VStack(alignment: .leading, spacing: 6) {
+                HStack {
+                    Text("\(history.items.count) copied")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(.secondary)
+                    Spacer()
+                    Button("Clear") { history.clear() }
+                        .buttonStyle(.plain)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 4) {
+                        ForEach(history.items) { item in
+                            ClipRow(item: item, isCopied: copied == item.id) {
+                                history.copy(item)
+                                copied = history.items.first?.id
+                            } remove: {
+                                history.remove(item)
+                            }
+                        }
+                    }
+                }
+                .scrollIndicators(.never)
+            }
+        }
+    }
+}
+
+private struct ClipRow: View {
+    let item: ClipboardHistory.Item
+    let isCopied: Bool
+    let copy: () -> Void
+    let remove: () -> Void
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Button(action: copy) {
+                HStack(spacing: 8) {
+                    Text(item.text.trimmingCharacters(in: .whitespacesAndNewlines))
+                        .font(.callout)
+                        .lineLimit(2)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    Text(isCopied ? "Copied" : item.copiedAt.formatted(date: .omitted, time: .shortened))
+                        .font(.caption2)
+                        .foregroundStyle(isCopied ? .green : .secondary)
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .help("Copy again")
+            Button(action: remove) { Image(systemName: "xmark") }
+                .buttonStyle(.plain)
+                .font(.caption2)
+                .foregroundStyle(.tertiary)
+                .help("Remove")
+        }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 6)
+        .background(Color.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 8))
+    }
+}
