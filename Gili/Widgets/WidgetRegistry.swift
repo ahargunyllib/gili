@@ -12,6 +12,7 @@ enum WidgetRegistry {
             AgentsWidget(context),
             MarketsWidget(context),
             ToolsWidget(context),
+            FocusWidget(context),
             PrayerWidget(context),
             WaterWidget(context),
             ClockWidget(context),
