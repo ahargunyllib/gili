@@ -10,6 +10,11 @@ struct AIUsagePage: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             VStack(spacing: 10) {
                 ClaudeCard(state: service.claude, note: service.claudeNote)
+                HStack(spacing: 10) {
+                    BalanceCard(title: "OpenRouter", label: "left", state: service.openRouter, note: service.openRouterNote,
+                                updated: \.fetchedAt, amount: \.balance)
+                }
+                .frame(height: 84)
             }
             .frame(width: 236)
         }
@@ -197,6 +202,41 @@ private struct LimitRow: View {
                 Text("Resets \(UsageFormat.reset(resetsAt))")
                     .font(.caption2)
                     .foregroundStyle(.secondary)
+            }
+        }
+    }
+}
+
+// MARK: Balances
+
+/// A small card with one dollar figure, for OpenRouter and Anthropic.
+private struct BalanceCard<Value: Equatable>: View {
+    let title: String
+    let label: String
+    let state: UsageCardState<Value>
+    let note: String?
+    let updated: (Value) -> Date?
+    let amount: (Value) -> Double
+
+    var body: some View {
+        UsageCard(title: title, state: state, updated: { _ in nil }) { value in
+            VStack(alignment: .leading, spacing: 1) {
+                Text(UsageFormat.usd(amount(value)))
+                    .font(.system(size: 18, weight: .semibold, design: .rounded).monospacedDigit())
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
+                Group {
+                    if let note {
+                        Text(note).foregroundStyle(.orange)
+                    } else if let date = updated(value) {
+                        Text("\(label) · \(date, format: .relative(presentation: .named))")
+                            .foregroundStyle(.secondary)
+                    } else {
+                        Text(label).foregroundStyle(.secondary)
+                    }
+                }
+                .font(.caption2)
+                .lineLimit(2)
             }
         }
     }

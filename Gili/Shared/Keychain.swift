@@ -26,6 +26,12 @@ nonisolated enum Keychain {
         read(service: giliService, account: account).flatMap { String(data: $0, encoding: .utf8) }
     }
 
+    /// Reads one of Gili's own secrets off the main actor.
+    @concurrent
+    static func loadGiliSecret(_ account: String) async -> String? {
+        giliSecret(account)
+    }
+
     /// Saves or replaces one of Gili's own secrets. An empty value deletes it.
     @discardableResult
     static func setGiliSecret(_ value: String, for account: String) -> Bool {
