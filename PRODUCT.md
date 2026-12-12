@@ -39,11 +39,13 @@ Build only the simple, normal path. If an edge case shows up, note it in the bac
 
 ### Who gets the peek slot (highest first)
 1. A pop that is showing right now
-2. A running task: a download, a conversion, a timer
-3. A prayer countdown, within 15 minutes of the next prayer
-4. Now Playing
-5. Pinned market symbols, only when that peek is turned on
-6. Nothing: the island stays closed
+2. A running task: a download, a conversion, the focus timer
+3. An agent that needs me (waiting for approval or an answer)
+4. A meeting that starts within 10 minutes
+5. A prayer countdown, within 15 minutes of the next prayer
+6. Now Playing
+7. Pinned market symbols, only when that peek is turned on
+8. Nothing: the island stays closed
 
 ## Architecture
 
@@ -199,8 +201,25 @@ A grid of drop targets and buttons. Long jobs show progress in peek and a pop wh
   - **QR reader:** select an area, read the barcode with Vision, and open or copy the result.
 - **Done when:** each tool works on one real file or link, and failures show a readable message, not a crash.
 
+### P4: Workflow (M5)
+- **Agent status:** T3 Code agents on one page, with a peek when one needs me.
+  - **Source:** poll `~/.t3/bin/t3 thread list --json --project <folder>` every 15 s for each project folder listed in Settings. The CLI has no "all projects" list, so I pick the folders. For a running thread, `t3 thread show <id> --json` gives `pendingRequestCount`; more than 0 means it needs me.
+  - **No Claude Code hooks.** Gili doesn't edit `~/.claude/settings.json`. Plain Claude Code sessions outside T3 don't show.
+  - **Peek:** "Needs you" and the thread title while any agent waits on me.
+  - **Pop:** once, when a running thread finishes ("Done: <title>").
+  - **Page:** running threads first, then the ones that finished today. Click opens the thread in T3.
+- **Focus timer:** a Pomodoro timer. Defaults: 25 min focus, 5 min break. It shows in peek as a running task, pops when a block ends, and has Start, Pause and Stop on its page.
+- **Calendar:** the next meeting today, from EventKit (all calendars). Peek shows "Standup · 8m" from 10 minutes before it starts. The page lists the rest of today, with a Join button when the event has a video link (Meet, Zoom, Teams). Needs Calendar access.
+
+### P4: Extras (M6)
+- **Clipboard history:** the last 30 copied texts, in memory only, never on disk. The page lists them; clicking one copies it back. Text from password managers (marked `org.nspasteboard.ConcealedType`) is skipped.
+- **Market price alerts:** in Markets settings, a rule like "BBCA.JK below 5,800" pops once when the price crosses the line, then turns itself off.
+- **Synced lyrics:** under Now Playing, the current line from LRCLIB (`lrclib.net/api/get`), fetched once per track. Unavailable when LRCLIB has no synced lyrics.
+- **Battery and AirPods:** pops when AirPods connect or disconnect (IOBluetooth), when the Mac battery falls to 20% and 10%, and when the charger is plugged in. AirPods battery has no public API, so it stays in the backlog.
+- **Save to inbox:** a Services menu item, "Save to Gili inbox", for selected text or a link in any app. It appends a note like the hotkey does. It is not a Share-sheet extension.
+
 ## Data and privacy
-- **No telemetry, no analytics, no accounts.** Gili's only network calls are Spotify album art, Yahoo, Indodax, Anthropic, OpenRouter, link titles for notes, and whatever yt-dlp fetches.
+- **No telemetry, no analytics, no accounts.** Gili's only network calls are Spotify album art, Yahoo, Indodax, Anthropic, OpenRouter, LRCLIB lyrics, link titles for notes, and whatever yt-dlp fetches.
 - **Storage:** everything is stored locally in `~/Library/Application Support/Gili/`, except notes in `~/Documents/Gili/`.
 - **Secrets:** stored in the Keychain only.
 - **Other apps' data** (T3 cache, Claude Code token) is read, never written.
@@ -211,6 +230,8 @@ A grid of drop targets and buttons. Long jobs show progress in peek and a pop wh
 | Automation (Spotify) | Reading and controlling Spotify for Now Playing | First time Now Playing talks to Spotify |
 | Location (When In Use) | "Use my location" for prayer times | When you choose "Use my location" |
 | Screen Recording | OCR, QR, and color picker on some apps | First use of a screen helper |
+| Calendars | The next meeting | When the Calendar widget starts |
+| Bluetooth | AirPods connect pops | When the Battery widget starts |
 | Keychain access | Reading `Claude Code-credentials`; my own keys | First AI-usage refresh ("Always Allow") |
 | Files and folders | Not needed. The app is **not sandboxed** | — |
 
@@ -236,18 +257,16 @@ A grid of drop targets and buttons. Long jobs show progress in peek and a pop wh
 3. **M2 Dev:** AI usage (T3, Claude limits, OpenRouter; Anthropic spend after checking the docs).
 4. **M3 Capture and money:** Notes, Markets.
 5. **M4 Tools:** downloader first, then PDF, image/video, screen helpers.
+6. **M5 Workflow:** agent status, focus timer, calendar.
+7. **M6 Extras:** clipboard history, price alerts, synced lyrics, battery and AirPods, save to inbox.
 
 Use it for a few days after each milestone before starting the next.
 
 ## Backlog (ideas, not committed)
-- **Agent status pill:** show when a Claude Code / T3 agent finishes or needs approval. Use Claude Code hooks (`Stop`, `Notification`) to send to Gili over a local socket or URL scheme, or poll `t3 thread list --json`. This fits my workflow well.
+- **Agent status from Claude Code hooks:** for sessions outside T3. Needs a change to `~/.claude/settings.json`, so it waits.
 - **Now Playing beyond Spotify:** Apple Music, browsers and other apps. One path is to build ungive/mediaremote-adapter (BSD-3) into Gili.app and run it through `/usr/bin/perl`, as Oyenza Studio does.
-- **Synced lyrics:** from LRCLIB under Now Playing.
-- **Calendar:** next meeting with a countdown and a join link (EventKit).
-- **Clipboard history:** in memory only.
-- **Focus timer:** Pomodoro, shown in peek.
-- **Battery / AirPods:** pops when they connect or change charge.
-- **Notes:** "Save to inbox" from the share menu.
+- **AirPods battery:** no public API.
+- **Notes in the Share sheet:** a real Share extension, if the Services menu isn't enough.
 
 ## Open questions (answer in the new repo)
 None right now.
