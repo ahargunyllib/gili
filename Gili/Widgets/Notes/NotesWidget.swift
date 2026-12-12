@@ -1,7 +1,8 @@
 import Carbon.HIToolbox
 import SwiftUI
 
-/// Capture an idea in two seconds: ⌥⌘N, type, Enter. Notes go to a plain Markdown inbox.
+/// Capture an idea in two seconds: ⌥⌘N (or the shortcut chosen in Settings), type, Enter.
+/// Notes go to a plain Markdown inbox.
 @Observable
 final class NotesWidget: GiliWidget {
     nonisolated let id = "notes"
@@ -13,6 +14,10 @@ final class NotesWidget: GiliWidget {
     private var hotKey: GlobalHotKey?
     /// Set when the shortcut couldn't be registered.
     private(set) var hotKeyNote: String?
+    /// The capture shortcut.
+    private(set) var shortcut: HotKeyCombo
+
+    static let defaultShortcut = HotKeyCombo(keyCode: kVK_ANSI_N, modifiers: cmdKey | optionKey, key: "N")
 
     var isEnabled: Bool {
         didSet { storage.set(isEnabled, for: "enabled") }
@@ -22,16 +27,38 @@ final class NotesWidget: GiliWidget {
         storage = WidgetStorage(widgetID: id)
         isEnabled = storage.bool("enabled", default: true)
         service = NotesService(storage: storage, island: context.island)
+        shortcut = storage.decoded(HotKeyCombo.self, for: "shortcut") ?? Self.defaultShortcut
     }
 
     func start() async {
         service.reload()
         guard hotKey == nil else { return }
+        register()
+    }
+
+    /// Switches to a new shortcut. If another app owns it, the old one stays.
+    func setShortcut(_ combo: HotKeyCombo) {
+        guard combo != shortcut else { return }
+        let previous = shortcut
+        hotKey?.unregister()
+        hotKey = nil
+        shortcut = combo
+        register()
+        if hotKey == nil {
+            shortcut = previous
+            register()
+            hotKeyNote = "\(combo.display) is taken by another app. Kept \(previous.display)."
+            return
+        }
+        storage.encode(combo, for: "shortcut")
+    }
+
+    private func register() {
         let tab = id
-        hotKey = GlobalHotKey(keyCode: kVK_ANSI_N, modifiers: cmdKey | optionKey) { [weak self] in
+        hotKey = GlobalHotKey(keyCode: shortcut.keyCode, modifiers: shortcut.modifiers) { [weak self] in
             self?.service.captureFromHotKey(tab: tab)
         }
-        hotKeyNote = hotKey == nil ? "⌥⌘N is taken by another app. Use the Notes tab instead." : nil
+        hotKeyNote = hotKey == nil ? "\(shortcut.display) is taken by another app. Use the Notes tab instead." : nil
     }
 
     func stop() {
@@ -39,12 +66,13 @@ final class NotesWidget: GiliWidget {
         hotKey = nil
     }
 
-    func page() -> some View { NotesPage(service: service) }
-    func settings() -> some View { NotesSettings(service: service, hotKeyNote: hotKeyNote) }
+    func page() -> some View { NotesPage(service: service, shortcut: shortcut) }
+    func settings() -> some View { NotesSettings(widget: self, service: service) }
 }
 
 private struct NotesPage: View {
     @Bindable var service: NotesService
+    let shortcut: HotKeyCombo
     @FocusState private var isFocused: Bool
 
     var body: some View {
@@ -85,7 +113,7 @@ private struct NotesPage: View {
             }
 
             if service.recent.isEmpty {
-                Text(service.showsOnlyGili ? "No #gili ideas yet." : "No notes yet. Press ⌥⌘N anywhere to capture one.")
+                Text(service.showsOnlyGili ? "No #gili ideas yet." : "No notes yet. Press \(shortcut.display) anywhere to capture one.")
                     .font(.callout)
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -176,8 +204,8 @@ private struct NoteRow: View {
 }
 
 private struct NotesSettings: View {
+    let widget: NotesWidget
     @Bindable var service: NotesService
-    let hotKeyNote: String?
 
     var body: some View {
         LabeledContent("Inbox folder") {
@@ -188,8 +216,15 @@ private struct NotesSettings: View {
                 Button("Choose…", action: choose)
             }
         }
-        LabeledContent("Shortcut", value: "⌥⌘N")
-        if let hotKeyNote {
+        LabeledContent("Shortcut") {
+            HStack {
+                ShortcutRecorder(combo: widget.shortcut, record: widget.setShortcut)
+                if widget.shortcut != NotesWidget.defaultShortcut {
+                    Button("Reset") { widget.setShortcut(NotesWidget.defaultShortcut) }
+                }
+            }
+        }
+        if let hotKeyNote = widget.hotKeyNote {
             Text(hotKeyNote)
                 .font(.caption)
                 .foregroundStyle(.orange)
