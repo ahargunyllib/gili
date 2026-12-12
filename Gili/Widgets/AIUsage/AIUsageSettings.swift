@@ -11,6 +11,12 @@ struct AIUsageSettings: View {
             help: "Create one at openrouter.ai › Settings › Management keys. Inference keys can't read the balance.",
             save: service.setOpenRouterKey
         )
+        SecretKeyField(
+            title: "Anthropic Admin key",
+            account: AnthropicSpendClient.keyAccount,
+            help: "An sk-ant-admin… key from Console › Settings › Admin keys. It shows this month's spend; Anthropic has no balance API.",
+            save: service.setAnthropicKey
+        )
         Text("Claude plan limits use Claude Code's sign-in. T3 Code needs no setup.")
             .font(.caption)
             .foregroundStyle(.secondary)

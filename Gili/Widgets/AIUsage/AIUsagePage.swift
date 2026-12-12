@@ -13,6 +13,8 @@ struct AIUsagePage: View {
                 HStack(spacing: 10) {
                     BalanceCard(title: "OpenRouter", label: "left", state: service.openRouter, note: service.openRouterNote,
                                 updated: \.fetchedAt, amount: \.balance)
+                    BalanceCard(title: "Anthropic", label: Date.now.formatted(.dateTime.month(.abbreviated)), state: service.anthropic, note: service.anthropicNote,
+                                updated: \.fetchedAt, amount: \.monthUsd)
                 }
                 .frame(height: 84)
             }
@@ -229,7 +231,7 @@ private struct BalanceCard<Value: Equatable>: View {
                     if let note {
                         Text(note).foregroundStyle(.orange)
                     } else if let date = updated(value) {
-                        Text("\(label) · \(date, format: .relative(presentation: .named))")
+                        Text("\(label) · \(date, format: .relative(presentation: .numeric, unitsStyle: .narrow))")
                             .foregroundStyle(.secondary)
                     } else {
                         Text(label).foregroundStyle(.secondary)
