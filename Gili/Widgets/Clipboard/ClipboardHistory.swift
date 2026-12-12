@@ -19,6 +19,8 @@ final class ClipboardHistory {
     ]
 
     private(set) var items: [Item] = []
+    /// The item that ↑ and ↓ picked on the page. Nil: none yet.
+    private(set) var selectedID: Item.ID?
 
     private let pasteboard: NSPasteboard
     private var lastChange: Int
@@ -81,5 +83,23 @@ final class ClipboardHistory {
 
     func clear() {
         items.removeAll()
+        selectedID = nil
+    }
+
+    /// Moves the picked item down (+1) or up (-1). With none picked, down picks the newest.
+    func moveSelection(by offset: Int) {
+        guard !items.isEmpty else { return }
+        let current = items.firstIndex { $0.id == selectedID }
+        let index = current.map { $0 + offset } ?? 0
+        selectedID = items[min(max(index, 0), items.count - 1)].id
+    }
+
+    /// Copies the picked item, or the newest when none is picked. False when there is nothing.
+    @discardableResult
+    func copySelected() -> Bool {
+        guard let item = items.first(where: { $0.id == selectedID }) ?? items.first else { return false }
+        copy(item)
+        selectedID = nil
+        return true
     }
 }

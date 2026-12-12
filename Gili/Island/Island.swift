@@ -97,6 +97,11 @@ final class Island {
     /// True while the open island takes typing, like a Notes capture. The window controller
     /// then gives the panel keyboard focus, and hands it back when the island closes.
     private(set) var wantsKeyboard = false
+    /// True when a shortcut opened the island. Then only Escape, the shortcut again, or a
+    /// click outside closes it; the mouse leaving doesn't.
+    private(set) var openedFromKeyboard = false
+    /// True while the open island shows its list of keys instead of the page.
+    var showsKeyList = false
     /// The open panel's selected tab: a widget id.
     var selectedTab: String?
     private(set) var currentPop: Pop?
@@ -104,6 +109,9 @@ final class Island {
 
     /// Opens the Settings window, on a widget's page when given its id. The app sets this.
     @ObservationIgnored var showSettings: (String?) -> Void = { _ in }
+
+    /// The island shortcut, like "⌥⌘G", for the list of keys. Nil when it isn't registered.
+    @ObservationIgnored var openShortcut: () -> String? = { nil }
 
     /// Stretches or shortens every pop's duration. The app sets this from Settings.
     @ObservationIgnored var popScale: () -> Double = { 1 }
@@ -168,16 +176,26 @@ final class Island {
 
     // MARK: Open and close
 
-    /// Opens the island, on `tab` if given. Pass `keyboard: true` when the page needs typing.
+    /// Opens the island, on `tab` if given. Pass `keyboard: true` when a shortcut opens it,
+    /// so it takes the keyboard. An island that is already open keeps the keyboard it has.
     func open(tab: String? = nil, keyboard: Bool = false) {
         if let tab { selectedTab = tab }
-        wantsKeyboard = keyboard
+        wantsKeyboard = keyboard || (isOpen && wantsKeyboard)
+        openedFromKeyboard = keyboard || (isOpen && openedFromKeyboard)
         isOpen = true
+    }
+
+    /// Gives the open island the keyboard, after a click on it.
+    func takeKeyboard() {
+        guard isOpen else { return }
+        wantsKeyboard = true
     }
 
     func close() {
         isOpen = false
         wantsKeyboard = false
+        openedFromKeyboard = false
+        showsKeyList = false
     }
 
     // MARK: Pops

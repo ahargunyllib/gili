@@ -8,15 +8,17 @@ final class SettingsWindowController {
     private let appSettings: AppSettings
     private let usage: UsageLog
     private let island: Island
+    private let islandShortcut: ShortcutSlot
     private let launchAtLogin: LaunchAtLogin
     let router = SettingsRouter()
     private var window: NSWindow?
 
-    init(host: WidgetHost, appSettings: AppSettings, usage: UsageLog, island: Island, launchAtLogin: LaunchAtLogin) {
+    init(host: WidgetHost, appSettings: AppSettings, usage: UsageLog, island: Island, islandShortcut: ShortcutSlot, launchAtLogin: LaunchAtLogin) {
         self.host = host
         self.appSettings = appSettings
         self.usage = usage
         self.island = island
+        self.islandShortcut = islandShortcut
         self.launchAtLogin = launchAtLogin
     }
 
@@ -30,7 +32,7 @@ final class SettingsWindowController {
     }
 
     private func makeWindow() -> NSWindow {
-        let controller = NSHostingController(rootView: SettingsView(host: host, settings: appSettings, usage: usage, island: island, launchAtLogin: launchAtLogin, router: router))
+        let controller = NSHostingController(rootView: SettingsView(host: host, settings: appSettings, usage: usage, island: island, islandShortcut: islandShortcut, launchAtLogin: launchAtLogin, router: router))
         let window = NSWindow(contentViewController: controller)
         window.title = "Gili Settings"
         window.styleMask = [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView]

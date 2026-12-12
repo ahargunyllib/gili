@@ -69,6 +69,17 @@ final class FocusTimer {
         begin(.focus)
     }
 
+    /// The page's one key: starts a focus block, or pauses or resumes the running one.
+    func startPauseOrResume() {
+        if phase == .idle {
+            startFocus()
+        } else if isPaused {
+            resume()
+        } else {
+            pause()
+        }
+    }
+
     func pause() {
         guard phase != .idle, !isPaused else { return }
         pausedLeft = left

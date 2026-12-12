@@ -64,6 +64,15 @@ final class NowPlayingWidget: GiliWidget {
         }
     }
 
+    var keyCommands: [KeyCommand] {
+        let service = service
+        return [
+            KeyCommand(.space, "Play or pause") { service.playPause() },
+            KeyCommand(.character("n"), "Next track") { service.next() },
+            KeyCommand(.character("p"), "Previous track") { service.previous() },
+        ]
+    }
+
     func page() -> some View { NowPlayingPage(service: service, showsLyrics: lyricsOnPage) }
 
     func settings() -> some View { NowPlayingSettings(widget: self) }

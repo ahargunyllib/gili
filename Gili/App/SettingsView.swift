@@ -22,6 +22,7 @@ struct SettingsView: View {
     let settings: AppSettings
     let usage: UsageLog
     let island: Island
+    let islandShortcut: ShortcutSlot
     let launchAtLogin: LaunchAtLogin
     @Bindable var router: SettingsRouter
 
@@ -62,7 +63,7 @@ struct SettingsView: View {
         case .appearance:
             AppearanceSettings(settings: settings, island: island)
         case .behavior:
-            BehaviorSettings(settings: settings, host: host)
+            BehaviorSettings(settings: settings, host: host, shortcut: islandShortcut)
         case .usage:
             UsageSettings(usage: usage, host: host, router: router)
         case .widget(let id):

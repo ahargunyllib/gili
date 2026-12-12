@@ -142,12 +142,18 @@ private struct OpenPanel: View {
             HeaderRow(selected: selected, island: island, notchWidth: geometry.notchSize.width)
                 .frame(height: geometry.notchSize.height)
             if let selected {
-                selected.pageView
-                    .id(selected.id)
-                    .buttonStyle(.island)
-                    .padding(.horizontal, 18)
-                    .padding(.vertical, 12)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                Group {
+                    if island.showsKeyList {
+                        KeyList(widget: selected, shortcut: island.openShortcut())
+                    } else {
+                        selected.pageView
+                            .id(selected.id)
+                    }
+                }
+                .buttonStyle(.island)
+                .padding(.horizontal, 18)
+                .padding(.vertical, 12)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
                 TabBar(widgets: widgets, selectedID: selected.id, island: island, host: host, settings: settings) { island.selectedTab = $0 }
                     .padding(.horizontal, 24)
                     .padding(.top, 6)
@@ -201,6 +207,17 @@ private struct HeaderRow: View {
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
                 Button {
+                    island.showsKeyList.toggle()
+                } label: {
+                    Image(systemName: "keyboard")
+                        .font(.system(size: 13, weight: .medium))
+                        .foregroundStyle(island.showsKeyList ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
+                        .frame(width: 26, height: 26)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .help("Keys (?)")
+                Button {
                     island.showSettings(selected?.id)
                 } label: {
                     Image(systemName: "gearshape")
@@ -210,7 +227,7 @@ private struct HeaderRow: View {
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .help("Settings")
+                .help("Settings (⌘,)")
             }
             .frame(maxWidth: .infinity, alignment: .trailing)
         }
@@ -263,6 +280,7 @@ private struct TabBar: View {
     /// One tab. A spread tab takes an equal share of the dock's width.
     private func tab(_ widget: any GiliWidget, spread: Bool) -> some View {
         let isSelected = widget.id == selectedID
+        let number = widgets.firstIndex { $0.id == widget.id }.map { $0 + 1 }
         return Button {
             select(widget.id)
         } label: {
@@ -284,7 +302,7 @@ private struct TabBar: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .help(widget.title)
+        .help(number.map { $0 < 9 ? "\(widget.title) (⌘\($0))" : widget.title } ?? widget.title)
         .id(widget.id)
         .scaleEffect(dragging == widget.id ? 1.08 : 1)
         .opacity(dragging == nil || dragging == widget.id ? 1 : 0.7)
@@ -316,6 +334,43 @@ private struct TabBar: View {
             Divider()
             Button("\(widget.title) Settings…") { island.showSettings(widget.id) }
         }
+    }
+}
+
+/// The keys that work now: the selected page's own, then the island's.
+private struct KeyList: View {
+    let widget: any GiliWidget
+    let shortcut: String?
+
+    var body: some View {
+        let page = widget.keyCommands.map { (keys: $0.key.label, title: $0.title) }
+        let island = IslandKeyList.rows + (shortcut.map { [(keys: $0, title: "Open or close from any app")] } ?? [])
+        HStack(alignment: .top, spacing: 28) {
+            column(widget.title, page.isEmpty ? [(keys: "", title: "No keys of its own")] : page)
+            column("Island", island)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    }
+
+    private func column(_ title: String, _ rows: [(keys: String, title: String)]) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(title)
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(.secondary)
+            Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 5) {
+                ForEach(rows, id: \.title) { row in
+                    GridRow {
+                        Text(row.keys)
+                            .font(.system(size: 12, weight: .medium, design: .rounded))
+                            .foregroundStyle(.tint)
+                            .gridColumnAlignment(.trailing)
+                        Text(row.title)
+                            .font(.callout)
+                    }
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 

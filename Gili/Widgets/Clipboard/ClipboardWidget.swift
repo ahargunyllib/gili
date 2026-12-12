@@ -9,12 +9,14 @@ final class ClipboardWidget: GiliWidget {
 
     let history = ClipboardHistory()
     private let storage: WidgetStorage
+    private let island: Island
 
     var isEnabled: Bool {
         didSet { storage.set(isEnabled, for: "enabled") }
     }
 
     init(_ context: WidgetContext) {
+        island = context.island
         storage = WidgetStorage(widgetID: id)
         isEnabled = storage.bool("enabled", default: true)
     }
@@ -25,6 +27,19 @@ final class ClipboardWidget: GiliWidget {
     func stop() {
         history.stop()
         history.clear()
+    }
+
+    /// ↑ and ↓ pick a text, and Return copies it and closes the island, ready to paste.
+    var keyCommands: [KeyCommand] {
+        let history = history
+        let island = island
+        return [
+            KeyCommand(.down, "Pick the next text") { history.moveSelection(by: 1) },
+            KeyCommand(.up, "Pick the previous text") { history.moveSelection(by: -1) },
+            KeyCommand(.return, "Copy it and close") {
+                if history.copySelected() { island.close() }
+            },
+        ]
     }
 
     func page() -> some View { ClipboardPage(history: history) }
@@ -53,19 +68,26 @@ private struct ClipboardPage: View {
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 4) {
-                        ForEach(history.items) { item in
-                            ClipRow(item: item, isCopied: copied == item.id) {
-                                history.copy(item)
-                                copied = history.items.first?.id
-                            } remove: {
-                                history.remove(item)
+                ScrollViewReader { proxy in
+                    ScrollView {
+                        VStack(alignment: .leading, spacing: 4) {
+                            ForEach(history.items) { item in
+                                ClipRow(item: item, isCopied: copied == item.id, isSelected: history.selectedID == item.id) {
+                                    history.copy(item)
+                                    copied = history.items.first?.id
+                                } remove: {
+                                    history.remove(item)
+                                }
+                                .id(item.id)
                             }
                         }
                     }
+                    .scrollIndicators(.never)
+                    .onChange(of: history.selectedID) {
+                        guard let id = history.selectedID else { return }
+                        withAnimation(.smooth(duration: 0.2)) { proxy.scrollTo(id) }
+                    }
                 }
-                .scrollIndicators(.never)
             }
         }
     }
@@ -74,6 +96,7 @@ private struct ClipboardPage: View {
 private struct ClipRow: View {
     let item: ClipboardHistory.Item
     let isCopied: Bool
+    let isSelected: Bool
     let copy: () -> Void
     let remove: () -> Void
 
@@ -101,6 +124,6 @@ private struct ClipRow: View {
         }
         .padding(.horizontal, 10)
         .padding(.vertical, 6)
-        .background(Color.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 8))
+        .background(Color.white.opacity(isSelected ? 0.16 : 0.06), in: RoundedRectangle(cornerRadius: 8))
     }
 }
