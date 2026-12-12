@@ -131,6 +131,7 @@ One page with a card per source. Each card shows a "last updated" time. All of t
    - **Show:** the 5-hour session % and the weekly % with reset times. Peek shows a warning pop at 80% and 95%.
    - **Source:** `GET https://api.anthropic.com/api/oauth/usage`, using Claude Code's OAuth token from the Keychain item `Claude Code-credentials`. It returns `five_hour` / `seven_day` (and per-model weekly) blocks with utilization and reset time.
    - **Caution:** this endpoint is undocumented and is known to return 429s. Poll every 5 minutes or more, back off on 429, and cache the last good value. Read the token only; never refresh or rewrite it.
+   - **Plan label:** read from the same Keychain item (`subscriptionType`, plus `rateLimitTier` for 5× or 20×), so the card shows "Max 20×" or "Pro" without a setting.
 3. **OpenRouter balance.**
    - **Source:** `GET https://openrouter.ai/api/v1/credits` returns `total_credits` and `total_usage`; balance is credits minus usage. The docs say it needs a **management key**, which goes in the Keychain.
 4. **Anthropic API (Console) spend.**
@@ -248,4 +249,4 @@ Use it for a few days after each milestone before starting the next.
 - **Notes:** "Save to inbox" from the share menu.
 
 ## Open questions (answer in the new repo)
-- Which Claude plan (Pro, Max 5×, Max 20×)? This is only for labels; the API gives percentages. (Needed for M2.)
+None right now.
