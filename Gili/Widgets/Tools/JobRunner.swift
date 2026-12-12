@@ -8,10 +8,21 @@ nonisolated struct JobProgress: Sendable {
 }
 
 /// A failure with a message written for the page.
-nonisolated struct JobError: Error, LocalizedError, Sendable {
+nonisolated struct JobError: Error, LocalizedError, Equatable, Sendable {
     var message: String
     init(_ message: String) { self.message = message }
     var errorDescription: String? { message }
+}
+
+/// What a finished job made: its files, and an optional line for the pop, like a size change.
+struct JobOutput: Equatable {
+    var files: [URL]
+    var detail: String?
+
+    init(_ files: [URL] = [], detail: String? = nil) {
+        self.files = files
+        self.detail = detail
+    }
 }
 
 /// One job in the Tools tab: running, finished or failed.
@@ -19,8 +30,7 @@ nonisolated struct JobError: Error, LocalizedError, Sendable {
 final class Job: Identifiable {
     enum State: Equatable {
         case running
-        /// The files it made.
-        case done([URL])
+        case done(JobOutput)
         case failed(String)
         case cancelled
     }
@@ -58,12 +68,12 @@ final class JobRunner {
         self.island = island
     }
 
-    /// Starts a job. `work` reports progress and returns the files it made.
+    /// Starts a job. `work` reports progress and returns what it made.
     @discardableResult
     func run(
         _ title: String,
         symbol: String,
-        work: @escaping @MainActor (JobProgress) async throws -> [URL]
+        work: @escaping @MainActor (JobProgress) async throws -> JobOutput
     ) -> Job {
         let task = island.startTask(title: title, symbol: symbol)
         let job = Job(title: title, symbol: symbol, task: task)
@@ -104,7 +114,7 @@ final class JobRunner {
                 try await Task.sleep(for: .milliseconds(250))
                 progress(Double(step) / 20)
             }
-            return []
+            return JobOutput()
         }
     }
 
@@ -112,12 +122,13 @@ final class JobRunner {
         job.state = state
         island.endTask(job.task)
         switch state {
-        case .done(let outputs):
-            let action = outputs.isEmpty ? nil : PopAction(title: "Show") { [weak self] in self?.reveal(outputs) }
+        case .done(let output):
+            let files = output.files
+            let action = files.isEmpty ? nil : PopAction(title: "Show") { [weak self] in self?.reveal(files) }
             island.pop(Pop(
                 symbol: "checkmark.circle.fill",
                 title: "\(job.title) done",
-                detail: outputs.first?.lastPathComponent,
+                detail: output.detail ?? files.first?.lastPathComponent,
                 action: action
             ))
         case .failed(let message):

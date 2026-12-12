@@ -8,8 +8,11 @@ struct ToolItem: Identifiable {
     let symbol: String
     /// The file types it takes, by drop or by the file picker. Empty: it takes no files.
     var accepts: [UTType] = []
-    /// The tool's own view, shown when its tile is opened, with the files given to it.
-    var panel: @MainActor (_ files: [URL]) -> AnyView
+    /// Takes the files dropped on the tile. Its state lives in a model, not the view,
+    /// because the page goes away whenever the island closes.
+    var receive: @MainActor ([URL]) -> Void = { _ in }
+    /// The tool's own view, shown when its tile is opened.
+    var panel: @MainActor () -> AnyView
 }
 
 /// Mac utilities: a grid of drop targets and buttons. Long jobs run through `JobRunner`,
@@ -22,9 +25,17 @@ final class ToolsWidget: GiliWidget {
 
     let runner: JobRunner
     let downloader: MediaDownloader
+    let merge: FileBatch
+    let imagesToPDF: FileBatch
+    let compress: FileBatch
+    let extract: FileBatch
+    /// The quality for Compress PDF, from 0 to 1.
+    var compressQuality = 0.6
+    /// The pages for Extract pages, like "3-5, 8".
+    var extractPages = ""
     private(set) var tools: [ToolItem] = []
-    /// The tool whose panel is showing, and the files it was opened with.
-    private(set) var openTool: (id: String, files: [URL], opened: UUID)?
+    /// The id of the tool whose panel is showing.
+    private(set) var openTool: String?
 
     private let storage: WidgetStorage
     private let island: Island
@@ -41,6 +52,10 @@ final class ToolsWidget: GiliWidget {
         island = context.island
         runner = JobRunner(island: context.island)
         downloader = MediaDownloader(runner: runner)
+        merge = FileBatch(types: [.pdf])
+        imagesToPDF = FileBatch(types: [.image])
+        compress = FileBatch(types: [.pdf], single: true)
+        extract = FileBatch(types: [.pdf], single: true)
         isEnabled = storage.bool("enabled", default: true)
         tools = makeTools()
         updateDropTab()
@@ -54,14 +69,34 @@ final class ToolsWidget: GiliWidget {
     /// Every tool, in grid order.
     private func makeTools() -> [ToolItem] {
         [
-            ToolItem(id: "download", title: "Download media", symbol: "arrow.down.circle") { [downloader] _ in
+            ToolItem(id: "download", title: "Download media", symbol: "arrow.down.circle") { [downloader] in
                 AnyView(MediaDownloaderPanel(downloader: downloader))
+            },
+            batchTool("merge", "Merge PDFs", "doc.on.doc", merge) { [unowned self] in
+                AnyView(MergePDFPanel(tools: self))
+            },
+            batchTool("images-to-pdf", "Images to PDF", "photo.on.rectangle", imagesToPDF) { [unowned self] in
+                AnyView(ImagesToPDFPanel(tools: self))
+            },
+            batchTool("compress-pdf", "Compress PDF", "arrow.down.right.and.arrow.up.left", compress) { [unowned self] in
+                AnyView(CompressPDFPanel(tools: self))
+            },
+            batchTool("extract-pages", "Extract pages", "doc.text.magnifyingglass", extract) { [unowned self] in
+                AnyView(ExtractPagesPanel(tools: self))
             },
         ]
     }
 
+    private func batchTool(
+        _ id: String, _ title: String, _ symbol: String, _ batch: FileBatch,
+        panel: @escaping @MainActor () -> AnyView
+    ) -> ToolItem {
+        ToolItem(id: id, title: title, symbol: symbol, accepts: batch.types, receive: batch.receive, panel: panel)
+    }
+
     func open(_ tool: ToolItem, files: [URL] = []) {
-        openTool = (tool.id, files, UUID())
+        if !files.isEmpty { tool.receive(files) }
+        openTool = tool.id
     }
 
     func closeTool() { openTool = nil }
@@ -82,9 +117,9 @@ private struct ToolsPage: View {
     var body: some View {
         HStack(alignment: .top, spacing: 14) {
             Group {
-                if let open = widget.openTool, let tool = widget.tools.first(where: { $0.id == open.id }) {
+                if let tool = widget.tools.first(where: { $0.id == widget.openTool }) {
                     ToolPanelFrame(tool: tool, close: widget.closeTool) {
-                        tool.panel(open.files).id(open.opened)
+                        tool.panel()
                     }
                 } else if widget.tools.isEmpty {
                     WidgetUnavailableView(
@@ -231,8 +266,8 @@ private struct JobRow: View {
             } else {
                 Text("Working…").font(.caption2).foregroundStyle(.secondary)
             }
-        case .done(let outputs):
-            Text(outputs.first?.lastPathComponent ?? "Done")
+        case .done(let output):
+            Text(output.detail ?? output.files.first?.lastPathComponent ?? "Done")
                 .font(.caption2).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
         case .failed(let message):
             Text(message)
@@ -248,8 +283,8 @@ private struct JobRow: View {
         case .running:
             Button { job.cancel() } label: { Image(systemName: "xmark.circle.fill") }
                 .buttonStyle(.plain).foregroundStyle(.secondary).help("Stop")
-        case .done(let outputs) where !outputs.isEmpty:
-            Button { runner.reveal(outputs) } label: { Image(systemName: "magnifyingglass.circle.fill") }
+        case .done(let output) where !output.files.isEmpty:
+            Button { runner.reveal(output.files) } label: { Image(systemName: "magnifyingglass.circle.fill") }
                 .buttonStyle(.plain).foregroundStyle(.secondary).help("Show in Finder")
         default:
             EmptyView()
