@@ -12,6 +12,7 @@ final class NotesWidget: GiliWidget {
     let service: NotesService
     private let storage: WidgetStorage
     private var hotKey: GlobalHotKey?
+    private var servicesProvider: NotesServicesProvider?
     /// Set when the shortcut couldn't be registered.
     private(set) var hotKeyNote: String?
     /// The capture shortcut.
@@ -32,6 +33,12 @@ final class NotesWidget: GiliWidget {
 
     func start() async {
         service.reload()
+        if servicesProvider == nil {
+            let provider = NotesServicesProvider(notes: service)
+            NSApp.servicesProvider = provider
+            NSUpdateDynamicServices()
+            servicesProvider = provider
+        }
         guard hotKey == nil else { return }
         register()
     }
@@ -64,6 +71,10 @@ final class NotesWidget: GiliWidget {
     func stop() {
         hotKey?.unregister()
         hotKey = nil
+        if NSApp.servicesProvider as? NotesServicesProvider === servicesProvider {
+            NSApp.servicesProvider = nil
+        }
+        servicesProvider = nil
     }
 
     func page() -> some View { NotesPage(service: service, shortcut: shortcut) }
