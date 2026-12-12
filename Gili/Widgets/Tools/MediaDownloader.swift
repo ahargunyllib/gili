@@ -128,7 +128,7 @@ final class MediaDownloader {
             }
             let destination = OutputPath.unique(OutputPath.downloads.appending(path: downloaded.lastPathComponent))
             try FileManager.default.moveItem(at: downloaded, to: destination)
-            return [destination]
+            return JobOutput([destination])
         }
     }
 

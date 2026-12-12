@@ -32,13 +32,13 @@ struct JobRunnerTests {
         let job = runner.run("Merge", symbol: "doc") { progress in
             progress(0.5)
             try await Task.sleep(for: .milliseconds(50))
-            return [output]
+            return JobOutput([output])
         }
         #expect(island.tasks.count == 1)
         #expect(island.activeCandidate?.priority == PeekPriority.runningTask)
 
         try await waitUntil { job.state != .running }
-        #expect(job.state == .done([output]))
+        #expect(job.state == .done(JobOutput([output])))
         #expect(island.tasks.isEmpty)
         #expect(island.currentPop?.title == "Merge done")
         #expect(island.currentPop?.detail == "out.pdf")
@@ -60,7 +60,7 @@ struct JobRunnerTests {
         let runner = JobRunner(island: island)
         let job = runner.run("Download", symbol: "arrow.down") { _ in
             try await Task.sleep(for: .seconds(30))
-            return []
+            return JobOutput()
         }
         job.cancel()
         try await waitUntil { job.state != .running }
