@@ -11,8 +11,10 @@ struct ToolItem: Identifiable {
     /// Takes the files dropped on the tile. Its state lives in a model, not the view,
     /// because the page goes away whenever the island closes.
     var receive: @MainActor ([URL]) -> Void = { _ in }
+    /// Set for a tool that runs at once on click, instead of opening a panel.
+    var action: (@MainActor () -> Void)?
     /// The tool's own view, shown when its tile is opened.
-    var panel: @MainActor () -> AnyView
+    var panel: @MainActor () -> AnyView = { AnyView(EmptyView()) }
 }
 
 /// Mac utilities: a grid of drop targets and buttons. Long jobs run through `JobRunner`,
@@ -31,6 +33,7 @@ final class ToolsWidget: GiliWidget {
     let extract: FileBatch
     let imageConvert = ImageConvertModel()
     let videoConvert = VideoConvertModel()
+    let screen: ScreenHelpers
     /// The quality for Compress PDF, from 0 to 1.
     var compressQuality = 0.6
     /// The pages for Extract pages, like "3-5, 8".
@@ -54,6 +57,7 @@ final class ToolsWidget: GiliWidget {
         island = context.island
         runner = JobRunner(island: context.island)
         downloader = MediaDownloader(runner: runner)
+        screen = ScreenHelpers(island: context.island, storage: storage)
         merge = FileBatch(types: [.pdf])
         imagesToPDF = FileBatch(types: [.image])
         compress = FileBatch(types: [.pdf], single: true)
@@ -71,9 +75,9 @@ final class ToolsWidget: GiliWidget {
     /// Every tool, in grid order.
     private func makeTools() -> [ToolItem] {
         [
-            ToolItem(id: "download", title: "Download media", symbol: "arrow.down.circle") { [downloader] in
+            ToolItem(id: "download", title: "Download media", symbol: "arrow.down.circle", panel: { [downloader] in
                 AnyView(MediaDownloaderPanel(downloader: downloader))
-            },
+            }),
             batchTool("merge", "Merge PDFs", "doc.on.doc", merge) { [unowned self] in
                 AnyView(MergePDFPanel(tools: self))
             },
@@ -92,6 +96,20 @@ final class ToolsWidget: GiliWidget {
             batchTool("convert-video", "Convert video", "film", videoConvert.batch) { [unowned self] in
                 AnyView(VideoConvertPanel(tools: self, model: videoConvert))
             },
+            // Screen helpers run at once on click. A dropped image is read instead of the screen.
+            ToolItem(
+                id: "copy-text", title: "Copy text from screen", symbol: "text.viewfinder", accepts: [.image],
+                receive: { [screen] files in Task { await screen.copyText(in: files[0]) } },
+                action: { [screen] in screen.copyTextFromScreen() }
+            ),
+            ToolItem(
+                id: "read-qr", title: "Read QR code", symbol: "qrcode.viewfinder", accepts: [.image],
+                receive: { [screen] files in Task { await screen.readQR(in: files[0]) } },
+                action: { [screen] in screen.readQRFromScreen() }
+            ),
+            ToolItem(id: "color-picker", title: "Pick a color", symbol: "eyedropper", panel: { [screen] in
+                AnyView(ColorPickerPanel(helpers: screen))
+            }),
         ]
     }
 
@@ -104,6 +122,10 @@ final class ToolsWidget: GiliWidget {
 
     func open(_ tool: ToolItem, files: [URL] = []) {
         if !files.isEmpty { tool.receive(files) }
+        if let action = tool.action {
+            if files.isEmpty { action() }
+            return
+        }
         openTool = tool.id
     }
 
