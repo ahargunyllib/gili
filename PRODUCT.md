@@ -112,7 +112,7 @@ Priority: **P0** = the shell, **P1** = the first usable version, **P2** = next, 
 ### P1: Now Playing
 - **Spotify first.** Since macOS 15.4, apps can't read the system Now Playing directly, so Gili talks to Spotify itself.
 - **Source:** Spotify's `com.spotify.client.PlaybackStateChanged` distributed notification tells Gili when the track or state changes. AppleScript reads the position and the artwork URL, and sends previous / play-pause / next / seek. This needs the Automation (Apple Events) permission for Spotify.
-- **Peek:** album art (left), animated audio bars (right), only while playing.
+- **Peek:** album art (left), animated audio bars (right), only while playing. When LRCLIB has synced lyrics, the line being sung shows under the notch, with no hover or open needed (as in Oyenza Studio). Music settings turn the lyric line off, hide lyrics on the page, or keep the peek while paused (with a pause sign).
 - **Page:** artwork, title, artist, a scrubbable progress bar, previous / play-pause / next.
 - **Later:** Apple Music, browsers and other apps. See the backlog.
 - **Risk:** Spotify may change its AppleScript support. Then the widget shows "unavailable".
@@ -217,7 +217,7 @@ A grid of drop targets and buttons. Long jobs show progress in peek and a pop wh
 ### P4: Extras (M6)
 - **Clipboard history:** the last 30 copied texts, in memory only, never on disk. The page lists them; clicking one copies it back. Text from password managers (marked `org.nspasteboard.ConcealedType`) is skipped.
 - **Market price alerts:** in Markets settings, a rule like "BBCA.JK below 5,800" pops once when the price crosses the line, then turns itself off.
-- **Synced lyrics:** under Now Playing, the current line from LRCLIB (`lrclib.net/api/get`), fetched once per track. Unavailable when LRCLIB has no synced lyrics.
+- **Synced lyrics:** the current line from LRCLIB (`lrclib.net/api/get`), fetched once per track, on the Music page and under the notch in peek. Unavailable when LRCLIB has no synced lyrics.
 - **Battery and AirPods:** pops when AirPods connect or disconnect (IOBluetooth), when the Mac battery falls to 20% and 10%, and when the charger is plugged in. AirPods battery has no public API, so it stays in the backlog.
 - **Save to inbox:** a Services menu item, "Save to Gili inbox", for selected text or a link in any app. It appends a note like the hotkey does. It is not a Share-sheet extension.
 

@@ -90,4 +90,24 @@ struct IslandTests {
         #expect(pressed)
         #expect(island.currentPop == nil)
     }
+
+    @Test func aPeekWithALineUnderTheNotchIsTallerAndWideEnough() {
+        let geometry = NotchGeometry(
+            screenFrame: CGRect(x: 0, y: 0, width: 1470, height: 956),
+            notchFrame: CGRect(x: 640, y: 924, width: 190, height: 32)
+        )
+        let plain = IslandMetrics.size(for: .peek, geometry: geometry)
+        let lyric = IslandMetrics.size(for: .peek, geometry: geometry, peekBelow: true)
+        #expect(lyric.height == plain.height + IslandMetrics.peekBelowHeight)
+        #expect(lyric.width >= IslandMetrics.peekBelowMinWidth)
+    }
+
+    @Test func aPeekCanCarryALineUnderTheNotch() {
+        let island = Island()
+        let peek = PeekContent { Text("a") } trailing: { Text("b") } below: { Text("line") }
+        island.widgetPeeks = { [PeekCandidate(priority: 1, content: peek)] }
+        #expect(island.peekHasBelow)
+        island.open()
+        #expect(!island.peekHasBelow)
+    }
 }

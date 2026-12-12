@@ -14,9 +14,27 @@ final class NowPlayingWidget: GiliWidget {
         didSet { storage.set(isEnabled, for: "enabled") }
     }
 
+    /// The lyric line shows under the notch while music plays.
+    var lyricsInPeek: Bool {
+        didSet { storage.set(lyricsInPeek, for: "lyricsInPeek") }
+    }
+
+    /// The lyric lines show on the Music page.
+    var lyricsOnPage: Bool {
+        didSet { storage.set(lyricsOnPage, for: "lyricsOnPage") }
+    }
+
+    /// The peek stays while Spotify is paused, with a pause sign instead of the bars.
+    var peeksWhilePaused: Bool {
+        didSet { storage.set(peeksWhilePaused, for: "peeksWhilePaused") }
+    }
+
     init(_ context: WidgetContext) {
         storage = WidgetStorage(widgetID: id)
         isEnabled = storage.bool("enabled", default: true)
+        lyricsInPeek = storage.bool("lyricsInPeek", default: true)
+        lyricsOnPage = storage.bool("lyricsOnPage", default: true)
+        peeksWhilePaused = storage.bool("peeksWhilePaused", default: false)
     }
 
     func start() async { service.start() }
@@ -25,20 +43,69 @@ final class NowPlayingWidget: GiliWidget {
     var peekPriority: Int { PeekPriority.nowPlaying }
 
     var peek: PeekContent? {
-        guard service.isPlaying else { return nil }
+        let playing = service.isPlaying
+        guard playing || (peeksWhilePaused && service.status == .ready && service.track != nil) else { return nil }
         let service = service
-        return PeekContent {
-            Artwork(image: service.artwork, size: 22, cornerRadius: 5)
-        } trailing: {
-            AudioBars()
+        let leading = { Artwork(image: service.artwork, size: 22, cornerRadius: 5) }
+        @ViewBuilder func trailing() -> some View {
+            if playing {
+                AudioBars()
+            } else {
+                Image(systemName: "pause.fill")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+        }
+        guard lyricsInPeek, playing, service.lyrics != nil else {
+            return PeekContent(leading: leading, trailing: trailing)
+        }
+        return PeekContent(leading: leading, trailing: trailing) {
+            PeekLyric(service: service)
         }
     }
 
-    func page() -> some View { NowPlayingPage(service: service) }
+    func page() -> some View { NowPlayingPage(service: service, showsLyrics: lyricsOnPage) }
+
+    func settings() -> some View { NowPlayingSettings(widget: self) }
+}
+
+private struct NowPlayingSettings: View {
+    @Bindable var widget: NowPlayingWidget
+
+    var body: some View {
+        Toggle(isOn: $widget.lyricsInPeek) {
+            Text("Lyrics under the notch")
+            Text("While music plays, the line being sung shows on the closed island.")
+        }
+        Toggle("Lyrics on the Music page", isOn: $widget.lyricsOnPage)
+        Toggle(isOn: $widget.peeksWhilePaused) {
+            Text("Peek while paused")
+            Text("Keep the album art on the closed island when Spotify is paused.")
+        }
+    }
+}
+
+/// The lyric line being sung, for the line under the notch.
+private struct PeekLyric: View {
+    let service: NowPlayingService
+
+    var body: some View {
+        TimelineView(.periodic(from: .now, by: 0.25)) { context in
+            let line = service.lyricLines(at: context.date)?.current ?? "♪"
+            Text(line.isEmpty ? "♪" : line)
+                .font(.caption.weight(.semibold))
+                .lineLimit(1)
+                .truncationMode(.tail)
+                .id(line)
+                .transition(.opacity.combined(with: .offset(y: 4)))
+                .animation(.smooth(duration: 0.3), value: line)
+        }
+    }
 }
 
 private struct NowPlayingPage: View {
     let service: NowPlayingService
+    let showsLyrics: Bool
 
     var body: some View {
         switch service.status {
@@ -60,7 +127,7 @@ private struct NowPlayingPage: View {
                         .lineLimit(1)
                         ProgressBar(service: service, duration: track.duration)
                         Controls(service: service, isPlaying: track.isPlaying)
-                        if service.lyrics != nil {
+                        if showsLyrics, service.lyrics != nil {
                             LyricsView(service: service)
                         }
                     }
