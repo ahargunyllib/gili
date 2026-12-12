@@ -42,6 +42,14 @@ final class IslandHostingView: NSHostingView<IslandView> {
         onHoverChange(false)
     }
 
+    /// Called on a click anywhere on the island, before SwiftUI handles it.
+    var onClick: () -> Void = {}
+
+    override func mouseDown(with event: NSEvent) {
+        onClick()
+        super.mouseDown(with: event)
+    }
+
     // MARK: File drops
 
     /// True when drags should go to SwiftUI drop targets on the open page, not `onFileDrop`.

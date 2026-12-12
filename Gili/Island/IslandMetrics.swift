@@ -4,14 +4,13 @@ import CoreGraphics
 enum IslandMetrics {
     /// The width of the flare on each top corner.
     static let flare: CGFloat = 6
-    /// The extra width on each side of the notch in peek.
-    static let wing: CGFloat = 52
     static let popBodyHeight: CGFloat = 56
     static let popMinWidth: CGFloat = 320
-    static let openSize = CGSize(width: 640, height: 300)
 
-    static func size(for mode: IslandMode, geometry: NotchGeometry) -> CGSize {
+    static func size(for mode: IslandMode, geometry: NotchGeometry, layout: IslandLayout = IslandLayout()) -> CGSize {
         let notch = geometry.notchSize
+        let wing = layout.wing
+        let openSize = layout.openSize
         switch mode {
         case .closed:
             return CGSize(width: notch.width + 2 * flare, height: notch.height)

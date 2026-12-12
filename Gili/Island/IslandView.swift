@@ -5,28 +5,34 @@ import SwiftUI
 struct IslandView: View {
     let island: Island
     let host: WidgetHost
+    let settings: AppSettings
     let geometry: NotchGeometry
-
-    static let motion = Animation.spring(duration: 0.35, bounce: 0.18)
     /// The coordinate space that `Island.tabFrames` uses: the hosting view's own.
     static let space = "island"
 
     var body: some View {
         let mode = island.mode
-        let size = IslandMetrics.size(for: mode, geometry: geometry)
+        let size = IslandMetrics.size(for: mode, geometry: geometry, layout: settings.layout)
         let shape = NotchShape(topRadius: IslandMetrics.flare, bottomRadius: IslandMetrics.bottomRadius(for: mode))
 
         ZStack(alignment: .top) {
-            shape.fill(.black)
+            shape.fill(settings.surface.fill)
             content(for: mode)
                 .padding(.horizontal, IslandMetrics.flare)
         }
         .frame(width: size.width, height: size.height)
         .clipShape(shape)
+        .overlay {
+            if settings.surface == .outlined && mode != .closed {
+                shape.stroke(.white.opacity(0.18), lineWidth: 1)
+            }
+        }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .foregroundStyle(.white)
+        .tint(settings.accent.color)
         .environment(\.colorScheme, .dark)
-        .animation(Self.motion, value: mode)
+        .animation(settings.motion.animation, value: mode)
+        .animation(settings.motion.animation, value: settings.layout)
         .coordinateSpace(.named(Self.space))
     }
 
@@ -37,7 +43,7 @@ struct IslandView: View {
             EmptyView()
         case .peek:
             if let peek = island.activePeek {
-                PeekRow(peek: peek, geometry: geometry)
+                PeekRow(peek: peek, geometry: geometry, wing: settings.layout.wing)
                     .transition(.opacity)
             }
         case .pop:
@@ -47,7 +53,7 @@ struct IslandView: View {
                     .transition(.opacity.combined(with: .scale(scale: 0.9, anchor: .top)))
             }
         case .open:
-            OpenPanel(island: island, host: host, geometry: geometry)
+            OpenPanel(island: island, host: host, settings: settings, geometry: geometry)
                 .transition(.opacity.combined(with: .scale(scale: 0.95, anchor: .top)))
         }
     }
@@ -57,15 +63,16 @@ struct IslandView: View {
 private struct PeekRow: View {
     let peek: PeekContent
     let geometry: NotchGeometry
+    let wing: CGFloat
 
     var body: some View {
         HStack(spacing: 0) {
             peek.leading
-                .frame(width: IslandMetrics.wing)
+                .frame(width: wing)
             Color.clear
                 .frame(width: geometry.notchSize.width)
             peek.trailing
-                .frame(width: IslandMetrics.wing)
+                .frame(width: wing)
         }
         .frame(height: geometry.notchSize.height)
     }
@@ -112,6 +119,7 @@ private struct PopView: View {
 private struct OpenPanel: View {
     let island: Island
     let host: WidgetHost
+    let settings: AppSettings
     let geometry: NotchGeometry
 
     var body: some View {
@@ -121,7 +129,7 @@ private struct OpenPanel: View {
         VStack(spacing: 0) {
             Color.clear.frame(height: geometry.notchSize.height)
             if let selected {
-                TabBar(widgets: widgets, selectedID: selected.id, island: island, host: host) { island.selectedTab = $0 }
+                TabBar(widgets: widgets, selectedID: selected.id, island: island, host: host, settings: settings) { island.selectedTab = $0 }
                     .padding(.horizontal, 16)
                     .padding(.top, 6)
                 selected.pageView
@@ -151,14 +159,23 @@ private struct TabBar: View {
     let selectedID: String
     let island: Island
     let host: WidgetHost
+    let settings: AppSettings
     let select: (String) -> Void
     /// The tab being dragged, so it can be drawn lifted.
     @State private var dragging: String?
 
     var body: some View {
         HStack(spacing: 4) {
-            ForEach(widgets, id: \.id) { widget in
-                tab(widget)
+            if settings.tabStyle == .allTitles {
+                ScrollViewReader { proxy in
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        tabs
+                    }
+                    .onAppear { proxy.scrollTo(selectedID, anchor: .center) }
+                    .onChange(of: selectedID) { proxy.scrollTo(selectedID, anchor: .center) }
+                }
+            } else {
+                tabs
             }
             Spacer(minLength: 0)
             Button {
@@ -177,25 +194,45 @@ private struct TabBar: View {
         .animation(.spring(duration: 0.25), value: widgets.map(\.id))
     }
 
+    private var tabs: some View {
+        HStack(spacing: 4) {
+            ForEach(widgets, id: \.id) { widget in
+                tab(widget)
+            }
+        }
+    }
+
+    private func showsTitle(_ isSelected: Bool) -> Bool {
+        switch settings.tabStyle {
+        case .selectedTitle: isSelected
+        case .iconsOnly: false
+        case .allTitles: true
+        }
+    }
+
+    private var selectedFill: Color {
+        settings.accent == .white ? .white.opacity(0.16) : settings.accent.color.opacity(0.35)
+    }
+
     private func tab(_ widget: any GiliWidget) -> some View {
         let isSelected = widget.id == selectedID
         return Button {
             select(widget.id)
         } label: {
-            // Only the selected tab shows its title, so every tab fits on one row.
             Label(widget.title, systemImage: widget.symbol)
-                .labelStyle(TabLabelStyle(showsTitle: isSelected))
+                .labelStyle(TabLabelStyle(showsTitle: showsTitle(isSelected)))
                 .font(.callout.weight(.medium))
                 .lineLimit(1)
                 .fixedSize()
                 .padding(.horizontal, 10)
                 .padding(.vertical, 5)
-                .background(isSelected ? Color.white.opacity(0.16) : .clear, in: Capsule())
+                .background(isSelected ? selectedFill : .clear, in: Capsule())
                 .foregroundStyle(isSelected ? .primary : .secondary)
                 .contentShape(Capsule())
         }
         .buttonStyle(.plain)
         .help(widget.title)
+        .id(widget.id)
         .scaleEffect(dragging == widget.id ? 1.08 : 1)
         .opacity(dragging == nil || dragging == widget.id ? 1 : 0.7)
         .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(IslandView.space)) } action: {
