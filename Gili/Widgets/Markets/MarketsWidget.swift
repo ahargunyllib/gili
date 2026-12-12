@@ -17,7 +17,7 @@ final class MarketsWidget: GiliWidget {
     init(_ context: WidgetContext) {
         storage = WidgetStorage(widgetID: id)
         isEnabled = storage.bool("enabled", default: true)
-        service = MarketsService(storage: storage)
+        service = MarketsService(storage: storage, island: context.island)
     }
 
     func start() async { service.start() }
@@ -151,6 +151,7 @@ private struct MarketsSettings: View {
         Text("Yahoo symbols, separated by commas. IDX stocks end in .JK; indexes start with ^. Crypto -USD symbols also show the rupiah price from Indodax.")
             .font(.caption)
             .foregroundStyle(.secondary)
+        AlertsSection(service: service)
         Toggle("Show pinned symbols in peek", isOn: $service.peekEnabled)
         if service.peekEnabled {
             TextField("Pinned (up to 3)", text: Binding(
@@ -158,6 +159,32 @@ private struct MarketsSettings: View {
                 set: { service.pinned = Array(MarketsService.symbols(from: $0).prefix(3)) }
             ))
         }
+    }
+}
+
+private struct AlertsSection: View {
+    let service: MarketsService
+    @State private var text = ""
+    @State private var invalid = false
+
+    var body: some View {
+        ForEach(service.alerts) { alert in
+            HStack {
+                Text(alert.label)
+                Spacer()
+                Button("Remove") { service.removeAlert(alert) }
+            }
+        }
+        TextField("New alert, like BBCA.JK below 5,800", text: $text)
+            .onSubmit {
+                invalid = !service.addAlert(text)
+                if !invalid { text = "" }
+            }
+        Text(invalid
+            ? "Write a symbol, then above or below, then a price."
+            : "An alert pops once when the price crosses the line, then it's removed. The symbol must be in a list above.")
+            .font(.caption)
+            .foregroundStyle(invalid ? .red : .secondary)
     }
 }
 
