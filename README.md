@@ -14,4 +14,4 @@ Gili targets macOS 15+ on a notched Apple silicon MacBook, built with Xcode 26.
 make run
 ```
 
-This builds the Debug app into `build/`, quits the running copy and opens the new one. See [CONTRIBUTING.md](CONTRIBUTING.md) for the other commands.
+This builds the Debug app into `build/`, quits the running copy and opens the new one. To keep a copy in `/Applications`, where Spotlight finds it, run `make install`. Gili has no Dock icon: look for it in the notch and in the menu bar. See [CONTRIBUTING.md](CONTRIBUTING.md) for the other commands.

@@ -5,7 +5,7 @@ BUILD_NUMBER := $(shell git rev-list --count HEAD 2>/dev/null)
 VERSIONFLAGS := $(if $(VERSION),MARKETING_VERSION=$(VERSION)) $(if $(BUILD_NUMBER),CURRENT_PROJECT_VERSION=$(BUILD_NUMBER))
 XCODEBUILD := xcodebuild -project Gili.xcodeproj -scheme Gili -configuration Debug -derivedDataPath build -destination "platform=macOS,arch=arm64" $(VERSIONFLAGS) $(XCODEFLAGS)
 
-.PHONY: build test run clean
+.PHONY: build test run install clean
 
 build:
 	$(XCODEBUILD) build -quiet
@@ -15,8 +15,15 @@ test:
 
 # `make run TAB=agents` opens the island on that tab at launch, for screenshots.
 run: build
-	-pkill -x Gili
+	@pkill -x Gili || true
 	open $(APP) $(if $(TAB),--env GILI_OPEN_TAB=$(TAB))
+
+# Copies the build to /Applications, so Spotlight finds it and launch at login keeps working.
+install: build
+	@pkill -x Gili || true
+	rm -rf /Applications/Gili.app
+	cp -R $(APP) /Applications/
+	open /Applications/Gili.app
 
 clean:
 	rm -rf build

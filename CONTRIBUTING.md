@@ -9,9 +9,18 @@ You need macOS 15 or later on a notched Apple silicon MacBook, and Xcode 26.
 | `make build` | Builds the Debug app into `build/Build/Products/Debug/Gili.app`. |
 | `make test` | Builds and runs the unit tests in `GiliTests/`. |
 | `make run` | Builds, quits the running Gili, and opens the new build. |
+| `make install` | Builds, quits the running Gili, copies the build to `/Applications`, and opens it there. |
 | `make clean` | Deletes `build/`. |
 
 You can also open `Gili.xcodeproj` in Xcode and run the `Gili` scheme.
+
+### Run or install
+
+Use `make run` to try a change, and `make install` when you want that build as your everyday Gili.
+
+- **Spotlight** finds only the copy in `/Applications`. Gili has no Dock icon and no window: look for it in the notch and in the menu bar.
+- **Launch at login** opens the app from where it was when you turned the setting on. Turn it on from the copy in `/Applications`, so `make clean` doesn't break it.
+- **Both copies** have the same bundle id. `make run` quits the installed Gili too, and it stays closed until you open it again or log in.
 
 ### Signing
 
