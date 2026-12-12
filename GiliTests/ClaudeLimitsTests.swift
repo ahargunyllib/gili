@@ -71,4 +71,9 @@ struct ClaudeLimitsTests {
         #expect(UsageFormat.reset(later, now: now, locale: british) == "14:30")
         #expect(UsageFormat.reset(monday, now: now, locale: british) == "Mon 09:00")
     }
+
+    @Test func perModelWindowsHaveShortTitles() {
+        #expect(ClaudeLimits.Window(id: "seven_day_opus", title: "Weekly Opus", percent: 1).shortTitle == "Opus")
+        #expect(ClaudeLimits.Window(id: "five_hour", title: "5-hour session", percent: 1).shortTitle == "5-hour session")
+    }
 }

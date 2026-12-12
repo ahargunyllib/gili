@@ -143,7 +143,7 @@ private struct Sparkline: View {
 
 // MARK: Claude plan limits
 
-private struct ClaudeCard: View {
+struct ClaudeCard: View {
     let state: UsageCardState<ClaudeLimits>
     let note: String?
 
@@ -158,6 +158,15 @@ private struct ClaudeCard: View {
                 ForEach(limits.windows.prefix(2)) { window in
                     LimitRow(window: window)
                 }
+                // The per-model weekly windows, on one line to fit the card. Hover for resets.
+                let models = limits.windows.dropFirst(2)
+                if !models.isEmpty {
+                    HStack(spacing: 10) {
+                        ForEach(models) { window in
+                            ModelLimit(window: window)
+                        }
+                    }
+                }
                 if let note {
                     Text(note)
                         .font(.caption2)
@@ -169,16 +178,39 @@ private struct ClaudeCard: View {
     }
 }
 
+/// The color for how much of a window is used.
+private func limitTint(_ percent: Double) -> Color {
+    switch percent {
+    case 95...: .red
+    case 80...: .orange
+    default: .green
+    }
+}
+
+/// One per-model weekly window, like "● Opus 34%".
+private struct ModelLimit: View {
+    let window: ClaudeLimits.Window
+
+    var body: some View {
+        HStack(spacing: 4) {
+            Circle()
+                .fill(limitTint(window.percent))
+                .frame(width: 6, height: 6)
+            Text(window.shortTitle)
+                .foregroundStyle(.secondary)
+            Text("\(Int(window.percent.rounded()))%")
+                .monospacedDigit()
+                .fontWeight(.semibold)
+        }
+        .font(.caption2)
+        .help(window.resetsAt.map { "\(window.title) resets \(UsageFormat.reset($0))" } ?? window.title)
+    }
+}
+
 private struct LimitRow: View {
     let window: ClaudeLimits.Window
 
-    private var tint: Color {
-        switch window.percent {
-        case 95...: .red
-        case 80...: .orange
-        default: .green
-        }
-    }
+    private var tint: Color { limitTint(window.percent) }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 3) {
