@@ -13,6 +13,11 @@ nonisolated struct ClaudeLimits: Codable, Equatable, Sendable {
         /// From 0 to 100.
         var percent: Double
         var resetsAt: Date?
+
+        /// "Opus" for "Weekly Opus": the per-model windows share a line.
+        var shortTitle: String {
+            title.hasPrefix("Weekly ") ? String(title.dropFirst("Weekly ".count)) : title
+        }
     }
 
     var windows: [Window]
