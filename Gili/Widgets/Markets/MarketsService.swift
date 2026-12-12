@@ -31,8 +31,11 @@ final class MarketsService {
     }
     /// The pinned symbol peek shows now.
     private(set) var peekIndex = 0
+    /// Price lines that pop once when crossed.
+    private(set) var alerts: [PriceAlert]
 
     private let storage: WidgetStorage
+    private let island: Island
     private var pollers: [Task<Void, Never>] = []
     private var rotation: Task<Void, Never>?
     private var yahooBackoff: TimeInterval = 0
@@ -40,8 +43,10 @@ final class MarketsService {
     static let openInterval: TimeInterval = 60
     static let closedInterval: TimeInterval = 15 * 60
 
-    init(storage: WidgetStorage) {
+    init(storage: WidgetStorage, island: Island) {
         self.storage = storage
+        self.island = island
+        alerts = storage.decoded([PriceAlert].self, for: "alerts") ?? []
         let saved = storage.decoded([String: [String]].self, for: "watchlist") ?? [:]
         watchlist = Dictionary(uniqueKeysWithValues: MarketGroup.allCases.map { ($0, saved[$0.rawValue] ?? $0.defaultSymbols) })
         peekEnabled = storage.bool("peekEnabled", default: false)
@@ -114,8 +119,10 @@ final class MarketsService {
                 continue
             }
             do {
-                rows[symbol] = .ready(try await YahooChart.fetch(symbol: symbol))
+                let quote = try await YahooChart.fetch(symbol: symbol)
+                rows[symbol] = .ready(quote)
                 yahooBackoff = 0
+                checkAlerts(quote)
             } catch {
                 switch error {
                 case .rateLimited:
@@ -151,6 +158,42 @@ final class MarketsService {
         if rows[symbol]?.quote == nil {
             rows[symbol] = .unavailable(message)
         }
+    }
+
+    // MARK: Alerts
+
+    /// Adds an alert from text like "BBCA.JK below 5,800". Returns false when the text doesn't fit.
+    @discardableResult
+    func addAlert(_ text: String) -> Bool {
+        guard let alert = PriceAlert.parse(text) else { return false }
+        alerts.append(alert)
+        saveAlerts()
+        return true
+    }
+
+    func removeAlert(_ alert: PriceAlert) {
+        alerts.removeAll { $0.id == alert.id }
+        saveAlerts()
+    }
+
+    /// Pops each alert the quote crosses, then removes it, so it pops only once.
+    func checkAlerts(_ quote: MarketQuote) {
+        let hit = alerts.filter { $0.symbol == quote.symbol && $0.isHit(by: quote.price) }
+        guard !hit.isEmpty else { return }
+        for alert in hit {
+            island.pop(Pop(
+                symbol: alert.above ? "arrow.up.right.circle" : "arrow.down.right.circle",
+                title: alert.label,
+                detail: "Now \(MarketFormat.price(quote.price, decimals: quote.decimals))",
+                duration: .seconds(8)
+            ))
+        }
+        alerts.removeAll { alert in hit.contains { $0.id == alert.id } }
+        saveAlerts()
+    }
+
+    private func saveAlerts() {
+        storage.encode(alerts, for: "alerts")
     }
 
     // MARK: Peek

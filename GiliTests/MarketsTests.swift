@@ -78,3 +78,41 @@ struct MarketsTests {
         #expect(MarketFormat.rupiah(875_399_000) == "Rp 875.4M")
     }
 }
+
+@MainActor
+struct PriceAlertTests {
+    @Test func parsesAlertText() {
+        #expect(PriceAlert.parse("BBCA.JK below 5,800").map { [$0.symbol, $0.label] } == ["BBCA.JK", "BBCA.JK below 5,800"])
+        #expect(PriceAlert.parse("btc-usd > 100000")?.above == true)
+        #expect(PriceAlert.parse("AAPL <= 180.5")?.price == 180.5)
+        #expect(PriceAlert.parse("AAPL near 180") == nil)
+        #expect(PriceAlert.parse("AAPL below") == nil)
+        #expect(PriceAlert.parse("AAPL below -3") == nil)
+    }
+
+    @Test func crossingPopsOnceAndRemovesTheAlert() throws {
+        let defaults = try #require(UserDefaults(suiteName: "gili-tests-\(UUID().uuidString)"))
+        let island = Island()
+        let service = MarketsService(storage: WidgetStorage(widgetID: "markets", defaults: defaults), island: island)
+        service.addAlert("BBCA.JK below 5,800")
+        service.addAlert("AAPL above 200")
+        func quote(_ symbol: String, _ price: Double) -> MarketQuote {
+            MarketQuote(symbol: symbol, price: price, decimals: 0, points: [])
+        }
+
+        service.checkAlerts(quote("BBCA.JK", 5_900))
+        #expect(island.currentPop == nil)
+
+        service.checkAlerts(quote("BBCA.JK", 5_775))
+        #expect(island.currentPop?.title == "BBCA.JK below 5,800")
+        #expect(island.currentPop?.detail == "Now 5,775")
+        #expect(service.alerts.map(\.symbol) == ["AAPL"])
+
+        island.dismissPop()
+        service.checkAlerts(quote("BBCA.JK", 5_700))
+        #expect(island.currentPop == nil)
+
+        let reloaded = MarketsService(storage: WidgetStorage(widgetID: "markets", defaults: defaults), island: island)
+        #expect(reloaded.alerts.map(\.label) == ["AAPL above 200"])
+    }
+}
