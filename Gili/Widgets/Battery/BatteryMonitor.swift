@@ -110,9 +110,9 @@ final class BatteryMonitor: NSObject {
         for event in BatteryEvent.events(from: reading, to: new) {
             switch event {
             case .low(let level):
-                island.pop(Pop(symbol: level <= 10 ? "battery.0percent" : "battery.25percent", title: "Battery \(new.percent)%", detail: "Plug in soon", duration: .seconds(6)))
+                island.pop(Pop(source: "battery", symbol: level <= 10 ? "battery.0percent" : "battery.25percent", title: "Battery \(new.percent)%", detail: "Plug in soon", duration: .seconds(6)))
             case .pluggedIn:
-                island.pop(Pop(symbol: "bolt.fill", title: "Charging", detail: "\(new.percent)%"))
+                island.pop(Pop(source: "battery", symbol: "bolt.fill", title: "Charging", detail: "\(new.percent)%"))
             }
         }
         reading = new
@@ -132,7 +132,7 @@ final class BatteryMonitor: NSObject {
                 disconnectNotifications.append(disconnect)
             }
             guard Date.now > quietUntil else { return }
-            island.pop(Pop(symbol: "airpods", title: name, detail: "Connected"))
+            island.pop(Pop(source: "battery", symbol: "airpods", title: name, detail: "Connected"))
         }
     }
 
@@ -142,7 +142,7 @@ final class BatteryMonitor: NSObject {
             disconnectNotifications.removeAll { $0 === notification }
             let name = device.name ?? "Headphones"
             headphones.removeAll { $0 == name }
-            island.pop(Pop(symbol: "airpods", title: name, detail: "Disconnected"))
+            island.pop(Pop(source: "battery", symbol: "airpods", title: name, detail: "Disconnected"))
         }
     }
 }

@@ -7,7 +7,7 @@ enum RuntimeEnvironment {
     /// that tab at launch, since a script can't hover over the notch.
     static let openTab = ProcessInfo.processInfo.environment["GILI_OPEN_TAB"]
     /// For screenshots: `GILI_OPEN_SETTINGS=<page>` opens Settings at launch, on "general",
-    /// "tabs", "appearance", "behavior", or a widget id.
+    /// "tabs", "appearance", "behavior", "usage", or a widget id.
     static let openSettings = ProcessInfo.processInfo.environment["GILI_OPEN_SETTINGS"]
 }
 
@@ -19,6 +19,7 @@ extension SettingsPage {
         case "tabs": self = .tabs
         case "appearance": self = .appearance
         case "behavior": self = .behavior
+        case "usage": self = .usage
         default: self = .widget(devName)
         }
     }

@@ -75,6 +75,8 @@ final class JobRunner {
         symbol: String,
         work: @escaping @MainActor (JobProgress) async throws -> JobOutput
     ) -> Job {
+        // "Convert 3 images" and "Convert 5 images" count as one action.
+        Usage.record("tools", title.replacingOccurrences(of: #"\d+ "#, with: "", options: .regularExpression))
         let task = island.startTask(title: title, symbol: symbol)
         let job = Job(title: title, symbol: symbol, task: task)
         jobs.insert(job, at: 0)
@@ -126,13 +128,14 @@ final class JobRunner {
             let files = output.files
             let action = files.isEmpty ? nil : PopAction(title: "Show") { [weak self] in self?.reveal(files) }
             island.pop(Pop(
+                source: "tools",
                 symbol: "checkmark.circle.fill",
                 title: "\(job.title) done",
                 detail: output.detail ?? files.first?.lastPathComponent,
                 action: action
             ))
         case .failed(let message):
-            island.pop(Pop(symbol: "exclamationmark.triangle.fill", title: "\(job.title) failed", detail: message))
+            island.pop(Pop(source: "tools", symbol: "exclamationmark.triangle.fill", title: "\(job.title) failed", detail: message))
         case .running, .cancelled:
             break
         }

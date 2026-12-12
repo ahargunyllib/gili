@@ -55,6 +55,7 @@ final class NotesService {
 
     /// Opens the island on the Notes tab with the cursor in the capture field.
     func captureFromHotKey(tab: String) {
+        Usage.record("notes", "Hotkey")
         capturingFromHotKey = true
         beginCapture()
         island.open(tab: tab, keyboard: true)
@@ -74,6 +75,7 @@ final class NotesService {
     func save() {
         let text = draft.trimmingCharacters(in: .whitespacesAndNewlines)
         guard add(text: text, link: draftLink) else { return }
+        Usage.record("notes", "Save note")
         draft = ""
         draftLink = nil
         if capturingFromHotKey {
@@ -86,10 +88,11 @@ final class NotesService {
     /// as a link; other text is saved on one line.
     @discardableResult
     func saveShared(_ shared: String) -> Bool {
+        Usage.record("notes", "Save from Services menu")
         let link = Self.link(from: shared)
         let text = link == nil ? Self.oneLine(shared) : ""
         guard add(text: text, link: link) else { return false }
-        island.pop(Pop(symbol: "tray.and.arrow.down", title: "Saved to inbox", detail: link?.host() ?? text))
+        island.pop(Pop(source: "notes", symbol: "tray.and.arrow.down", title: "Saved to inbox", detail: link?.host() ?? text))
         return true
     }
 
@@ -129,6 +132,7 @@ final class NotesService {
     }
 
     func setDone(_ done: Bool, for note: Note) {
+        Usage.record("notes", "Tick a note")
         try? inbox.setDone(done, for: note)
         reload()
     }

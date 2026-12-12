@@ -24,7 +24,7 @@ I used Oyenza Studio. It's good, but the features I want are behind a paywall, a
 - Full-screen apps, switching Spaces, Stage Manager.
 - Windows, Linux, iPhone.
 - Code signing for others, notarization, auto-update, an installer for others, the App Store. `make install` copies my own build to `/Applications`, and that's all.
-- Accounts, sync, telemetry, ads, paywalls.
+- Accounts, sync, telemetry (usage stats stay on the Mac), ads, paywalls.
 - Localization. The UI is in English only, and prayer data is Indonesian.
 
 Build only the simple, normal path. If an edge case shows up, note it in the backlog. Don't fix it unless it gets in my way.
@@ -222,7 +222,9 @@ A grid of drop targets and buttons. Long jobs show progress in peek and a pop wh
 - **Save to inbox:** a Services menu item, "Save to Gili inbox", for selected text or a link in any app. It appends a note like the hotkey does. It is not a Share-sheet extension.
 
 ## Data and privacy
-- **No telemetry, no analytics, no accounts.** Gili's only network calls are Spotify album art, Yahoo, Indodax, Anthropic, OpenRouter, LRCLIB lyrics, link titles for notes, and whatever yt-dlp fetches.
+- **No telemetry, no accounts.** Nothing about how I use Gili leaves the Mac.
+- **Local usage stats:** Gili counts how I use it, so I can see which widgets earn their place and turn the rest off. It counts island opens and time open; per widget, tab opens, time on its tab, time in peek, pops, pop buttons pressed and named feature uses (play/pause, +1 glass, a tool run…). It's one JSON file in `~/Library/Application Support/Gili/usage/`, kept for 400 days. Settings › Usage shows it by range (today, 7 days, 30 days, all time), most used first. Once it has counted for 7 days, widgets I didn't open or use in the range get a Turn Off button. Each widget's page shows its own 30 days. Counting can be turned off, and Reset deletes it all.
+- **Network:** Gili's only network calls are Spotify album art, Yahoo, Indodax, Anthropic, OpenRouter, LRCLIB lyrics, link titles for notes, and whatever yt-dlp fetches.
 - **Storage:** everything is stored locally in `~/Library/Application Support/Gili/`, except notes in `~/Documents/Gili/`.
 - **Secrets:** stored in the Keychain only.
 - **Other apps' data** (T3 cache, Claude Code token) is read, never written.
