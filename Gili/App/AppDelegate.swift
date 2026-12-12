@@ -5,7 +5,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     let host: WidgetHost
     let launchAtLogin = LaunchAtLogin()
     let appSettings = AppSettings()
-    lazy var settings = SettingsWindowController(host: host, appSettings: appSettings, island: island, launchAtLogin: launchAtLogin)
+    let usage = UsageLog(file: RuntimeEnvironment.isRunningTests ? nil : UsageLog.defaultFile)
+    lazy var settings = SettingsWindowController(host: host, appSettings: appSettings, usage: usage, island: island, launchAtLogin: launchAtLogin)
+    private var usageRecorder: UsageRecorder?
     private var islandWindow: IslandWindowController?
 
     override init() {
@@ -25,6 +27,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             self?.island.close()
             self?.settings.show(page: id.map(SettingsPage.widget) ?? .general)
         }
+        UsageLog.shared = usage
+        let recorder = UsageRecorder(island: island, host: host, log: usage)
+        recorder.start()
+        usageRecorder = recorder
         host.startEnabled()
         let islandWindow = IslandWindowController(island: island, host: host, settings: appSettings)
         islandWindow.show()
@@ -33,5 +39,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if let page = RuntimeEnvironment.openSettings {
             settings.show(page: page.isEmpty ? .general : SettingsPage(devName: page))
         }
+    }
+
+    func applicationWillTerminate(_ notification: Notification) {
+        usageRecorder?.flush()
+        usage.save()
     }
 }

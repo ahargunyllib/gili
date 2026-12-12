@@ -129,6 +129,7 @@ final class AgentsService {
     }
 
     func open(_ thread: T3Threads.Thread) {
+        Usage.record("agents", "Open thread")
         guard let link = thread.link, let url = URL(string: link) else { return }
         NSWorkspace.shared.open(url)
     }
@@ -136,6 +137,7 @@ final class AgentsService {
     private func popFinished(_ thread: T3Threads.Thread) {
         let done = thread.status == "completed"
         island.pop(Pop(
+            source: "agents",
             symbol: done ? "checkmark.circle" : "stop.circle",
             title: done ? "Agent done" : "Agent stopped",
             detail: thread.title,

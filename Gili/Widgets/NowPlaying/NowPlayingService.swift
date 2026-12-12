@@ -68,11 +68,23 @@ final class NowPlayingService {
 
     // MARK: Controls
 
-    func playPause() { control { try await $0.playPause() } }
-    func next() { control { try await $0.next() } }
-    func previous() { control { try await $0.previous() } }
+    func playPause() {
+        Usage.record("nowplaying", "Play/pause")
+        control { try await $0.playPause() }
+    }
+
+    func next() {
+        Usage.record("nowplaying", "Next track")
+        control { try await $0.next() }
+    }
+
+    func previous() {
+        Usage.record("nowplaying", "Previous track")
+        control { try await $0.previous() }
+    }
 
     func seek(to seconds: TimeInterval) {
+        Usage.record("nowplaying", "Seek")
         if var track {
             track.position = seconds
             self.track = track

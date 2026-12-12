@@ -64,7 +64,10 @@ final class FocusTimer {
         return total > 0 ? min(1, 1 - left / total) : 1
     }
 
-    func startFocus() { begin(.focus) }
+    func startFocus() {
+        Usage.record("focus", "Start focus")
+        begin(.focus)
+    }
 
     func pause() {
         guard phase != .idle, !isPaused else { return }
@@ -98,11 +101,12 @@ final class FocusTimer {
         switch phase {
         case .focus:
             countFocusBlock()
-            island.pop(Pop(symbol: "cup.and.saucer.fill", title: "Time for a break", detail: "\(breakMinutes) min"))
+            island.pop(Pop(source: "focus", symbol: "cup.and.saucer.fill", title: "Time for a break", detail: "\(breakMinutes) min"))
             begin(.rest)
         case .rest:
             stop()
             island.pop(Pop(
+                source: "focus",
                 symbol: "timer",
                 title: "Break over",
                 duration: .seconds(8),

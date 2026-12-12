@@ -6,6 +6,7 @@ enum SettingsPage: Hashable {
     case tabs
     case appearance
     case behavior
+    case usage
     case widget(String)
 }
 
@@ -19,6 +20,7 @@ final class SettingsRouter {
 struct SettingsView: View {
     let host: WidgetHost
     let settings: AppSettings
+    let usage: UsageLog
     let island: Island
     let launchAtLogin: LaunchAtLogin
     @Bindable var router: SettingsRouter
@@ -31,6 +33,7 @@ struct SettingsView: View {
                     Label("Tabs", systemImage: "rectangle.3.group").tag(SettingsPage.tabs)
                     Label("Appearance", systemImage: "paintbrush").tag(SettingsPage.appearance)
                     Label("Behavior", systemImage: "cursorarrow.motionlines").tag(SettingsPage.behavior)
+                    Label("Usage", systemImage: "chart.bar.xaxis").tag(SettingsPage.usage)
                 }
                 Section("Widgets") {
                     ForEach(host.widgets, id: \.id) { widget in
@@ -60,9 +63,11 @@ struct SettingsView: View {
             AppearanceSettings(settings: settings, island: island)
         case .behavior:
             BehaviorSettings(settings: settings, host: host)
+        case .usage:
+            UsageSettings(usage: usage, host: host, router: router)
         case .widget(let id):
             if let widget = host.widget(id: id) {
-                WidgetSettingsPage(widget: widget, host: host, settings: settings)
+                WidgetSettingsPage(widget: widget, host: host, settings: settings, usage: usage)
                     .id(id)
             }
         }
@@ -96,6 +101,7 @@ private struct WidgetSettingsPage: View {
     let widget: any GiliWidget
     let host: WidgetHost
     let settings: AppSettings
+    let usage: UsageLog
 
     var body: some View {
         Form {
@@ -132,6 +138,7 @@ private struct WidgetSettingsPage: View {
                 }
                 .disabled(!widget.isEnabled)
             }
+            WidgetUsageSection(usage: usage, widgetID: widget.id)
         }
         .navigationTitle(widget.title)
     }

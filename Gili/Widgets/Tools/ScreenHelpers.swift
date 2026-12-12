@@ -62,6 +62,7 @@ final class ScreenHelpers {
     // MARK: Text
 
     func copyTextFromScreen() {
+        Usage.record("tools", "Copy text from screen")
         captureThen { [weak self] url in await self?.copyText(in: url) }
     }
 
@@ -69,32 +70,34 @@ final class ScreenHelpers {
         do {
             let text = try await VisionReader.text(in: url)
             guard !text.isEmpty else {
-                island.pop(Pop(symbol: "text.viewfinder", title: "No text found", detail: "Try a larger area."))
+                island.pop(Pop(source: "tools", symbol: "text.viewfinder", title: "No text found", detail: "Try a larger area."))
                 return
             }
             copy(text)
             let firstLine = text.split(separator: "\n").first.map(String.init) ?? text
-            island.pop(Pop(symbol: "doc.on.clipboard", title: "Text copied", detail: firstLine))
+            island.pop(Pop(source: "tools", symbol: "doc.on.clipboard", title: "Text copied", detail: firstLine))
         } catch {
-            island.pop(Pop(symbol: "exclamationmark.triangle.fill", title: "Couldn't read text", detail: error.localizedDescription))
+            island.pop(Pop(source: "tools", symbol: "exclamationmark.triangle.fill", title: "Couldn't read text", detail: error.localizedDescription))
         }
     }
 
     // MARK: QR codes
 
     func readQRFromScreen() {
+        Usage.record("tools", "Read QR code")
         captureThen { [weak self] url in await self?.readQR(in: url) }
     }
 
     func readQR(in url: URL) async {
         do {
             guard let payload = try await VisionReader.barcodes(in: url).first else {
-                island.pop(Pop(symbol: "qrcode.viewfinder", title: "No QR code found", detail: "Select the whole code."))
+                island.pop(Pop(source: "tools", symbol: "qrcode.viewfinder", title: "No QR code found", detail: "Select the whole code."))
                 return
             }
             copy(payload)
             let link = MediaDownloader.webLink(payload)
             island.pop(Pop(
+                source: "tools",
                 symbol: "qrcode",
                 title: "QR code copied",
                 detail: payload,
@@ -102,13 +105,14 @@ final class ScreenHelpers {
                 action: link.map { link in PopAction(title: "Open") { NSWorkspace.shared.open(link) } }
             ))
         } catch {
-            island.pop(Pop(symbol: "exclamationmark.triangle.fill", title: "Couldn't read the code", detail: error.localizedDescription))
+            island.pop(Pop(source: "tools", symbol: "exclamationmark.triangle.fill", title: "Couldn't read the code", detail: error.localizedDescription))
         }
     }
 
     // MARK: Colors
 
     func pickColor() {
+        Usage.record("tools", "Pick color")
         island.close()
         NSApp.activate()
         NSColorSampler().show { [weak self] color in
@@ -120,7 +124,7 @@ final class ScreenHelpers {
     func copySwatch(_ hex: String) {
         copy(hex)
         remember(hex)
-        island.pop(Pop(symbol: "eyedropper", title: "Copied \(hex)"))
+        island.pop(Pop(source: "tools", symbol: "eyedropper", title: "Copied \(hex)"))
     }
 
     func clearSwatches() {
@@ -165,6 +169,7 @@ final class ScreenHelpers {
         guard CGPreflightScreenCaptureAccess() else {
             CGRequestScreenCaptureAccess()
             island.pop(Pop(
+                source: "tools",
                 symbol: "lock.shield",
                 title: "Allow Screen Recording",
                 detail: "Turn on Gili in Privacy & Security, then try again.",
@@ -184,7 +189,7 @@ final class ScreenHelpers {
                 defer { try? FileManager.default.removeItem(at: url) }
                 await read(url)
             } catch {
-                self?.island.pop(Pop(symbol: "exclamationmark.triangle.fill", title: "Capture failed", detail: JobRunner.message(for: error)))
+                self?.island.pop(Pop(source: "tools", symbol: "exclamationmark.triangle.fill", title: "Capture failed", detail: JobRunner.message(for: error)))
             }
         }
     }

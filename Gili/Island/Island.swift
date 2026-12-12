@@ -58,6 +58,8 @@ struct PeekCandidate {
 /// A short message that pops out of the notch for a few seconds.
 struct Pop: Identifiable {
     let id = UUID()
+    /// The widget that sent it, for usage stats.
+    var source: String?
     var symbol: String?
     var title: String
     var detail: String?
@@ -105,6 +107,9 @@ final class Island {
 
     /// Stretches or shortens every pop's duration. The app sets this from Settings.
     @ObservationIgnored var popScale: () -> Double = { 1 }
+
+    /// Called when a pop's button is pressed, for usage stats.
+    @ObservationIgnored var onPopAction: (Pop) -> Void = { _ in }
 
     /// The widgets' peeks. The widget layer sets this; it is read on every update.
     var widgetPeeks: () -> [PeekCandidate] = { [] }
@@ -192,6 +197,7 @@ final class Island {
     /// Runs the showing pop's action, then closes the pop.
     func performPopAction() {
         guard let pop = currentPop else { return }
+        onPopAction(pop)
         pop.action?.perform()
         finishPop(pop.id)
     }

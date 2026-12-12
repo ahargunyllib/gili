@@ -165,6 +165,7 @@ final class MarketsService {
     /// Adds an alert from text like "BBCA.JK below 5,800". Returns false when the text doesn't fit.
     @discardableResult
     func addAlert(_ text: String) -> Bool {
+        Usage.record("markets", "Add price alert")
         guard let alert = PriceAlert.parse(text) else { return false }
         alerts.append(alert)
         saveAlerts()
@@ -182,6 +183,7 @@ final class MarketsService {
         guard !hit.isEmpty else { return }
         for alert in hit {
             island.pop(Pop(
+                source: "markets",
                 symbol: alert.above ? "arrow.up.right.circle" : "arrow.down.right.circle",
                 title: alert.label,
                 detail: "Now \(MarketFormat.price(quote.price, decimals: quote.decimals))",

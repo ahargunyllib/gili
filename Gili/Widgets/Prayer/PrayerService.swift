@@ -72,6 +72,7 @@ final class PrayerService {
     // MARK: Place
 
     func choose(_ place: PrayerPlace) {
+        Usage.record("prayer", "Choose place")
         self.place = place
         storage.set(place.id, for: "placeID")
         locationNote = nil
@@ -130,7 +131,7 @@ final class PrayerService {
             guard let time = times[prayer], time > previous, time <= now, now.timeIntervalSince(time) < 120,
                   announced.map({ time > $0 }) ?? true else { continue }
             announced = time
-            island.pop(Pop(symbol: "moon.stars.fill", title: prayer.title, detail: place.displayName, duration: .seconds(10)))
+            island.pop(Pop(source: "prayer", symbol: "moon.stars.fill", title: prayer.title, detail: place.displayName, duration: .seconds(10)))
             if playsSound {
                 NSSound(named: "Glass")?.play()
             }

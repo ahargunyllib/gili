@@ -68,6 +68,7 @@ final class ClipboardHistory {
 
     /// Puts an item back on the pasteboard. It moves to the top.
     func copy(_ item: Item) {
+        Usage.record("clipboard", "Copy back")
         pasteboard.clearContents()
         pasteboard.setString(item.text, forType: .string)
         lastChange = pasteboard.changeCount

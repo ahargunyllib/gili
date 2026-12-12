@@ -86,6 +86,7 @@ final class CalendarService {
     }
 
     func join(_ meeting: Meeting) {
+        Usage.record("calendar", "Join meeting")
         guard let url = meeting.joinURL else { return }
         NSWorkspace.shared.open(url)
     }
@@ -116,6 +117,7 @@ final class CalendarService {
         for meeting in meetings where meeting.start <= now && now.timeIntervalSince(meeting.start) < 60 && !popped.contains(meeting.id) {
             popped.insert(meeting.id)
             island.pop(Pop(
+                source: "calendar",
                 symbol: "calendar",
                 title: meeting.title,
                 detail: "Starting now",

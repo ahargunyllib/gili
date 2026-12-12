@@ -68,6 +68,7 @@ final class WaterService {
 
     /// Logs a glass and starts the reminder timer over.
     func addGlass() {
+        Usage.record("water", "+1 glass")
         refresh()
         log.setGlasses(todayGlasses + 1, on: .now)
         refresh()
@@ -104,6 +105,7 @@ final class WaterService {
         refresh()
         if schedule.isActive(at: .now, calendar: calendar) {
             island.pop(Pop(
+                source: "water",
                 symbol: "drop.fill",
                 title: "Drink water 💧",
                 detail: "\(todayGlasses)/\(goalGlasses) glasses",

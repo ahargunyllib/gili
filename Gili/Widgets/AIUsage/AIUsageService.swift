@@ -219,7 +219,7 @@ final class AIUsageService {
             if let resetsAt = window.resetsAt {
                 detail += " · resets \(resetsAt.formatted(date: .omitted, time: .shortened))"
             }
-            island.pop(Pop(symbol: "gauge.with.needle", title: "Claude \(window.title)", detail: detail, duration: .seconds(8)))
+            island.pop(Pop(source: "aiusage", symbol: "gauge.with.needle", title: "Claude \(window.title)", detail: detail, duration: .seconds(8)))
         }
         storage.encode(warned, for: "claudeWarned")
     }

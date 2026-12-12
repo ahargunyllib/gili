@@ -16,6 +16,7 @@ final class ShelfService {
 
     /// Parks files. A file that is already on the shelf is not added twice.
     func add(_ urls: [URL]) {
+        Usage.record("shelf", "Add files")
         let known = Set(items.compactMap { $0.resolvedURL()?.standardizedFileURL })
         for url in urls where url.isFileURL && !known.contains(url.standardizedFileURL) {
             if let item = try? ShelfItem(url: url) {
@@ -38,16 +39,19 @@ final class ShelfService {
     }
 
     func open(_ item: ShelfItem) {
+        Usage.record("shelf", "Open file")
         guard let url = item.resolvedURL() else { return }
         NSWorkspace.shared.open(url)
     }
 
     func reveal(_ item: ShelfItem) {
+        Usage.record("shelf", "Show in Finder")
         guard let url = item.resolvedURL() else { return }
         NSWorkspace.shared.activateFileViewerSelecting([url])
     }
 
     func airDrop(_ item: ShelfItem) {
+        Usage.record("shelf", "AirDrop")
         guard let url = item.resolvedURL(), let service = NSSharingService(named: .sendViaAirDrop) else { return }
         service.perform(withItems: [url])
     }
