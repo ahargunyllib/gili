@@ -23,7 +23,7 @@ I used Oyenza Studio. It's good, but the features I want are behind a paywall, a
 - Macs without a notch, external or multiple displays.
 - Full-screen apps, switching Spaces, Stage Manager.
 - Windows, Linux, iPhone.
-- Code signing for others, notarization, auto-update, an installer, the App Store.
+- Code signing for others, notarization, auto-update, an installer for others, the App Store. `make install` copies my own build to `/Applications`, and that's all.
 - Accounts, sync, telemetry, ads, paywalls.
 - Localization. The UI is in English only, and prayer data is Indonesian.
 
