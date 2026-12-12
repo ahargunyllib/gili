@@ -54,7 +54,7 @@ Build only the simple, normal path. If an edge case shows up, note it in the bac
 - **Notch size:** read it from `NSScreen.safeAreaInsets.top` together with `auxiliaryTopLeftArea` / `auxiliaryTopRightArea`. Never hard-code it.
 - **Clicks:** when closed, the panel is resized to cover only the notch, so clicks outside it reach the menu bar. When open, it is resized to the panel size.
 - **Hover:** an `NSTrackingArea` on the island opens it, after a short 100–150 ms delay so the mouse just passing by doesn't open it.
-- **No Dock icon:** set `LSUIElement` to true. A small menu bar item gives Settings, Reload widgets and Quit.
+- **No Dock icon:** set `LSUIElement` to true. A small menu bar item gives Settings, Reload widgets and Quit. On a full menu bar the notch can hide it, so the island also has a Settings button.
 - **Launch at login:** with `SMAppService.mainApp`.
 
 ### Widgets (the core idea)
@@ -102,7 +102,9 @@ Priority: **P0** = the shell, **P1** = the first usable version, **P2** = next, 
 
 ### P0: Shell
 - Notch window with closed, peek, open and pop states, as described above.
-- Tab bar, widget registry, Settings window (a list of widgets with on/off switches and their settings), menu bar item, launch at login.
+- Tab bar, widget registry, Settings window, menu bar item, launch at login.
+- **Settings:** a sidebar with General, Tabs, then a page per widget. A gear at the end of the island's tab bar opens it on the current tab's page, because the menu bar item can hide behind the notch.
+- **Tabs:** I choose the order and which tabs show. Drag a tab in the island or a row in Settings to move it, or right-click a tab. Each widget has two switches: **On** runs it, and **Tab** shows its tab. A widget without a tab still runs, so its peeks and pops still show.
 - One placeholder "Clock" widget to prove the pipeline works.
 - **Done when:** hover opens and closes the island smoothly, a test pop works, and adding a widget takes one folder plus one line.
 

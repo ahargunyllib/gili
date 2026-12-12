@@ -115,13 +115,13 @@ private struct OpenPanel: View {
     let geometry: NotchGeometry
 
     var body: some View {
-        let widgets = host.enabledWidgets
+        let widgets = host.tabWidgets
         let selected = widgets.first { $0.id == island.selectedTab } ?? widgets.first
 
         VStack(spacing: 0) {
             Color.clear.frame(height: geometry.notchSize.height)
             if let selected {
-                TabBar(widgets: widgets, selectedID: selected.id, island: island) { island.selectedTab = $0 }
+                TabBar(widgets: widgets, selectedID: selected.id, island: island, host: host) { island.selectedTab = $0 }
                     .padding(.horizontal, 16)
                     .padding(.top, 6)
                 selected.pageView
@@ -130,49 +130,110 @@ private struct OpenPanel: View {
                     .padding(.vertical, 10)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
-                WidgetUnavailableView(
-                    title: "No widgets",
-                    message: "Turn a widget on in Settings.",
-                    symbol: "square.grid.2x2"
-                )
+                VStack(spacing: 10) {
+                    WidgetUnavailableView(
+                        title: "No tabs",
+                        message: "Turn a widget on, or show its tab, in Settings.",
+                        symbol: "square.grid.2x2"
+                    )
+                    Button("Open Settings") { island.showSettings(nil) }
+                        .controlSize(.small)
+                }
             }
         }
     }
 }
 
+/// The tabs, and a Settings button at the end. Drag a tab sideways to move it.
+/// Right-click a tab to move it, hide it or open its settings.
 private struct TabBar: View {
     let widgets: [any GiliWidget]
     let selectedID: String
     let island: Island
+    let host: WidgetHost
     let select: (String) -> Void
+    /// The tab being dragged, so it can be drawn lifted.
+    @State private var dragging: String?
 
     var body: some View {
         HStack(spacing: 4) {
             ForEach(widgets, id: \.id) { widget in
-                let isSelected = widget.id == selectedID
-                Button {
-                    select(widget.id)
-                } label: {
-                    // Only the selected tab shows its title, so every tab fits on one row.
-                    Label(widget.title, systemImage: widget.symbol)
-                        .labelStyle(TabLabelStyle(showsTitle: isSelected))
-                        .font(.callout.weight(.medium))
-                        .lineLimit(1)
-                        .fixedSize()
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 5)
-                        .background(isSelected ? Color.white.opacity(0.16) : .clear, in: Capsule())
-                        .foregroundStyle(isSelected ? .primary : .secondary)
-                        .contentShape(Capsule())
-                }
-                .buttonStyle(.plain)
-                .help(widget.title)
-                .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(IslandView.space)) } action: {
-                    island.tabFrames[widget.id] = $0
-                }
+                tab(widget)
             }
             Spacer(minLength: 0)
+            Button {
+                island.showSettings(selectedID)
+            } label: {
+                Image(systemName: "gearshape")
+                    .font(.callout.weight(.medium))
+                    .padding(.horizontal, 6)
+                    .padding(.vertical, 5)
+                    .foregroundStyle(.secondary)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .help("Settings")
         }
+        .animation(.spring(duration: 0.25), value: widgets.map(\.id))
+    }
+
+    private func tab(_ widget: any GiliWidget) -> some View {
+        let isSelected = widget.id == selectedID
+        return Button {
+            select(widget.id)
+        } label: {
+            // Only the selected tab shows its title, so every tab fits on one row.
+            Label(widget.title, systemImage: widget.symbol)
+                .labelStyle(TabLabelStyle(showsTitle: isSelected))
+                .font(.callout.weight(.medium))
+                .lineLimit(1)
+                .fixedSize()
+                .padding(.horizontal, 10)
+                .padding(.vertical, 5)
+                .background(isSelected ? Color.white.opacity(0.16) : .clear, in: Capsule())
+                .foregroundStyle(isSelected ? .primary : .secondary)
+                .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .help(widget.title)
+        .scaleEffect(dragging == widget.id ? 1.08 : 1)
+        .opacity(dragging == nil || dragging == widget.id ? 1 : 0.7)
+        .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(IslandView.space)) } action: {
+            island.tabFrames[widget.id] = $0
+        }
+        .simultaneousGesture(
+            DragGesture(minimumDistance: 6, coordinateSpace: .named(IslandView.space))
+                .onChanged { value in
+                    dragging = widget.id
+                    let index = TabReorder.index(
+                        of: widget.id,
+                        at: value.location.x,
+                        in: widgets.map(\.id),
+                        frames: island.tabFrames
+                    )
+                    host.moveTab(widget.id, toTabIndex: index)
+                }
+                .onEnded { _ in dragging = nil }
+        )
+        .contextMenu {
+            Button("Move Left") { host.moveTab(widget.id, by: -1) }
+                .disabled(widgets.first?.id == widget.id)
+            Button("Move Right") { host.moveTab(widget.id, by: 1) }
+                .disabled(widgets.last?.id == widget.id)
+            Divider()
+            Button("Hide Tab") { host.setShowsTab(false, for: widget.id) }
+            Button("Turn Off \(widget.title)") { host.setEnabled(false, for: widget) }
+            Divider()
+            Button("\(widget.title) Settings…") { island.showSettings(widget.id) }
+        }
+    }
+}
+
+/// Where a dragged tab goes: past every other tab whose middle the pointer has passed.
+/// Counting only the other tabs keeps a swap from flipping back under a still pointer.
+enum TabReorder {
+    static func index(of id: String, at x: CGFloat, in tabs: [String], frames: [String: CGRect]) -> Int {
+        tabs.filter { $0 != id }.filter { (frames[$0]?.midX ?? .infinity) < x }.count
     }
 }
 

@@ -14,9 +14,10 @@ test:
 	$(XCODEBUILD) test -quiet
 
 # `make run TAB=agents` opens the island on that tab at launch, for screenshots.
+# `make run SETTINGS=tabs` opens Settings on a page ("general", "tabs" or a widget id).
 run: build
 	@pkill -x Gili || true
-	open $(APP) $(if $(TAB),--env GILI_OPEN_TAB=$(TAB))
+	open $(APP) $(if $(TAB),--env GILI_OPEN_TAB=$(TAB)) $(if $(SETTINGS),--env GILI_OPEN_SETTINGS=$(SETTINGS))
 
 # Copies the build to /Applications, so Spotlight finds it and launch at login keeps working.
 install: build
