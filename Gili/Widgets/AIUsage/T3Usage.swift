@@ -64,6 +64,8 @@ enum T3Usage {
         var contractVersion: Int
         var readAt: Date
         var timeZone: String
+        /// The first day the summary covers, `yyyy-MM-dd`. About 30 days back.
+        var sinceDay: String?
         var buckets: [Bucket]
     }
 
@@ -72,6 +74,8 @@ enum T3Usage {
         var readAt: Date
         var timeZone: TimeZone
         var buckets: [Bucket]
+        /// The first day the summary covers, when T3 says.
+        var sinceDay: String? = nil
     }
 
     static func read(from url: URL = cacheURL) throws(Failure) -> Snapshot {
@@ -97,7 +101,7 @@ enum T3Usage {
         guard let newest = summaries.max(by: { $0.readAt < $1.readAt }),
               newest.contractVersion == contractVersion,
               let timeZone = TimeZone(identifier: newest.timeZone) else { throw .formatChanged }
-        return Snapshot(readAt: newest.readAt, timeZone: timeZone, buckets: newest.buckets)
+        return Snapshot(readAt: newest.readAt, timeZone: timeZone, buckets: newest.buckets, sinceDay: newest.sinceDay)
     }
 }
 
@@ -122,6 +126,11 @@ struct T3UsageReport: Equatable {
     var monthUsd: Double
     var todayTokens: Int
     var monthTokens: Int
+    /// The first day the month figures cover, when T3's window starts after the 1st.
+    /// The window is about 30 days, so on the 31st it can miss the 1st.
+    var monthSince: Date?
+    /// "This month", or "Since 2 Dec" when the month figures miss its first days.
+    var monthLabel: String
     /// This month, most expensive first.
     var models: [ModelRow]
     /// The last 30 days, oldest first, with zero for days without usage.
@@ -142,6 +151,16 @@ struct T3UsageReport: Equatable {
         let todayKey = key(today)
         let weekStart = calendar.dateInterval(of: .weekOfYear, for: now).map { key($0.start) } ?? todayKey
         let monthStart = calendar.dateInterval(of: .month, for: now).map { key($0.start) } ?? todayKey
+        monthSince = nil
+        if let since = snapshot.sinceDay, since > monthStart, since <= todayKey {
+            let parts = since.split(separator: "-").compactMap { Int($0) }
+            if parts.count == 3 {
+                monthSince = calendar.date(from: DateComponents(year: parts[0], month: parts[1], day: parts[2]))
+            }
+        }
+        var style = Date.FormatStyle.dateTime.day().month(.abbreviated)
+        style.timeZone = calendar.timeZone
+        monthLabel = monthSince.map { "Since \($0.formatted(style))" } ?? "This month"
 
         // `yyyy-MM-dd` strings sort in date order, so ranges compare as strings.
         let todayBuckets = snapshot.buckets.filter { $0.day == todayKey }

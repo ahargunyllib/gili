@@ -11,11 +11,13 @@ struct T3UsageTests {
         """
     }
 
-    private static func file(contract: Int = 6, readAt: String = "2026-12-12T03:00:00.000Z", buckets: [String]) -> Data {
+    private static func file(
+        contract: Int = 6, readAt: String = "2026-12-12T03:00:00.000Z", sinceDay: String = "2026-11-13", buckets: [String]
+    ) -> Data {
         Data("""
         {"version":1,"contractVersion":\(contract),"entries":[{"key":"k","summary":{
           "contractVersion":\(contract),"readAt":"\(readAt)","timeZone":"Asia/Jakarta",
-          "sinceDay":"2026-11-13","untilDay":"2026-12-12","buckets":[\(buckets.joined(separator: ","))]}}]}
+          "sinceDay":"\(sinceDay)","untilDay":"2026-12-12","buckets":[\(buckets.joined(separator: ","))]}}]}
         """.utf8)
     }
 
@@ -37,6 +39,20 @@ struct T3UsageTests {
         #expect(report.todayTokens == 2 * 1160)
         #expect(report.models.map(\.model) == ["opus", "haiku"])
         #expect(report.models.first?.costUsd == 35)
+    }
+
+    @Test func monthSaysSinceWhenTheWindowMissesThe1st() throws {
+        // On 31 December, a 30-day window starts on 2 December.
+        let lastDay = ISO8601DateFormatter().date(from: "2026-12-31T03:00:00Z")!
+        let late = T3UsageReport(try T3Usage.parse(Self.file(sinceDay: "2026-12-02", buckets: [])), now: lastDay)
+        #expect(late.monthSince != nil)
+        #expect(late.monthLabel.hasPrefix("Since "))
+        #expect(late.monthLabel.contains("2"))
+
+        // On 12 December, the window reaches back into November.
+        let normal = T3UsageReport(try T3Usage.parse(Self.file(buckets: [])), now: now)
+        #expect(normal.monthSince == nil)
+        #expect(normal.monthLabel == "This month")
     }
 
     @Test func thirtyDaysEndingToday() throws {

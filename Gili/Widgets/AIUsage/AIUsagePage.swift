@@ -78,9 +78,9 @@ private struct T3Card: View {
                 HStack(spacing: 16) {
                     Figure(label: "Today", value: UsageFormat.usd(report.todayUsd))
                     Figure(label: "This week", value: UsageFormat.usd(report.weekUsd))
-                    Figure(label: "This month", value: UsageFormat.usd(report.monthUsd))
+                    Figure(label: report.monthLabel, value: UsageFormat.usd(report.monthUsd))
                 }
-                Text("\(UsageFormat.tokens(report.todayTokens)) tokens today · \(UsageFormat.tokens(report.monthTokens)) this month")
+                Text("\(UsageFormat.tokens(report.todayTokens)) tokens today · \(UsageFormat.tokens(report.monthTokens)) \(report.monthLabel.lowercased())")
                     .font(.caption)
                     .foregroundStyle(.secondary)
                 Sparkline(days: report.days)
