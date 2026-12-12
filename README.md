@@ -2,7 +2,7 @@
 
 A living notch for my MacBook Air, built from scratch in Swift. *Gili* is the Sasak word for a small island.
 
-[![CI](https://github.com/ahargunyllib/gili/actions/workflows/ci.yml/badge.svg)](https://github.com/ahargunyllib/gili/actions/workflows/ci.yml)
+[![CI](https://github.com/ahargunyllib/gili/actions/workflows/ci.yml/badge.svg)](https://github.com/ahargunyllib/gili/actions/workflows/ci.yml) ![macOS 15+](https://img.shields.io/badge/macOS-15%2B-000000?logo=apple) ![Swift 6](https://img.shields.io/badge/Swift-6-F05138?logo=swift&logoColor=white) [![MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
 <p align="center">
   <img src="docs/images/peek-prayer.png" alt="The closed island next to the notch, showing Isha in 4 minutes" width="295">
