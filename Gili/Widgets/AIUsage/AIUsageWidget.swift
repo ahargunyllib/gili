@@ -24,4 +24,5 @@ final class AIUsageWidget: GiliWidget {
     func stop() { service.stop() }
 
     func page() -> some View { AIUsagePage(service: service) }
+    func settings() -> some View { AIUsageSettings(service: service) }
 }

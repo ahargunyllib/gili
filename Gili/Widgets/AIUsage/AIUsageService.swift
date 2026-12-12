@@ -19,11 +19,14 @@ final class AIUsageService {
     private(set) var claude: UsageCardState<ClaudeLimits> = .loading
     /// Why the Claude card shows an older value, like "Rate limited. Next try 10:42."
     private(set) var claudeNote: String?
+    private(set) var openRouter: UsageCardState<OpenRouterCredits> = .loading
+    private(set) var openRouterNote: String?
 
     private let storage: WidgetStorage
     private let island: Island
     private let t3URL: URL
     private let claudeClient = ClaudeLimitsClient()
+    private let openRouterClient = OpenRouterClient()
     private var pollers: [Task<Void, Never>] = []
     private var claudeDelay = ClaudeLimitsPolicy.interval
 
@@ -33,6 +36,9 @@ final class AIUsageService {
         self.t3URL = t3URL
         if let cached = storage.decoded(ClaudeLimits.self, for: "claudeLimits") {
             claude = .ready(cached)
+        }
+        if let cached = storage.decoded(OpenRouterCredits.self, for: "openRouterCredits") {
+            openRouter = .ready(cached)
         }
     }
 
@@ -50,6 +56,12 @@ final class AIUsageService {
             while !Task.isCancelled, let self {
                 let delay = await self.refreshClaude()
                 try? await Task.sleep(for: .seconds(delay))
+            }
+        })
+        pollers.append(Task { [weak self] in
+            while !Task.isCancelled, let self {
+                await self.refreshOpenRouter()
+                try? await Task.sleep(for: .seconds(Self.keyedInterval))
             }
         })
     }
@@ -108,13 +120,56 @@ final class AIUsageService {
         return claudeDelay
     }
 
+    // MARK: OpenRouter
+
+    /// Balances change slowly, so the keyed cards ask every 5 minutes.
+    static let keyedInterval: TimeInterval = 5 * 60
+
+    func refreshOpenRouter() async {
+        guard let key = await Keychain.loadGiliSecret(OpenRouterClient.keyAccount) else {
+            openRouter = .unavailable("Add a management key in Settings.")
+            openRouterNote = nil
+            return
+        }
+        do {
+            let credits = try await openRouterClient.fetch(key: key)
+            openRouter = .ready(credits)
+            openRouterNote = nil
+            storage.encode(credits, for: "openRouterCredits")
+        } catch {
+            keepLastValue(&openRouter, note: &openRouterNote, message: Self.message(for: error, keyKind: "management key"))
+        }
+    }
+
+    /// Saves or removes the OpenRouter key, then asks again.
+    func setOpenRouterKey(_ key: String) {
+        Keychain.setGiliSecret(key.trimmingCharacters(in: .whitespacesAndNewlines), for: OpenRouterClient.keyAccount)
+        if key.isEmpty { storage.set(nil, for: "openRouterCredits") }
+        openRouter = .loading
+        Task { await refreshOpenRouter() }
+    }
+
+    static func message(for failure: APIFailure, keyKind: String) -> String {
+        switch failure {
+        case .noKey: "Add a \(keyKind) in Settings."
+        case .rejected: "The key was refused. It must be a \(keyKind)."
+        case .rateLimited: "Rate limited. Trying again later."
+        case .failed(let message): message
+        }
+    }
+
+    /// Keeps a card's last good value with a note, or shows the message when there is none.
+    private func keepLastValue<Value>(_ state: inout UsageCardState<Value>, note: inout String?, message: String) {
+        if state.value != nil {
+            note = message
+        } else {
+            state = .unavailable(message)
+        }
+    }
+
     /// Keeps the last good value with a note, or shows the message when there is none.
     private func showClaudeFailure(_ message: String) {
-        if claude.value != nil {
-            claudeNote = message
-        } else {
-            claude = .unavailable(message)
-        }
+        keepLastValue(&claude, note: &claudeNote, message: message)
     }
 
     /// Pops once when a window passes 80%, and once more at 95%. A new window starts over.
