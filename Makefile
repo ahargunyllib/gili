@@ -13,9 +13,10 @@ build:
 test:
 	$(XCODEBUILD) test -quiet
 
+# `make run TAB=agents` opens the island on that tab at launch, for screenshots.
 run: build
 	-pkill -x Gili
-	open $(APP)
+	open $(APP) $(if $(TAB),--env GILI_OPEN_TAB=$(TAB))
 
 clean:
 	rm -rf build

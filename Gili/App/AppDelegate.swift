@@ -22,5 +22,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let islandWindow = IslandWindowController(island: island, host: host)
         islandWindow.show()
         self.islandWindow = islandWindow
+        if let tab = RuntimeEnvironment.openTab { island.open(tab: tab) }
     }
 }
