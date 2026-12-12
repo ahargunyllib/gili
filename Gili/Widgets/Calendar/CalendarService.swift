@@ -1,0 +1,155 @@
+import AppKit
+import EventKit
+
+/// One event today, copied out of EventKit so views and tests don't need the store.
+struct Meeting: Identifiable, Equatable {
+    var id: String
+    var title: String
+    var start: Date
+    var end: Date
+    var color: NSColor?
+    /// A Meet, Zoom or Teams link found in the event.
+    var joinURL: URL?
+}
+
+/// Reads today's events from every calendar. Read only: Gili never changes an event.
+@Observable
+final class CalendarService {
+    /// How long before a meeting it takes the peek.
+    static let peekLead: TimeInterval = 10 * 60
+
+    enum State: Equatable {
+        case loading
+        case ready
+        case unavailable(String)
+    }
+
+    private(set) var state: State = .loading
+    /// The rest of today's timed events, by start time.
+    private(set) var meetings: [Meeting] = []
+    /// Moved on every few seconds, so the countdown and the peek stay current.
+    private(set) var now = Date()
+
+    private let island: Island
+    private let store = EKEventStore()
+    private var ticker: Task<Void, Never>?
+    private var changes: (any NSObjectProtocol)?
+    /// Meetings that already popped at their start.
+    private var popped: Set<String> = []
+
+    init(island: Island) {
+        self.island = island
+    }
+
+    /// The next meeting that hasn't ended.
+    var next: Meeting? { Self.next(in: meetings, now: now) }
+
+    /// The meeting that starts within `peekLead`, if any.
+    var soon: Meeting? { Self.soon(in: meetings, now: now) }
+
+    func start() async {
+        guard ticker == nil else { return }
+        do {
+            guard try await store.requestFullAccessToEvents() else {
+                state = .unavailable("Allow Gili in System Settings > Privacy & Security > Calendars.")
+                return
+            }
+        } catch {
+            state = .unavailable("Calendar access failed: \(error.localizedDescription)")
+            return
+        }
+        reload()
+        changes = NotificationCenter.default.addObserver(forName: .EKEventStoreChanged, object: store, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.reload() }
+        }
+        ticker = Task { [weak self] in
+            var lastDay = Calendar.current.startOfDay(for: .now)
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(15))
+                guard let self else { return }
+                self.now = .now
+                let day = Calendar.current.startOfDay(for: self.now)
+                if day != lastDay {
+                    lastDay = day
+                    self.reload()
+                }
+                self.popStarted()
+            }
+        }
+    }
+
+    func stop() {
+        ticker?.cancel()
+        ticker = nil
+        if let changes { NotificationCenter.default.removeObserver(changes) }
+        changes = nil
+    }
+
+    func join(_ meeting: Meeting) {
+        guard let url = meeting.joinURL else { return }
+        NSWorkspace.shared.open(url)
+    }
+
+    private func reload() {
+        now = .now
+        let calendar = Calendar.current
+        let dayEnd = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: now)) ?? now
+        let predicate = store.predicateForEvents(withStart: now.addingTimeInterval(-12 * 3600), end: dayEnd, calendars: nil)
+        meetings = store.events(matching: predicate)
+            .filter { !$0.isAllDay && $0.status != .canceled && $0.endDate > now }
+            .map { event in
+                Meeting(
+                    id: event.calendarItemIdentifier + "@\(event.startDate.timeIntervalSince1970)",
+                    title: event.title ?? "Untitled",
+                    start: event.startDate,
+                    end: event.endDate,
+                    color: event.calendar.flatMap { NSColor(cgColor: $0.cgColor) },
+                    joinURL: Self.joinURL(in: [event.url?.absoluteString, event.location, event.notes])
+                )
+            }
+            .sorted { $0.start < $1.start }
+        state = .ready
+    }
+
+    /// At a meeting's start, pops its title with a Join button when it has a link.
+    private func popStarted() {
+        for meeting in meetings where meeting.start <= now && now.timeIntervalSince(meeting.start) < 60 && !popped.contains(meeting.id) {
+            popped.insert(meeting.id)
+            island.pop(Pop(
+                symbol: "calendar",
+                title: meeting.title,
+                detail: "Starting now",
+                duration: .seconds(10),
+                action: meeting.joinURL == nil ? nil : PopAction(title: "Join") { [weak self] in self?.join(meeting) }
+            ))
+        }
+    }
+
+    // MARK: Rules
+
+    static func next(in meetings: [Meeting], now: Date) -> Meeting? {
+        meetings.filter { $0.end > now }.min { $0.start < $1.start }
+    }
+
+    static func soon(in meetings: [Meeting], now: Date) -> Meeting? {
+        guard let next = next(in: meetings, now: now) else { return nil }
+        let lead = next.start.timeIntervalSince(now)
+        return lead > 0 && lead <= peekLead ? next : nil
+    }
+
+    private static let joinPattern = try! NSRegularExpression(
+        pattern: #"https://(?:[\w-]+\.)?(?:meet\.google\.com/[a-z0-9-]+|zoom\.us/(?:j|my)/[^\s<>"]+|teams\.microsoft\.com/l/meetup-join/[^\s<>"]+|teams\.live\.com/meet/[^\s<>"]+)"#,
+        options: [.caseInsensitive]
+    )
+
+    /// The first Meet, Zoom or Teams link in the texts, in order.
+    static func joinURL(in texts: [String?]) -> URL? {
+        for text in texts.compactMap({ $0 }) {
+            let range = NSRange(text.startIndex..., in: text)
+            if let match = joinPattern.firstMatch(in: text, range: range), let found = Range(match.range, in: text) {
+                return URL(string: String(text[found]))
+            }
+        }
+        return nil
+    }
+}

@@ -17,6 +17,8 @@ enum PeekPriority {
     static let runningTask = 300
     /// A T3 Code agent waiting on an approval or an answer.
     static let agentNeedsYou = 260
+    /// A meeting that starts within 10 minutes.
+    static let meetingSoon = 230
     static let prayerCountdown = 200
     static let nowPlaying = 100
     /// Pinned market symbols, only when turned on. Below everything in PRODUCT.md's list.
