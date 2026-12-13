@@ -224,13 +224,90 @@ A grid of drop targets and buttons. Long jobs show progress in peek and a pop wh
 - **Battery and AirPods:** pops when AirPods connect or disconnect (IOBluetooth), when the Mac battery falls to 20% and 10%, and when the charger is plugged in. AirPods battery has no public API, so it stays in the backlog.
 - **Save to inbox:** a Services menu item, "Save to Gili inbox", for selected text or a link in any app. It appends a note like the hotkey does. It is not a Share-sheet extension.
 
+## Ideas from Oyenza Studio (M7–M10)
+
+On 2026-12-13 I compared Gili with Oyenza Studio 0.2.33 and picked these features. Each milestone is one priority: M7 first, M10 last. Gili builds its own version of each idea. Never copy Oyenza's code, art, logo, or its Oyen character: its license excludes the brand and the character.
+
+Not picked: themes, Phone drop and paired phones, Now Playing from any app (it stays in the backlog), Apple Music lyrics, the add-on downloads, the screen recorder, anything that needs an Oyenza account (money, health, the IELTS coach), Windows-only features, auto-update, and a display or full-screen choice.
+
+### M7: System and polish
+- **System page.** A new widget.
+  - **Shows:** CPU per core, GPU, memory, disk, network and battery, the 5 apps using the most CPU, and the last 60 seconds as a chart.
+  - **Source:** macOS's own counters, with no helper and no admin rights.
+  - **Reads:** once a second, only while its tab is open.
+  - **Done when:** the numbers match Activity Monitor within a few percent, and nothing is read while the tab is closed.
+- **More AI plans.** The AI page gets a card for each of these coding tools that is set up on this Mac: Codex, Cursor, Gemini CLI, GitHub Copilot, Antigravity, OpenCode Go, Kimi Code, Z.ai GLM and MiniMax.
+  - **Reading:** each card reads its tool's own sign-in, read-only. Never refresh or rewrite another app's sign-in. A sign-in goes only to its own service. A tool with no sign-in on this Mac and no key gets no card. Typed keys go in the Keychain.
+  - **Card:** the plan, each limit as a bar with its reset time, and credits or balance left. Its **Sign in** button runs the tool's own login in Terminal.
+  - **Settings:** hide a card, or add one for a tool that needs a typed key.
+  - **Notices** (all off by default): a limit is nearly used up (at a percentage I set, default 80%), a limit ran out, a limit is back after its reset, and a balance fell under $1. They replace the Claude card's fixed 80% and 95% pops.
+  - **Polling:** only while the page is open, or every 10 minutes while notices are on. On a 429, wait as long as the service asks.
+  - **Risk:** most of these endpoints are undocumented. A card that fails says "unavailable".
+  - **Done when:** every tool set up on this Mac shows its limits, and none of them breaks the app when offline.
+- **Stock detail.** Clicking a row on the Markets page opens its detail.
+  - **Chart:** 1D, 1M, 6M and 1Y. Pointing at the chart reads the price at that moment.
+  - **Numbers:** open, high, low, volume, and the 52-week high and low, from Yahoo's chart `meta`. Market cap and value traded show only if a source gives them without a sign-in.
+  - **Edit:** **Add** searches symbols by code or name (Yahoo search). **Edit** removes symbols and changes their order.
+  - **Change pill:** a click on one switches every pill between percent and points.
+  - **Done when:** BBCA.JK, AAPL and BTC-USD each show a 1Y chart and their numbers.
+- **Volume pop.** When the output volume changes or is muted, a short pop shows the level as a bar. It's a switch in the Battery widget's settings, on by default.
+- **24-hour clock.** A switch in Settings › General that every time in Gili follows. By default it follows macOS.
+- **Sounds.** A switch in Settings › General for a short sound with pops, off by default. The prayer adhan keeps its own switch.
+- **Rest while away.** While the screen is locked, the display sleeps or Low Power Mode is on, widgets that poll pause: markets, AI usage, agents and lyrics. When I'm back, each one reads once, then goes on as before. Timers (focus, prayer, water) keep their time.
+  - **Done when:** the log shows no network calls while the Mac is locked for 5 minutes.
+- **Render mode.** `Gili --render <folder>` draws each state with fake data into PNG files, then quits. The states are closed, each peek, each page and a pop. It is for README pictures and for checking a change without clicking around.
+  - **Done when:** one command writes every state as a picture.
+
+### M8: Idle and small comforts
+- **Idle looks.** What the closed island shows when nothing is live. Settings › Appearance picks one; the default stays the plain notch.
+  - **Clock:** the time, with a battery ring.
+  - **Eyes:** a pair of eyes peeks out beside the camera on the pointer's side and follows the pointer. When the pointer crosses over, they duck behind the notch and come out on the other side.
+  - **Status:** beside the notch, the date and time on the left, and the volume and battery on the right.
+- **Lyrics between lines.** During an intro or an instrumental break, the peek shows the title and artist instead of an empty line. The page shows "• • •", which folds away when the first line starts.
+- **Undo.** Removing a shelf file, a clipboard item, a note or a task shows **Undo** for 5 seconds.
+
+### M9: Pages
+- **Five weeks on the Calendar page.** Beside the list: today's date and a five-week grid from this Monday, with a dot under each day that has an event (EventKit). Clicking a date starts the list there. The list runs to the end of the five weeks.
+- **Tasks.** A new widget with a small to-do list.
+  - **Adding:** the first row is the input. Enter adds a task and keeps focus there for the next one.
+  - **List:** round checkboxes, with done tasks sinking below the open ones. Delete shows on hover, with Undo. **Clear done** removes the finished ones, and the footer shows "2/5 today".
+  - **Storage:** a JSON file in the widget's folder.
+- **Downloader queue.** Two downloads run at a time, and the rest wait their turn. Each row shows progress and **Stop** (**Cancel** while it waits), then **Open** and **Show in Finder** when it's done.
+
+### M10: Someday
+- **Meeting notes.** A new widget. One click records a meeting, and Gili writes it up.
+  - **Recording:** the microphone and the Mac's own sound together, so a Meet, Zoom or Teams call is heard with no bot joining. The system sound comes from a Core Audio process tap.
+  - **Peek:** a red dot and the time while it records, as a running task.
+  - **Transcript:** made on the Mac with on-device speech recognition, in English or Indonesian.
+  - **Notes:** a Markdown file in `~/Documents/Gili/Meetings/`, with a title, the date and the transcript. A summary with decisions and action items waits on an open question (see below).
+  - **Privacy:** the sound never leaves the Mac. The recording is deleted once its notes are saved. Tell the people in the meeting that I'm taking notes.
+  - **Done when:** a 10-minute call gives a Markdown file with a readable transcript of both sides.
+- **Romanized lyrics.** A reading line under Japanese, Korean and Chinese lyrics, on the page and in the peek. Use macOS's own transcription (`CFStringTokenizer` with a Latin transcription), so nothing is downloaded.
+- **Caffeine.** A new widget.
+  - **Adding a drink:** by kind (espresso drinks by shots and bean, others by cup, can or sachet), or my own drink with its mg. Its time starts at now and can be changed.
+  - **Page:** the caffeine still in me, hour by hour, and a warning past 400 mg in a day.
+  - **Last call:** the latest time today for my usual drink so that at most 35 mg is left at bedtime. A pop 30 minutes before it.
+  - **Settings:** bedtime and half-life. Drinks are kept for 14 days.
+- **Script reader.** A teleprompter page right under the camera. Paste a script or drop a `.txt` file, then press **Read**. The current line is bright and the next ones are dim. It moves one line at a time at 60–300 words a minute. Space pauses, and the arrow keys step a line or change the speed.
+- **Prayer extras.**
+  - **More on the page:** Imsak, the qibla direction from the chosen place, and today's Hijri date.
+  - **Method:** Muhammadiyah (KHGT) as a choice beside Kemenag.
+  - **Places:** cities outside Indonesia, each with the method its country uses.
+  - **Sound:** a tone, the adhan, or nothing. During the adhan, Spotify pauses, and a **Stop** button ends the adhan.
+  - **Countdown:** a setting for how many minutes ahead it starts, and **OK** to put it away until the prayer.
+  - **Location:** "Use my location" checks again every few hours, so a trip changes the place.
+- **Focus extras.** A long break after every N sessions (default 4, 15 min), switches to auto-start breaks and focus, **Skip** and **Reset**, a phase picker while idle, today's sessions as dots, and the end time while it runs.
+- **Shelf extras.** Files that were moved or deleted turn gray. Finished downloads also go on the Shelf.
+- **Lyrics offset.** A Music setting that shifts the synced lyrics earlier or later, in milliseconds.
+- **Scroll to change tab.** Scrolling over the open island's top row moves to the previous or next tab.
+
 ## Data and privacy
 - **No telemetry, no accounts.** Nothing about how I use Gili leaves the Mac.
 - **Local usage stats:** Gili counts how I use it, so I can see which widgets earn their place and turn the rest off. It counts island opens and time open; per widget, tab opens, time on its tab, time in peek, pops, pop buttons pressed and named feature uses (play/pause, +1 glass, a tool run…). It's one JSON file in `~/Library/Application Support/Gili/usage/`, kept for 400 days. Settings › Usage shows it by range (today, 7 days, 30 days, all time), most used first. Once it has counted for 7 days, widgets I didn't open or use in the range get a Turn Off button. Each widget's page shows its own 30 days. Counting can be turned off, and Reset deletes it all.
-- **Network:** Gili's only network calls are Spotify album art, Yahoo, Indodax, Anthropic, OpenRouter, LRCLIB lyrics, link titles for notes, and whatever yt-dlp fetches.
+- **Network:** Gili's only network calls are Spotify album art, Yahoo, Indodax, Anthropic, OpenRouter, each AI tool's own service (M7), LRCLIB lyrics, link titles for notes, and whatever yt-dlp fetches.
 - **Storage:** everything is stored locally in `~/Library/Application Support/Gili/`, except notes in `~/Documents/Gili/`.
 - **Secrets:** stored in the Keychain only.
-- **Other apps' data** (T3 cache, Claude Code token) is read, never written.
+- **Other apps' data** (T3 cache, Claude Code token, the AI tools' sign-ins) is read, never written.
 
 ## Permissions
 | Permission | Why | When asked |
@@ -240,6 +317,9 @@ A grid of drop targets and buttons. Long jobs show progress in peek and a pop wh
 | Screen Recording | OCR, QR, and color picker on some apps | First use of a screen helper |
 | Calendars | The next meeting | When the Calendar widget starts |
 | Bluetooth | AirPods connect pops | When the Battery widget starts |
+| Microphone | Meeting notes (M10) | The first recording |
+| System audio recording | The other side of a call in meeting notes (M10) | The first recording |
+| Speech recognition | On-device transcripts for meeting notes (M10) | The first recording |
 | Keychain access | Reading `Claude Code-credentials`; my own keys | First AI-usage refresh ("Always Allow") |
 | Files and folders | Not needed. The app is **not sandboxed** | — |
 
@@ -267,6 +347,10 @@ A grid of drop targets and buttons. Long jobs show progress in peek and a pop wh
 5. **M4 Tools:** downloader first, then PDF, image/video, screen helpers.
 6. **M5 Workflow:** agent status, focus timer, calendar.
 7. **M6 Extras:** clipboard history, price alerts, synced lyrics, battery and AirPods, save to inbox.
+8. **M7 System and polish:** System page, more AI plans, stock detail, volume pop, 24-hour clock, sounds, rest while away, render mode.
+9. **M8 Idle and small comforts:** idle looks, lyrics between lines, undo.
+10. **M9 Pages:** five weeks on Calendar, Tasks, downloader queue.
+11. **M10 Someday:** meeting notes, romanized lyrics, Caffeine, script reader, prayer extras, focus extras, shelf extras, lyrics offset, scroll to change tab.
 
 Use it for a few days after each milestone before starting the next.
 
@@ -277,4 +361,4 @@ Use it for a few days after each milestone before starting the next.
 - **Notes in the Share sheet:** a real Share extension, if the Services menu isn't enough.
 
 ## Open questions (answer in the new repo)
-None right now.
+- **Meeting notes summary (M10):** what writes the summary, decisions and action items? Options: none (transcript only), Claude Code's own `claude -p` on my plan, or the Anthropic API with a key. Until this is answered, the notes hold only the transcript.
