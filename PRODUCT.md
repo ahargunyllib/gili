@@ -20,8 +20,8 @@ I used Oyenza Studio. It's good, but the features I want are behind a paywall, a
 - **Tools:** Xcode 26, Swift 6.
 
 ### Non-goals (don't spend time here)
-- Macs without a notch. External or multiple displays, except for the display choice in M9.
-- Switching Spaces and Stage Manager. Full-screen apps, except for the Hide or Stay on top choice in M9.
+- Macs without a notch, external or multiple displays.
+- Full-screen apps, switching Spaces, Stage Manager.
 - Windows, Linux, iPhone.
 - Code signing for others, notarization, auto-update, an installer for others, the App Store. `make install` copies my own build to `/Applications`, and that's all.
 - Accounts, sync, telemetry (usage stats stay on the Mac), ads, paywalls.
@@ -35,7 +35,7 @@ Build only the simple, normal path. If an edge case shows up, note it in the bac
 - **Peek (live activity):** the island grows a little to the left and right of the notch to show one live thing. For example: album art on the left and audio bars on the right, or "Asr 12m" on the left.
 - **Open:** hovering over the notch, or pressing the island shortcut, expands it into a panel. The row beside the notch shows the page title on the left, and the date and a Settings button on the right. The page fills the middle, and the tabs sit in a dock along the bottom, with a dot under the selected one. Moving the mouse away closes it. Clicking anywhere outside also closes it.
 - **Keyboard first:** everything on the island also works from the keyboard. The island shortcut (default ⌥⌘G, set in Settings › Behavior) opens it from any app with the keyboard, and closes it again. Opened that way, it stays open when the mouse moves; Esc, the shortcut or a click outside closes it. A click on the island also gives it the keyboard. While it has the keyboard: ⌘1–⌘9 pick a tab (⌘9 is the last), ← → and ⌃Tab move between tabs, ⌘, opens Settings, `?` lists the keys, and Esc closes. Each page adds its own keys (`keyCommands`), like Space to play or pause. The app in front stays in front, and gets the keyboard back when the island closes.
-- **Motion:** spring animations, fast (about 0.3–0.4 s), never blocking. Black background, white text, the SF fonts. The themes in M7 can change the colors and the shape; black stays the default.
+- **Motion:** spring animations, fast (about 0.3–0.4 s), never blocking. Black background, white text, the SF fonts.
 - **Pop:** short messages (water reminder, download finished, prayer time) pop out of the notch for a few seconds, then go back to peek or closed.
 
 ### Who gets the peek slot (highest first)
@@ -228,15 +228,14 @@ A grid of drop targets and buttons. Long jobs show progress in peek and a pop wh
 
 On 2026-12-13 I compared Gili with Oyenza Studio 0.2.33 and picked these features. Each milestone is one priority: M7 first, M10 last. Gili builds its own version of each idea. Never copy Oyenza's code, art, logo, or its Oyen character: its license excludes the brand and the character.
 
-Not picked: Phone drop and paired phones, meeting notes, Now Playing from any app (it stays in the backlog), Apple Music lyrics, the add-on downloads, the screen recorder, anything that needs an Oyenza account (money, health, the IELTS coach), Windows-only features, and auto-update.
+Not picked: themes, Phone drop and paired phones, Now Playing from any app (it stays in the backlog), Apple Music lyrics, the add-on downloads, the screen recorder, anything that needs an Oyenza account (money, health, the IELTS coach), Windows-only features, auto-update, and a display or full-screen choice.
 
-### M7: Look and polish
-- **Themes.** A theme changes the whole island, not only the surface color. Settings › Appearance picks one. The black notch stays the default.
-  - **Glass:** macOS's own material. On macOS 26 it is Liquid Glass; on macOS 15 it is a dark blur. Where it meets the notch, a black strip fades into the glass. With Reduce Transparency on, it draws a solid dark gray instead.
-  - **Pill:** a capsule that floats just below the notch, with a fine rim and a soft shadow. At rest it goes back into the notch. Music, pops and the open panel float below the notch as a card with four rounded corners. While music plays, a glow in the album's main color runs along the bottom edge.
-  - **Scene:** a Pill whose resting capsule is a small pixel-art place that follows the clock. Dawn is pink, the day is blue with a sun that crosses the sky, the light turns gold an hour before sunset, and the night has stars and the moon in tonight's phase. Sunrise and sunset come from the prayer place. Gili draws its own place. It repaints once a minute and not in between.
-  - **Warm:** cream with dark text and one accent color, plus a mascot of Gili's own that peeks over the edge and watches the pointer. The mascot is an open question (see below).
-  - **Done when:** each theme can be picked in Settings, and the closed, peek, open and pop states all look right in it.
+### M7: System and polish
+- **System page.** A new widget.
+  - **Shows:** CPU per core, GPU, memory, disk, network and battery, the 5 apps using the most CPU, and the last 60 seconds as a chart.
+  - **Source:** macOS's own counters, with no helper and no admin rights.
+  - **Reads:** once a second, only while its tab is open.
+  - **Done when:** the numbers match Activity Monitor within a few percent, and nothing is read while the tab is closed.
 - **More AI plans.** The AI page gets a card for each of these coding tools that is set up on this Mac: Codex, Cursor, Gemini CLI, GitHub Copilot, Antigravity, OpenCode Go, Kimi Code, Z.ai GLM and MiniMax.
   - **Reading:** each card reads its tool's own sign-in, read-only. Never refresh or rewrite another app's sign-in. A sign-in goes only to its own service. A tool with no sign-in on this Mac and no key gets no card. Typed keys go in the Keychain.
   - **Card:** the plan, each limit as a bar with its reset time, and credits or balance left. Its **Sign in** button runs the tool's own login in Terminal.
@@ -256,15 +255,14 @@ Not picked: Phone drop and paired phones, meeting notes, Now Playing from any ap
 - **Sounds.** A switch in Settings › General for a short sound with pops, off by default. The prayer adhan keeps its own switch.
 - **Rest while away.** While the screen is locked, the display sleeps or Low Power Mode is on, widgets that poll pause: markets, AI usage, agents and lyrics. When I'm back, each one reads once, then goes on as before. Timers (focus, prayer, water) keep their time.
   - **Done when:** the log shows no network calls while the Mac is locked for 5 minutes.
-- **Render mode.** `Gili --render <folder>` draws each state with fake data into PNG files, then quits. The states are closed, each peek, each page, a pop, and each theme. It is for README pictures and for checking themes without clicking around.
+- **Render mode.** `Gili --render <folder>` draws each state with fake data into PNG files, then quits. The states are closed, each peek, each page and a pop. It is for README pictures and for checking a change without clicking around.
   - **Done when:** one command writes every state as a picture.
 
 ### M8: Idle and small comforts
 - **Idle looks.** What the closed island shows when nothing is live. Settings › Appearance picks one; the default stays the plain notch.
   - **Clock:** the time, with a battery ring.
   - **Eyes:** a pair of eyes peeks out beside the camera on the pointer's side and follows the pointer. When the pointer crosses over, they duck behind the notch and come out on the other side.
-  - **Hidden:** nothing until the pointer reaches the top edge (for a display without a notch).
-  - **Status bar:** Pill and Scene only: the volume, the date and time, and the battery.
+  - **Status:** beside the notch, the date and time on the left, and the volume and battery on the right.
 - **Lyrics between lines.** During an intro or an instrumental break, the peek shows the title and artist instead of an empty line. The page shows "• • •", which folds away when the first line starts.
 - **Undo.** Removing a shelf file, a clipboard item, a note or a task shows **Undo** for 5 seconds.
 
@@ -275,12 +273,15 @@ Not picked: Phone drop and paired phones, meeting notes, Now Playing from any ap
   - **List:** round checkboxes, with done tasks sinking below the open ones. Delete shows on hover, with Undo. **Clear done** removes the finished ones, and the footer shows "2/5 today".
   - **Storage:** a JSON file in the widget's folder.
 - **Downloader queue.** Two downloads run at a time, and the rest wait their turn. Each row shows progress and **Stop** (**Cancel** while it waits), then **Open** and **Show in Finder** when it's done.
-- **Displays and full-screen apps.**
-  - **Display:** Settings › Behavior picks it: the built-in one (default), the main one, or the one with the pointer. On a display without a notch, the island floats just below the top edge in the Pill shape.
-  - **Full-screen apps:** Hide (default) or Stay on top.
 
 ### M10: Someday
-- **System page.** A new widget. It shows CPU per core, GPU, memory, disk, network and battery, the 5 apps using the most CPU, and the last 60 seconds as a chart. It reads only while its tab is open.
+- **Meeting notes.** A new widget. One click records a meeting, and Gili writes it up.
+  - **Recording:** the microphone and the Mac's own sound together, so a Meet, Zoom or Teams call is heard with no bot joining. The system sound comes from a Core Audio process tap.
+  - **Peek:** a red dot and the time while it records, as a running task.
+  - **Transcript:** made on the Mac with on-device speech recognition, in English or Indonesian.
+  - **Notes:** a Markdown file in `~/Documents/Gili/Meetings/`, with a title, the date and the transcript. A summary with decisions and action items waits on an open question (see below).
+  - **Privacy:** the sound never leaves the Mac. The recording is deleted once its notes are saved. Tell the people in the meeting that I'm taking notes.
+  - **Done when:** a 10-minute call gives a Markdown file with a readable transcript of both sides.
 - **Romanized lyrics.** A reading line under Japanese, Korean and Chinese lyrics, on the page and in the peek. Use macOS's own transcription (`CFStringTokenizer` with a Latin transcription), so nothing is downloaded.
 - **Caffeine.** A new widget.
   - **Adding a drink:** by kind (espresso drinks by shots and bean, others by cup, can or sachet), or my own drink with its mg. Its time starts at now and can be changed.
@@ -296,7 +297,6 @@ Not picked: Phone drop and paired phones, meeting notes, Now Playing from any ap
   - **Countdown:** a setting for how many minutes ahead it starts, and **OK** to put it away until the prayer.
   - **Location:** "Use my location" checks again every few hours, so a trip changes the place.
 - **Focus extras.** A long break after every N sessions (default 4, 15 min), switches to auto-start breaks and focus, **Skip** and **Reset**, a phase picker while idle, today's sessions as dots, and the end time while it runs.
-- **Drag the island.** In the Pill and Scene themes, and on a display without a notch, drag the island left or right along the top edge. It snaps to the middle and stays where I leave it.
 - **Shelf extras.** Files that were moved or deleted turn gray. Finished downloads also go on the Shelf.
 - **Lyrics offset.** A Music setting that shifts the synced lyrics earlier or later, in milliseconds.
 - **Scroll to change tab.** Scrolling over the open island's top row moves to the previous or next tab.
@@ -317,6 +317,9 @@ Not picked: Phone drop and paired phones, meeting notes, Now Playing from any ap
 | Screen Recording | OCR, QR, and color picker on some apps | First use of a screen helper |
 | Calendars | The next meeting | When the Calendar widget starts |
 | Bluetooth | AirPods connect pops | When the Battery widget starts |
+| Microphone | Meeting notes (M10) | The first recording |
+| System audio recording | The other side of a call in meeting notes (M10) | The first recording |
+| Speech recognition | On-device transcripts for meeting notes (M10) | The first recording |
 | Keychain access | Reading `Claude Code-credentials`; my own keys | First AI-usage refresh ("Always Allow") |
 | Files and folders | Not needed. The app is **not sandboxed** | — |
 
@@ -344,10 +347,10 @@ Not picked: Phone drop and paired phones, meeting notes, Now Playing from any ap
 5. **M4 Tools:** downloader first, then PDF, image/video, screen helpers.
 6. **M5 Workflow:** agent status, focus timer, calendar.
 7. **M6 Extras:** clipboard history, price alerts, synced lyrics, battery and AirPods, save to inbox.
-8. **M7 Look and polish:** themes, more AI plans, stock detail, volume pop, 24-hour clock, sounds, rest while away, render mode.
+8. **M7 System and polish:** System page, more AI plans, stock detail, volume pop, 24-hour clock, sounds, rest while away, render mode.
 9. **M8 Idle and small comforts:** idle looks, lyrics between lines, undo.
-10. **M9 Pages:** five weeks on Calendar, Tasks, downloader queue, displays and full-screen apps.
-11. **M10 Someday:** System page, romanized lyrics, Caffeine, script reader, prayer extras, focus extras, drag the island, shelf extras, lyrics offset, scroll to change tab.
+10. **M9 Pages:** five weeks on Calendar, Tasks, downloader queue.
+11. **M10 Someday:** meeting notes, romanized lyrics, Caffeine, script reader, prayer extras, focus extras, shelf extras, lyrics offset, scroll to change tab.
 
 Use it for a few days after each milestone before starting the next.
 
@@ -358,4 +361,4 @@ Use it for a few days after each milestone before starting the next.
 - **Notes in the Share sheet:** a real Share extension, if the Services menu isn't enough.
 
 ## Open questions (answer in the new repo)
-- **The Warm theme's mascot (M7):** Gili needs a character of its own, not Oyen. What is it, and who draws it? Until it's answered, Warm ships without a mascot.
+- **Meeting notes summary (M10):** what writes the summary, decisions and action items? Options: none (transcript only), Claude Code's own `claude -p` on my plan, or the Anthropic API with a key. Until this is answered, the notes hold only the transcript.
