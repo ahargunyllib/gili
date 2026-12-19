@@ -38,6 +38,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         guard !RuntimeEnvironment.isRunningTests else { return }
+        if let folder = RuntimeEnvironment.renderFolder {
+            render(to: folder)
+            return
+        }
         island.showSettings = { [weak self] id in
             self?.island.close()
             self?.settings.show(page: id.map(SettingsPage.widget) ?? .general)
@@ -56,17 +60,27 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         island.openShortcut = { islandShortcut.isRegistered ? islandShortcut.combo.display : nil }
         if let tab = RuntimeEnvironment.openTab { island.open(tab: tab) }
         if RuntimeEnvironment.testPop {
-            island.pop(Pop(
-                symbol: "drop.fill",
-                title: "Time for water",
-                detail: "3 of 8 glasses today",
-                duration: .seconds(30),
-                action: PopAction(title: "+1 glass") {}
-            ))
+            island.pop(IslandRenderer.samplePop)
         }
         if let page = RuntimeEnvironment.openSettings {
             settings.show(page: page.isEmpty ? .general : SettingsPage(devName: page))
         }
+    }
+
+    /// Render mode: draws the island states, prints where they went, and quits.
+    private func render(to folder: URL) {
+        var status: Int32 = 0
+        do {
+            let names = try IslandRenderer(island: island, host: host, settings: appSettings).render(to: folder)
+            print("Wrote \(names.count) pictures to \(folder.path):")
+            names.forEach { print("  \($0)") }
+        } catch {
+            FileHandle.standardError.write(Data("Render failed: \(error)\n".utf8))
+            status = 1
+        }
+        RuntimeEnvironment.defaults.removePersistentDomain(forName: RuntimeEnvironment.renderSuite)
+        try? FileManager.default.removeItem(at: RuntimeEnvironment.filesRoot)
+        exit(status)
     }
 
     func applicationWillTerminate(_ notification: Notification) {

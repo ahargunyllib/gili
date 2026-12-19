@@ -109,3 +109,7 @@ private struct MeetingRow: View {
         return time
     }
 }
+
+extension CalendarWidget {
+    func loadSample() { service.loadSample() }
+}

@@ -167,3 +167,27 @@ final class AgentsService {
         return Data(text[start...].utf8)
     }
 }
+
+extension AgentsService {
+    /// Made-up threads for render mode.
+    func loadSample() {
+        let formatter = ISO8601DateFormatter()
+        formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        func row(_ id: String, _ title: String, _ status: String, project: String, minutesAgo: Double, needsYou: Bool = false) -> Row {
+            let thread = T3Threads.Thread(
+                threadId: id,
+                title: title,
+                status: status,
+                updatedAt: formatter.string(from: .now.addingTimeInterval(-minutesAgo * 60))
+            )
+            return Row(thread: thread, project: project, needsYou: needsYou)
+        }
+        rows = [
+            row("a", "Add a dark map style", "running", project: "atlas", minutesAgo: 1, needsYou: true),
+            row("b", "Fix the login redirect", "running", project: "harbour", minutesAgo: 3),
+            row("c", "Write the release notes", "completed", project: "atlas", minutesAgo: 25),
+        ]
+        problem = nil
+        lastUpdated = .now
+    }
+}

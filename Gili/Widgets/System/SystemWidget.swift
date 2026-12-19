@@ -297,3 +297,7 @@ enum SystemFormat {
         ByteCountFormatter.string(fromByteCount: Int64(bytesPerSecond), countStyle: .file) + "/s"
     }
 }
+
+extension SystemWidget {
+    func loadSample() { service.loadSample() }
+}

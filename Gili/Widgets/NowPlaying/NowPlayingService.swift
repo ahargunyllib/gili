@@ -179,3 +179,24 @@ final class NowPlayingService {
         }
     }
 }
+
+extension NowPlayingService {
+    /// A made-up track for render mode.
+    func loadSample() {
+        status = .ready
+        track = SpotifyClient.Snapshot(
+            isPlaying: true,
+            title: "Harbour Lights",
+            artist: "The Low Tides",
+            album: "Slow Water",
+            duration: 214,
+            position: 71
+        )
+        positionDate = .now
+        lyrics = [
+            Lyrics.Line(time: 60, text: "We left the lamps on by the pier"),
+            Lyrics.Line(time: 68, text: "So the boats could find their way back here"),
+            Lyrics.Line(time: 76, text: "And the tide kept time for us all night"),
+        ]
+    }
+}

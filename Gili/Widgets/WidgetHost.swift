@@ -16,7 +16,7 @@ final class WidgetHost {
     static let orderKey = "app.tabOrder"
     static let hiddenKey = "app.hiddenTabs"
 
-    init(widgets: [any GiliWidget], defaults: UserDefaults = .standard) {
+    init(widgets: [any GiliWidget], defaults: UserDefaults = RuntimeEnvironment.defaults) {
         self.defaults = defaults
         registryOrder = widgets.map(\.id)
         self.widgets = Self.ordered(widgets, by: defaults.stringArray(forKey: Self.orderKey) ?? [])

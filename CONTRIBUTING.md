@@ -9,6 +9,7 @@ You need macOS 15 or later on a notched Apple silicon MacBook, and Xcode 26.
 | `make build` | Builds the Debug app into `build/Build/Products/Debug/Gili.app`. |
 | `make test` | Builds and runs the unit tests in `GiliTests/`. |
 | `make run` | Builds, quits the running Gili, and opens the new build. |
+| `make render` | Builds, then draws every island state with made-up data into PNG files in `build/renders/`. `OUT=<folder>` picks another folder. |
 | `make install` | Builds, quits the running Gili, copies the build to `/Applications`, and opens it there. |
 | `make clean` | Deletes `build/`. |
 
@@ -45,6 +46,8 @@ The project uses folder-synced groups: every file under `Gili/` is part of the a
 2. Add one line for it in [WidgetRegistry.swift](Gili/Widgets/WidgetRegistry.swift). The list order is the tab order.
 
 Keep data in an `@Observable` service that the widget owns, show pops with `island.pop(_:)`, and store settings and files through `WidgetStorage`. See PRODUCT.md, section **Widgets**.
+
+For `make render`, give the widget a `loadSample()` that fills its service with made-up data. Render mode never starts widgets, and it uses empty settings and files, so a widget without a sample shows its empty state. A page that reads outside data when it appears, like Notes reading its folder, must skip that read while it shows the sample.
 
 ## Release
 

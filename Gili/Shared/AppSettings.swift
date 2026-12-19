@@ -200,7 +200,7 @@ final class AppSettings {
 
     @ObservationIgnored private let defaults: UserDefaults
 
-    init(defaults: UserDefaults = .standard) {
+    init(defaults: UserDefaults = RuntimeEnvironment.defaults) {
         self.defaults = defaults
         func read<T: RawRepresentable<String>>(_ name: String, _ fallback: T) -> T {
             defaults.string(forKey: "app.\(name)").flatMap(T.init(rawValue:)) ?? fallback

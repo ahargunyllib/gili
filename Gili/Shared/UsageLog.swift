@@ -71,7 +71,7 @@ final class UsageLog {
     @ObservationIgnored private var calendar = Calendar.current
     @ObservationIgnored private var saveTask: Task<Void, Never>?
 
-    init(file: URL?, defaults: UserDefaults = .standard) {
+    init(file: URL?, defaults: UserDefaults = RuntimeEnvironment.defaults) {
         self.file = file
         self.defaults = defaults
         isOn = defaults.object(forKey: "app.usageOn") as? Bool ?? true

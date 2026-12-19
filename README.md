@@ -124,6 +124,8 @@ make run
 
 This builds the Debug app into `build/`, quits the running copy and opens the new one. To keep a copy in `/Applications`, where Spotlight finds it, run `make install`. Gili has no Dock icon: look for it in the notch and in the menu bar.
 
+To draw every island state with made-up data, run `make render`. It writes PNG files of the closed island, each peek, a pop and each page into `build/renders/`, then quits. It reads none of your own data. The app does the same with `Gili --render <folder>`.
+
 Builds are signed with the owner's certificate, so macOS keeps its permissions across rebuilds. To build with your own team or without signing, see [CONTRIBUTING.md](CONTRIBUTING.md#signing).
 
 ## Docs

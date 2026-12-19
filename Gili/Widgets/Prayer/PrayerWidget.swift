@@ -131,3 +131,7 @@ private struct PrayerSettings: View {
         Toggle("Play a sound at prayer time", isOn: $service.playsSound)
     }
 }
+
+extension PrayerWidget {
+    func loadSample() { service.loadSample() }
+}

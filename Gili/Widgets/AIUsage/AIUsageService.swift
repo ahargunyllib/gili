@@ -49,6 +49,8 @@ final class AIUsageService {
     private let storage: WidgetStorage
     private let island: Island
     private let t3URL: URL
+    /// True in render mode: the made-up numbers stay, and the T3 cache isn't read.
+    private var showsSample = false
     private let claudeClient = ClaudeLimitsClient()
     private let openRouterClient = OpenRouterClient()
     private let anthropicClient = AnthropicSpendClient()
@@ -207,6 +209,7 @@ final class AIUsageService {
 
     /// Reads the T3 cache again. The file is small, so this is cheap.
     func refreshT3() {
+        guard !showsSample else { return }
         do {
             t3 = .ready(T3UsageReport(try T3Usage.read(from: t3URL)))
         } catch {
@@ -340,5 +343,37 @@ final class AIUsageService {
     /// Claude's windows as plan limits, for the notices.
     static func limits(of claude: ClaudeLimits) -> [PlanLimit] {
         claude.windows.map { PlanLimit(id: $0.id, title: $0.title, percent: $0.percent, resetsAt: $0.resetsAt) }
+    }
+}
+
+extension AIUsageService {
+    /// Made-up usage for render mode: a month of T3 Code and the Claude plan windows.
+    func loadSample() {
+        showsSample = true
+        let calendar = Calendar.current
+        let models = [("claude-opus-5-5", 3.1), ("claude-sonnet-5-5", 1.2), ("gpt-5-codex", 0.6)]
+        let buckets = (0..<30).flatMap { back -> [T3Usage.Bucket] in
+            let date = calendar.date(byAdding: .day, value: -back, to: .now) ?? .now
+            let parts = calendar.dateComponents([.year, .month, .day], from: date)
+            let day = String(format: "%04d-%02d-%02d", parts.year!, parts.month!, parts.day!)
+            let busy = 0.4 + 0.6 * abs(sin(Double(back) / 2.5))
+            return models.map { model, weight in
+                let tokens = Int(busy * weight * 1_800_000)
+                var totals = T3Usage.Totals.zero
+                totals.cachedInputTokens = tokens
+                return T3Usage.Bucket(day: day, provider: "sample", model: model, totals: totals, costUsd: busy * weight * 4)
+            }
+        }
+        t3 = .ready(T3UsageReport(T3Usage.Snapshot(readAt: .now, timeZone: .current, buckets: buckets)))
+        claude = .ready(ClaudeLimits(
+            windows: [
+                .init(id: "five_hour", title: "5-hour session", percent: 34, resetsAt: .now.addingTimeInterval(2.5 * 3600.0)),
+                .init(id: "seven_day", title: "Weekly", percent: 58, resetsAt: .now.addingTimeInterval(3 * 86_400.0)),
+            ],
+            plan: "Max 5×",
+            fetchedAt: .now
+        ))
+        openRouter = .ready(OpenRouterCredits(totalCredits: 20, totalUsage: 7.35, fetchedAt: .now))
+        anthropic = .ready(AnthropicSpend(monthUsd: 42.18, through: .now, fetchedAt: .now))
     }
 }

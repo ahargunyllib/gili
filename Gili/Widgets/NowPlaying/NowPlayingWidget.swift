@@ -267,3 +267,7 @@ private struct AudioBars: View {
         .frame(height: 16)
     }
 }
+
+extension NowPlayingWidget {
+    func loadSample() { service.loadSample() }
+}
