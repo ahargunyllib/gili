@@ -50,6 +50,12 @@ private struct ClipboardPage: View {
     @State private var copied: ClipboardHistory.Item.ID?
 
     var body: some View {
+        content
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .undoBar(history.undo)
+    }
+
+    @ViewBuilder private var content: some View {
         if history.items.isEmpty {
             WidgetUnavailableView(
                 title: "Nothing copied yet",
@@ -63,7 +69,7 @@ private struct ClipboardPage: View {
                         .font(.caption.weight(.semibold))
                         .foregroundStyle(.secondary)
                     Spacer()
-                    Button("Clear") { history.clear() }
+                    Button("Clear") { history.clearWithUndo() }
                         .buttonStyle(.plain)
                         .font(.caption)
                         .foregroundStyle(.secondary)

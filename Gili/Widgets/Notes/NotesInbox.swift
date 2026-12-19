@@ -120,6 +120,25 @@ struct NotesInbox {
         try all.joined(separator: "\n").write(to: fileURL, atomically: true, encoding: .utf8)
     }
 
+    /// Takes a note's line out of the file and returns it. Returns nil and changes nothing if
+    /// the line changed since it was read.
+    func removeLine(of note: Note) throws -> String? {
+        var all = lines()
+        guard all.indices.contains(note.lineIndex),
+              let current = Note.parse(all[note.lineIndex], index: note.lineIndex),
+              current.text == note.text, current.link == note.link else { return nil }
+        let line = all.remove(at: note.lineIndex)
+        try all.joined(separator: "\n").write(to: fileURL, atomically: true, encoding: .utf8)
+        return line
+    }
+
+    /// Puts a line back at `index`, or at the end when the file got shorter.
+    func insertLine(_ line: String, at index: Int) throws {
+        var all = lines()
+        all.insert(line, at: min(index, all.count))
+        try all.joined(separator: "\n").write(to: fileURL, atomically: true, encoding: .utf8)
+    }
+
     /// Ticks or unticks a note. Does nothing if the line changed since it was read.
     func setDone(_ done: Bool, for note: Note) throws {
         var all = lines()

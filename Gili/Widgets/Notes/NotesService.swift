@@ -20,6 +20,8 @@ final class NotesService {
     /// Bumped to move keyboard focus to the capture field.
     private(set) var focusRequest = 0
     private(set) var notes: [Note] = []
+    /// Undo for the last note taken out.
+    let undo = UndoOffer()
     private(set) var errorMessage: String?
 
     private let storage: WidgetStorage
@@ -133,6 +135,18 @@ final class NotesService {
     /// and a later save from the page leaves the island open.
     func endCapture() {
         capturingFromHotKey = false
+    }
+
+    /// Takes a note out of the inbox, with Undo.
+    func remove(_ note: Note) {
+        Usage.record("notes", "Remove a note")
+        let inbox = inbox
+        guard let line = try? inbox.removeLine(of: note) else { return }
+        reload()
+        undo.offer("Removed “\(note.displayText)”") { [weak self] in
+            try? inbox.insertLine(line, at: note.lineIndex)
+            self?.reload()
+        }
     }
 
     func setDone(_ done: Bool, for note: Note) {
