@@ -94,20 +94,23 @@ private struct NowPlayingSettings: View {
     }
 }
 
-/// The lyric line being sung, for the line under the notch.
+/// The lyric line being sung, for the line under the notch. Between lines, like an intro or
+/// an instrumental break, it shows the title and artist instead.
 private struct PeekLyric: View {
     let service: NowPlayingService
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 0.25)) { context in
-            let line = service.lyricLines(at: context.date)?.current ?? "♪"
-            Text(line.isEmpty ? "♪" : line)
+            let line = service.lyricLines(at: context.date)?.current
+            let between = service.track.map { "\($0.title) · \($0.artist)" } ?? "♪"
+            Text(line ?? between)
                 .font(.caption.weight(.semibold))
+                .foregroundStyle(line == nil ? .secondary : .primary)
                 .lineLimit(1)
                 .truncationMode(.tail)
-                .id(line)
+                .id(line ?? between)
                 .transition(.opacity.combined(with: .offset(y: 4)))
-                .animation(.smooth(duration: 0.3), value: line)
+                .animation(.smooth(duration: 0.3), value: line ?? between)
         }
     }
 }
@@ -148,7 +151,8 @@ private struct NowPlayingPage: View {
 }
 
 /// A scrubbable progress bar. While dragging, it shows the drag position; on release, it seeks.
-/// The lyric line being sung, with the next one dimmed below it.
+/// The lyric line being sung, with the next one dimmed below it. Between lines it shows
+/// "• • •", which folds away when the next line starts.
 private struct LyricsView: View {
     let service: NowPlayingService
 
@@ -156,8 +160,17 @@ private struct LyricsView: View {
         TimelineView(.periodic(from: .now, by: 0.25)) { context in
             let lines = service.lyricLines(at: context.date)
             VStack(alignment: .leading, spacing: 2) {
-                Text(lines?.current ?? "…")
-                    .font(.callout.weight(.semibold))
+                ZStack(alignment: .leading) {
+                    if let current = lines?.current {
+                        Text(current)
+                            .transition(.opacity.combined(with: .offset(y: 4)))
+                    } else {
+                        Text("• • •")
+                            .foregroundStyle(.secondary)
+                            .transition(.opacity.combined(with: .scale(scale: 0.4, anchor: .leading)))
+                    }
+                }
+                .font(.callout.weight(.semibold))
                 Text(lines?.next ?? " ")
                     .font(.caption)
                     .foregroundStyle(.secondary)

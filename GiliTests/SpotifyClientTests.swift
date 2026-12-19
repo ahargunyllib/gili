@@ -50,6 +50,23 @@ struct LyricsTests {
         #expect(Lyrics.index(in: lines, at: 25) == 1)
     }
 
+    @Test func showsNoLineBetweenLines() {
+        let lines = Lyrics.parse("[00:10.00] a\n[00:14.00] b\n[00:20.00]\n[00:30.00] c\n[01:00.00] d")
+        // The intro, before the first line.
+        #expect(Lyrics.shown(in: lines, at: 2).current == nil)
+        #expect(Lyrics.shown(in: lines, at: 2).next == "a")
+        #expect(Lyrics.shown(in: lines, at: 11).current == "a")
+        // An empty line marks a break.
+        #expect(Lyrics.shown(in: lines, at: 25).current == nil)
+        #expect(Lyrics.shown(in: lines, at: 25).next == "c")
+        // A long silence after "c": the line shows for 8 seconds, then the break.
+        #expect(Lyrics.shown(in: lines, at: 37).current == "c")
+        #expect(Lyrics.shown(in: lines, at: 45).current == nil)
+        // The last line, then the outro.
+        #expect(Lyrics.shown(in: lines, at: 62).current == "d")
+        #expect(Lyrics.shown(in: lines, at: 90).current == nil)
+    }
+
     @Test func readsTheResponse() throws {
         let data = Data(#"{"id":1,"syncedLyrics":"[00:01.00] hi","plainLyrics":"hi"}"#.utf8)
         #expect(try Lyrics.lines(from: data) == [Lyrics.Line(time: 1, text: "hi")])

@@ -141,9 +141,7 @@ final class NowPlayingService {
     /// The lyric line being sung now, and the next one.
     func lyricLines(at date: Date) -> (current: String?, next: String?)? {
         guard let lyrics else { return nil }
-        let index = Lyrics.index(in: lyrics, at: position(at: date))
-        let next = (index.map { $0 + 1 } ?? 0)
-        return (index.map { lyrics[$0].text }, next < lyrics.count ? lyrics[next].text : nil)
+        return Lyrics.shown(in: lyrics, at: position(at: date))
     }
 
     private func loadLyrics() {
