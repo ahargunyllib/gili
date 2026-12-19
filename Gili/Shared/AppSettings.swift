@@ -172,6 +172,14 @@ final class AppSettings {
         }
     }
 
+    /// A short sound when a pop shows.
+    var popSounds: Bool { didSet { save(popSounds, "popSounds") } }
+
+    /// True when `pop` should play the pop sound.
+    func playsSound(for pop: Pop) -> Bool {
+        popSounds && !pop.hasOwnSound
+    }
+
     // MARK: Behavior
 
     var openTrigger: OpenTrigger { didSet { save(openTrigger.rawValue, "openTrigger") } }
@@ -207,6 +215,7 @@ final class AppSettings {
         firstTab = read("firstTab", .last)
         popLength = read("popLength", .regular)
         clock = read("clock", .system)
+        popSounds = defaults.object(forKey: "app.popSounds") as? Bool ?? false
         openDelay = defaults.object(forKey: "app.openDelay") as? Double ?? 120
         closeDelay = defaults.object(forKey: "app.closeDelay") as? Double ?? 150
         closesOnLeave = defaults.object(forKey: "app.closesOnLeave") as? Bool ?? true
@@ -249,6 +258,7 @@ final class AppSettings {
         firstTab = fresh.firstTab
         popLength = fresh.popLength
         clock = fresh.clock
+        popSounds = fresh.popSounds
         haptics = fresh.haptics
         showsPeeks = fresh.showsPeeks
         peeksOff = fresh.peeksOff

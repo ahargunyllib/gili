@@ -95,6 +95,17 @@ struct IslandTests {
         #expect(island.mode == .closed)
     }
 
+    @Test func eachPopReportsOnceWhenItShows() {
+        let island = Island()
+        var shown: [String] = []
+        island.onPopShown = { shown.append($0.title) }
+        island.pop(Pop(title: "First"))
+        island.pop(Pop(title: "Second"))
+        #expect(shown == ["First"])
+        island.dismissPop()
+        #expect(shown == ["First", "Second"])
+    }
+
     @Test func popGoesBackToPeekAfterItsDuration() async throws {
         let island = Island()
         island.widgetPeeks = { [self.peek(PeekPriority.nowPlaying)] }

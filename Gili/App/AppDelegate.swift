@@ -31,6 +31,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         island.widgetPeeks = { host.peekCandidates.filter { appSettings.showsPeek(for: $0.widgetID) } }
         island.popScale = { appSettings.popLength.scale }
         TimeFormat.shared.clock = appSettings.clock
+        island.onPopShown = { pop in
+            if appSettings.playsSound(for: pop) { NSSound(named: "Pop")?.play() }
+        }
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
