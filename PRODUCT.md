@@ -333,7 +333,7 @@ Not picked: themes, Phone drop and paired phones, Now Playing from any app (it s
     App/        GiliApp.swift, AppDelegate, MenuBarItem
     Island/     IslandPanel, IslandView, Island (state + pop queue), NotchGeometry
     Widgets/    WidgetRegistry.swift
-      NowPlaying/  Shelf/  AIUsage/  Prayer/  Water/  Notes/  Markets/  Tools/
+      NowPlaying/  Shelf/  AIUsage/  Prayer/  Water/  Notes/  Markets/  Tools/  System/
     Shared/     Keychain, ProcessRunner, ToolLocator, Storage, Poller
   ```
 - **Dependencies:** none to start with. A Swift package is added only when writing the code myself would clearly cost more than it's worth. Never add a notch/island UI library.
