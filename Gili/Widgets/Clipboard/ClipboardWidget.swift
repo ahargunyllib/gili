@@ -108,7 +108,7 @@ private struct ClipRow: View {
                         .font(.callout)
                         .lineLimit(2)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                    Text(isCopied ? "Copied" : item.copiedAt.formatted(date: .omitted, time: .shortened))
+                    Text(isCopied ? "Copied" : TimeFormat.shared.string(item.copiedAt))
                         .font(.caption2)
                         .foregroundStyle(isCopied ? .green : .secondary)
                 }

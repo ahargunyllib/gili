@@ -162,6 +162,16 @@ final class AppSettings {
     var surface: Surface { didSet { save(surface.rawValue, "surface") } }
     var motion: Motion { didSet { save(motion.rawValue, "motion") } }
 
+    // MARK: General
+
+    /// The clock every time in Gili follows.
+    var clock: ClockStyle {
+        didSet {
+            save(clock.rawValue, "clock")
+            TimeFormat.shared.clock = clock
+        }
+    }
+
     // MARK: Behavior
 
     var openTrigger: OpenTrigger { didSet { save(openTrigger.rawValue, "openTrigger") } }
@@ -196,6 +206,7 @@ final class AppSettings {
         openTrigger = read("openTrigger", .hover)
         firstTab = read("firstTab", .last)
         popLength = read("popLength", .regular)
+        clock = read("clock", .system)
         openDelay = defaults.object(forKey: "app.openDelay") as? Double ?? 120
         closeDelay = defaults.object(forKey: "app.closeDelay") as? Double ?? 150
         closesOnLeave = defaults.object(forKey: "app.closesOnLeave") as? Bool ?? true
@@ -237,6 +248,7 @@ final class AppSettings {
         closesOnLeave = fresh.closesOnLeave
         firstTab = fresh.firstTab
         popLength = fresh.popLength
+        clock = fresh.clock
         haptics = fresh.haptics
         showsPeeks = fresh.showsPeeks
         peeksOff = fresh.peeksOff

@@ -30,6 +30,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let appSettings = appSettings
         island.widgetPeeks = { host.peekCandidates.filter { appSettings.showsPeek(for: $0.widgetID) } }
         island.popScale = { appSettings.popLength.scale }
+        TimeFormat.shared.clock = appSettings.clock
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {

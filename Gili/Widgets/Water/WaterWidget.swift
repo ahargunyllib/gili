@@ -68,7 +68,7 @@ private struct WaterPage: View {
                 }
                 WeekBars(history: service.history, goal: service.goalGlasses)
                 if let next = service.nextReminder {
-                    Text("Next reminder \(next, format: .dateTime.hour().minute())")
+                    Text("Next reminder \(TimeFormat.shared.string(next))")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }

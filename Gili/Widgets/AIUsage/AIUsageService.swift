@@ -117,7 +117,7 @@ final class AIUsageService {
             case .rateLimited(let retryAfter):
                 claudeDelay = ClaudeLimitsPolicy.backoff(after: claudeDelay, retryAfter: retryAfter)
                 let next = Date.now.addingTimeInterval(claudeDelay)
-                showClaudeFailure("Rate limited. Next try \(next.formatted(date: .omitted, time: .shortened)).")
+                showClaudeFailure("Rate limited. Next try \(TimeFormat.shared.string(next)).")
                 return claudeDelay
             case .failed(let message):
                 showClaudeFailure(message)
@@ -217,7 +217,7 @@ final class AIUsageService {
             warned[key] = threshold
             var detail = "\(Int(window.percent))% used"
             if let resetsAt = window.resetsAt {
-                detail += " · resets \(resetsAt.formatted(date: .omitted, time: .shortened))"
+                detail += " · resets \(TimeFormat.shared.string(resetsAt))"
             }
             island.pop(Pop(source: "aiusage", symbol: "gauge.with.needle", title: "Claude \(window.title)", detail: detail, duration: .seconds(8)))
         }

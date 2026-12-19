@@ -68,7 +68,7 @@ private struct PrayerPage: View {
                             Text(entry.prayer.title)
                                 .font(.callout)
                                 .foregroundStyle(isNext ? .primary : .secondary)
-                            Text(entry.time, format: Self.timeFormat(for: place))
+                            Text(entry.time.formatted(Self.timeFormat(for: place)))
                                 .font(.title2.weight(.semibold).monospacedDigit())
                         }
                         .frame(maxWidth: .infinity)
@@ -85,9 +85,7 @@ private struct PrayerPage: View {
     }
 
     static func timeFormat(for place: PrayerPlace) -> Date.FormatStyle {
-        var style = Date.FormatStyle.dateTime.hour(.twoDigits(amPM: .omitted)).minute(.twoDigits)
-        style.timeZone = place.timeZone
-        return style
+        TimeFormat.shared.style(timeZone: place.timeZone)
     }
 
     static func remaining(until date: Date, from now: Date) -> String {

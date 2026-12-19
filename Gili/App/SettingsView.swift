@@ -57,7 +57,7 @@ struct SettingsView: View {
     private var detail: some View {
         switch router.page ?? .general {
         case .general:
-            GeneralSettings(launchAtLogin: launchAtLogin)
+            GeneralSettings(settings: settings, launchAtLogin: launchAtLogin)
         case .tabs:
             TabsSettings(host: host)
         case .appearance:
@@ -76,6 +76,7 @@ struct SettingsView: View {
 }
 
 private struct GeneralSettings: View {
+    @Bindable var settings: AppSettings
     let launchAtLogin: LaunchAtLogin
 
     var body: some View {
@@ -89,6 +90,12 @@ private struct GeneralSettings: View {
                     Text(note)
                         .font(.caption)
                         .foregroundStyle(.secondary)
+                }
+                Picker(selection: $settings.clock) {
+                    ForEach(ClockStyle.allCases) { Text($0.label).tag($0) }
+                } label: {
+                    Text("Clock")
+                    Text("Every time in Gili follows this.")
                 }
             }
             ExternalToolsSection()
