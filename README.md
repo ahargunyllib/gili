@@ -57,6 +57,8 @@ Each feature is a widget with its own tab. You choose which tabs show and in wha
 
 Only one thing shows in the peek at a time. A pop comes first, then a running task, an agent that needs you, a meeting, a prayer countdown, Now Playing, and pinned market symbols.
 
+When nothing is live, the island is the plain notch. Settings › Appearance › When idle can show a look there instead: **Clock** (the time and a battery ring), **Eyes** (a pair of eyes that follows the pointer), or **Status** (the date and time, the volume and the battery).
+
 ### Keys
 
 ⌥⌘G opens the island from any app, with the keyboard. Press it again to close. After a click on the island, its keys work too.

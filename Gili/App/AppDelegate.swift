@@ -28,7 +28,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         self.host = host
         super.init()
         let appSettings = appSettings
-        island.widgetPeeks = { host.peekCandidates.filter { appSettings.showsPeek(for: $0.widgetID) } }
+        island.widgetPeeks = {
+            let idle = appSettings.idleLook.candidate(geometry: NotchGeometry.current)
+            return host.peekCandidates.filter { appSettings.showsPeek(for: $0.widgetID) } + (idle.map { [$0] } ?? [])
+        }
         island.popScale = { appSettings.popLength.scale }
         TimeFormat.shared.clock = appSettings.clock
         island.onPopShown = { pop in
