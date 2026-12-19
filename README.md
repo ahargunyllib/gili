@@ -48,7 +48,7 @@ Each feature is a widget with its own tab. You choose which tabs show and in wha
 | AI | Limit notices you turn on in Settings | T3 Code cost, Claude limits, OpenRouter balance, Anthropic spend, and a card per coding tool (Codex, Antigravity) |
 | Agents | "Needs you" when a T3 Code agent waits on you | Running threads, then the ones that finished today |
 | Markets | Pinned symbols (off by default), price alert pops | IDX, US and crypto prices; click one for its chart and numbers |
-| Tools | Progress of a long job, a pop when it's done | Download media, PDF tools, image and video convert, OCR, QR, color picker |
+| Tools | Progress of a long job, a pop when it's done | Download media (two at a time, the rest wait), PDF tools, image and video convert, OCR, QR, color picker |
 | Focus | The running timer | A Pomodoro timer |
 | Calendar | "Standup · 8m", a Join pop at the start | A five-week grid from this Monday with a dot on each busy day, and the events from the day you click |
 | Prayer | "Asr · 12m", a pop at the time | Today's five times and sunrise |

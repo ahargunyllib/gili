@@ -257,7 +257,7 @@ private struct JobList: View {
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(.secondary)
                 Spacer()
-                if runner.jobs.contains(where: { $0.state != .running }) {
+                if runner.jobs.contains(where: { !$0.isActive }) {
                     Button("Clear") { runner.clearFinished() }
                         .buttonStyle(.plain)
                         .font(.caption)
@@ -297,7 +297,14 @@ private struct JobRow: View {
     }
 
     @ViewBuilder private var status: some View {
+        if job.isActive, let subtitle = job.subtitle {
+            Text(subtitle)
+                .font(.caption2).foregroundStyle(.tertiary).lineLimit(1).truncationMode(.middle)
+                .help(subtitle)
+        }
         switch job.state {
+        case .waiting:
+            Text("Waiting…").font(.caption2).foregroundStyle(.secondary)
         case .running:
             if let progress = job.progress {
                 ProgressView(value: progress).controlSize(.mini)
@@ -318,12 +325,21 @@ private struct JobRow: View {
 
     @ViewBuilder private var trailing: some View {
         switch job.state {
-        case .running:
+        case .waiting:
             Button { job.cancel() } label: { Image(systemName: "xmark.circle.fill") }
+                .buttonStyle(.plain).foregroundStyle(.secondary).help("Cancel")
+        case .running:
+            Button { job.cancel() } label: { Image(systemName: "stop.circle.fill") }
                 .buttonStyle(.plain).foregroundStyle(.secondary).help("Stop")
         case .done(let output) where !output.files.isEmpty:
-            Button { runner.reveal(output.files) } label: { Image(systemName: "magnifyingglass.circle.fill") }
-                .buttonStyle(.plain).foregroundStyle(.secondary).help("Show in Finder")
+            HStack(spacing: 4) {
+                if output.files.count == 1, let file = output.files.first {
+                    Button { runner.open(file) } label: { Image(systemName: "arrow.up.forward.circle.fill") }
+                        .buttonStyle(.plain).foregroundStyle(.secondary).help("Open")
+                }
+                Button { runner.reveal(output.files) } label: { Image(systemName: "magnifyingglass.circle.fill") }
+                    .buttonStyle(.plain).foregroundStyle(.secondary).help("Show in Finder")
+            }
         default:
             EmptyView()
         }
