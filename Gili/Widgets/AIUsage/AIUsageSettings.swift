@@ -20,6 +20,58 @@ struct AIUsageSettings: View {
         Text("Claude plan limits use Claude Code's sign-in. T3 Code needs no setup.")
             .font(.caption)
             .foregroundStyle(.secondary)
+        PlanCardsSettings(service: service)
+        NoticesSettings(service: service)
+    }
+}
+
+/// A switch per coding tool card. Only tools set up on this Mac are listed.
+private struct PlanCardsSettings: View {
+    let service: AIUsageService
+
+    var body: some View {
+        let tools = service.setUpPlans
+        LabeledContent("Coding tools") {
+            if tools.isEmpty {
+                Text("None set up on this Mac")
+                    .foregroundStyle(.secondary)
+            } else {
+                VStack(alignment: .trailing) {
+                    ForEach(tools, id: \.id) { provider in
+                        Toggle(provider.title, isOn: Binding(
+                            get: { !service.hiddenPlans.contains(provider.id) },
+                            set: { service.setShowsPlan($0, id: provider.id) }
+                        ))
+                    }
+                }
+            }
+        }
+        Text("A card shows for each tool signed in on this Mac: \(PlanProviders.all.map(\.title).joined(separator: ", ")). Gili reads each sign-in and never changes it.")
+            .font(.caption)
+            .foregroundStyle(.secondary)
+            .onAppear { service.findSetUpPlans() }
+    }
+}
+
+/// The limit notices, all off by default. They cover Claude, OpenRouter and the tool cards.
+private struct NoticesSettings: View {
+    @Bindable var service: AIUsageService
+
+    var body: some View {
+        Toggle(isOn: $service.notices.nearlyUsed) {
+            Text("Pop when a limit is nearly used up")
+        }
+        if service.notices.nearlyUsed {
+            Stepper(value: $service.notices.threshold, in: 50...99, step: 5) {
+                Text("At \(Int(service.notices.threshold))%")
+            }
+        }
+        Toggle("Pop when a limit runs out", isOn: $service.notices.ranOut)
+        Toggle("Pop when a limit is back after its reset", isOn: $service.notices.backAfterReset)
+        Toggle("Pop when a balance falls under $1", isOn: $service.notices.lowBalance)
+        Text("While a notice is on, Gili reads the tool cards every 10 minutes, even with the island closed.")
+            .font(.caption)
+            .foregroundStyle(.secondary)
     }
 }
 

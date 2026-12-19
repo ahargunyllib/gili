@@ -112,6 +112,7 @@ final class AIUsageService {
                 await Presence.shared.sleep(for: .seconds(Self.keyedInterval))
             }
         })
+        restartNoticePoller()
     }
 
     func stop() {

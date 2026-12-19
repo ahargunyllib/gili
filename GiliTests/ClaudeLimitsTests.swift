@@ -55,12 +55,6 @@ struct ClaudeLimitsTests {
         #expect(ClaudeLimitsPolicy.backoff(after: 50 * 60, retryAfter: nil) == ClaudeLimitsPolicy.maxBackoff)
     }
 
-    @Test func warningThresholds() {
-        #expect(ClaudeLimitsPolicy.threshold(for: 79.9) == nil)
-        #expect(ClaudeLimitsPolicy.threshold(for: 80) == 80)
-        #expect(ClaudeLimitsPolicy.threshold(for: 96) == 95)
-    }
-
     @Test func formatsResetTimes() {
         var calendar = Calendar.current
         calendar.timeZone = .current
@@ -72,6 +66,8 @@ struct ClaudeLimitsTests {
         // The locale picks the hour digits, and ICU versions differ: "Mon 9:00" or "Mon 09:00".
         let monday9 = UsageFormat.reset(monday, now: now, locale: british)
         #expect(monday9.hasPrefix("Mon ") && monday9.hasSuffix("9:00"))
+        let later2 = calendar.date(from: DateComponents(year: 2027, month: 1, day: 7, hour: 9))!
+        #expect(UsageFormat.reset(later2, now: now, locale: british).hasPrefix("7 Jan "))
     }
 
     @Test func perModelWindowsHaveShortTitles() {
