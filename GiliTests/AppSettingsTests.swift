@@ -47,4 +47,12 @@ struct AppSettingsTests {
         #expect(AppSettings(defaults: defaults).motion == .regular)
         #expect(defaults.stringArray(forKey: WidgetHost.orderKey) == ["clock"])
     }
+
+    @Test func popSoundsAreOffByDefaultAndSkipPopsWithTheirOwnSound() throws {
+        let settings = AppSettings(defaults: try defaults())
+        #expect(!settings.playsSound(for: Pop(title: "Water")))
+        settings.popSounds = true
+        #expect(settings.playsSound(for: Pop(title: "Water")))
+        #expect(!settings.playsSound(for: Pop(title: "Asr", hasOwnSound: true)))
+    }
 }

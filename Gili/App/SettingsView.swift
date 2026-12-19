@@ -97,6 +97,10 @@ private struct GeneralSettings: View {
                     Text("Clock")
                     Text("Every time in Gili follows this.")
                 }
+                Toggle(isOn: $settings.popSounds) {
+                    Text("Play a sound with pops")
+                    Text("Prayer times keep their own sound switch.")
+                }
             }
             ExternalToolsSection()
         }

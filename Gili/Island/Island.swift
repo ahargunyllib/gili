@@ -70,6 +70,9 @@ struct Pop: Identifiable {
     /// Pops with the same key replace each other instead of queueing, so holding a volume
     /// key updates one pop.
     var key: String?
+    /// True when the sender plays its own sound, like the prayer pop. Then the pop sound
+    /// from Settings › General stays quiet.
+    var hasOwnSound = false
 }
 
 /// One button inside a pop. Pressing it runs `perform` and closes the pop.
@@ -120,6 +123,9 @@ final class Island {
 
     /// Stretches or shortens every pop's duration. The app sets this from Settings.
     @ObservationIgnored var popScale: () -> Double = { 1 }
+
+    /// Called when a pop starts to show. The app plays the pop sound from here.
+    @ObservationIgnored var onPopShown: (Pop) -> Void = { _ in }
 
     /// Called when a pop's button is pressed, for usage stats.
     @ObservationIgnored var onPopAction: (Pop) -> Void = { _ in }
@@ -246,6 +252,7 @@ final class Island {
         }
         let next = queue.removeFirst()
         currentPop = next
+        onPopShown(next)
         startPopTimer(for: next)
     }
 
