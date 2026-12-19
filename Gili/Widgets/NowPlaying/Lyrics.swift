@@ -84,4 +84,23 @@ nonisolated enum Lyrics {
     static func index(in lines: [Line], at position: TimeInterval) -> Int? {
         lines.lastIndex { $0.time <= position }
     }
+
+    /// A line stays on screen at most this long when a long silence follows it.
+    static let longestLine: TimeInterval = 8
+    /// A silence at least this long between two lines counts as a break.
+    static let breakLength: TimeInterval = 12
+
+    /// The line being sung and the one after it. `current` is nil between lines: before the
+    /// first line, on an empty line, and in a long break after a line has had its time.
+    static func shown(in lines: [Line], at position: TimeInterval) -> (current: String?, next: String?) {
+        let index = index(in: lines, at: position)
+        let nextIndex = index.map { $0 + 1 } ?? 0
+        let next = nextIndex < lines.count ? lines[nextIndex] : nil
+        guard let index else { return (nil, next?.text) }
+        let line = lines[index]
+        let text = line.text.trimmingCharacters(in: .whitespaces)
+        let gapAfter = (next?.time ?? .infinity) - line.time
+        let isOver = gapAfter >= breakLength && position - line.time > longestLine
+        return (text.isEmpty || isOver ? nil : text, next?.text)
+    }
 }

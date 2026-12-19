@@ -40,7 +40,7 @@ Each feature is a widget with its own tab. You choose which tabs show and in wha
 
 | Widget | In the peek or a pop | On its page |
 | --- | --- | --- |
-| Music | Album art, audio bars, the lyric line | Track, progress, controls, lyrics |
+| Music | Album art, audio bars, the lyric line (the title and artist between lines) | Track, progress, controls, lyrics |
 | Shelf | | Files you dropped on the island, ready to drag out again |
 | Notes | | A one-line capture (⌥⌘N) that appends to a Markdown inbox |
 | Clipboard | | The last 30 copied texts, in memory only |
