@@ -80,12 +80,16 @@ private struct MonthGrid: View {
         let selected = selectedDay.map(calendar.startOfDay(for:)) ?? today
 
         VStack(alignment: .leading, spacing: 8) {
-            HStack(alignment: .firstTextBaseline, spacing: 6) {
+            HStack(spacing: 8) {
                 Text(service.now.formatted(.dateTime.day()))
                     .font(.system(size: 26, weight: .semibold))
-                Text(service.now.formatted(.dateTime.weekday(.wide).month(.wide)))
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(service.now.formatted(.dateTime.weekday(.wide)))
+                        .font(.callout.weight(.semibold))
+                    Text(service.now.formatted(.dateTime.month(.wide).year()))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
             }
             Grid(horizontalSpacing: 2, verticalSpacing: 1) {
                 GridRow {

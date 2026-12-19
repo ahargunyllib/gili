@@ -204,20 +204,29 @@ final class CalendarService {
 }
 
 extension CalendarService {
-    /// A made-up day for render mode, with a meeting in eight minutes.
+    /// Made-up weeks for render mode, with a meeting in eight minutes.
     func loadSample() {
         // The first meeting starts on the hour, eight minutes from the made-up now.
-        let hour = Calendar.current.dateInterval(of: .hour, for: .now)?.end ?? .now
-        func meeting(_ id: String, _ title: String, at hours: Double, for minutes: Double, color: NSColor) -> Meeting {
-            let begin = hour.addingTimeInterval(hours * 3600)
-            return Meeting(id: id, title: title, start: begin, end: begin.addingTimeInterval(minutes * 60), color: color)
+        let calendar = Calendar.current
+        let hour = calendar.dateInterval(of: .hour, for: .now)?.end ?? .now
+        let today = calendar.startOfDay(for: hour)
+        func event(_ id: String, _ title: String, day: Int, hour clock: Double, for minutes: Double, color: NSColor, allDay: Bool = false) -> Meeting {
+            let base = calendar.date(byAdding: .day, value: day, to: today) ?? today
+            let begin = allDay ? base : base.addingTimeInterval(clock * 3600)
+            let end = allDay ? (calendar.date(byAdding: .day, value: 1, to: base) ?? base) : begin.addingTimeInterval(minutes * 60)
+            return Meeting(id: id, title: title, start: begin, end: end, color: color, isAllDay: allDay)
         }
         now = hour.addingTimeInterval(-8 * 60)
-        meetings = [
-            meeting("1", "Design review", at: 0, for: 30, color: .systemBlue),
-            meeting("2", "Lunch with Sari", at: 2, for: 60, color: .systemGreen),
-            meeting("3", "Weekly planning", at: 4, for: 45, color: .systemOrange),
+        let first = Meeting(id: "1", title: "Design review", start: hour, end: hour.addingTimeInterval(30 * 60), color: .systemBlue)
+        events = [
+            first,
+            event("2", "Lunch with Sari", day: 1, hour: 12, for: 60, color: .systemGreen),
+            event("3", "Weekly planning", day: 1, hour: 15, for: 45, color: .systemOrange),
+            event("4", "Dentist", day: 3, hour: 10, for: 30, color: .systemPink),
+            event("5", "Team offsite", day: 9, hour: 0, for: 0, color: .systemPurple, allDay: true),
+            event("6", "Quarterly review", day: 16, hour: 14, for: 90, color: .systemBlue),
         ]
+        meetings = [first]
         state = .ready
     }
 }
