@@ -251,7 +251,7 @@ Not picked: themes, Phone drop and paired phones, Now Playing from any app (it s
   - **Change pill:** a click on one switches every pill between percent and points.
   - **Done when:** BBCA.JK, AAPL and BTC-USD each show a 1Y chart and their numbers.
 - **Volume pop.** When the output volume changes or is muted, a short pop shows the level as a bar. It's a switch in the Battery widget's settings, on by default.
-- **24-hour clock.** A switch in Settings › General that every time in Gili follows. By default it follows macOS.
+- **24-hour clock.** A choice in Settings › General that every time in Gili follows: Follow macOS (the default), 12-hour or 24-hour.
 - **Sounds.** A switch in Settings › General for a short sound with pops, off by default. The prayer adhan keeps its own switch.
 - **Rest while away.** While the screen is locked, the display sleeps or Low Power Mode is on, widgets that poll pause: markets, AI usage, agents and lyrics. When I'm back, each one reads once, then goes on as before. Timers (focus, prayer, water) keep their time.
   - **Done when:** the log shows no network calls while the Mac is locked for 5 minutes.

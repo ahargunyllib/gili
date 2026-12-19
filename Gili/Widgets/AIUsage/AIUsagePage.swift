@@ -283,9 +283,9 @@ enum UsageFormat {
         value.formatted(.currency(code: "USD").locale(Locale(identifier: "en_US")).precision(.fractionLength(value >= 1000 ? 0 : 2)))
     }
 
-    /// "14:30" today, or "Mon 09:00" on another day.
-    static func reset(_ date: Date, now: Date = .now, locale: Locale = .current) -> String {
-        let time = date.formatted(.dateTime.hour(.twoDigits(amPM: .omitted)).minute(.twoDigits).locale(locale))
+    /// "14:30" today, or "Mon 09:00" on another day, in the chosen clock.
+    static func reset(_ date: Date, now: Date = .now, locale: Locale = .current, clock: ClockStyle = TimeFormat.shared.clock) -> String {
+        let time = date.formatted(TimeFormat.style(for: clock, locale: locale))
         guard !Calendar.current.isDate(date, inSameDayAs: now) else { return time }
         return "\(date.formatted(.dateTime.weekday(.abbreviated).locale(locale))) \(time)"
     }

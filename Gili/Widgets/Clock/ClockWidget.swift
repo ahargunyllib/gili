@@ -44,7 +44,7 @@ private struct ClockPage: View {
     var body: some View {
         TimelineView(.periodic(from: .now, by: 1)) { context in
             VStack(spacing: 4) {
-                Text(context.date, format: timeFormat)
+                Text(context.date.formatted(timeFormat))
                     .font(.system(size: 56, weight: .semibold, design: .rounded))
                     .monospacedDigit()
                 Text(context.date, format: .dateTime.weekday(.wide).day().month(.wide))
@@ -56,7 +56,6 @@ private struct ClockPage: View {
     }
 
     private var timeFormat: Date.FormatStyle {
-        let base = Date.FormatStyle.dateTime.hour(.twoDigits(amPM: .omitted)).minute(.twoDigits)
-        return widget.showsSeconds ? base.second(.twoDigits) : base
+        TimeFormat.shared.style(seconds: widget.showsSeconds)
     }
 }

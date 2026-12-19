@@ -102,7 +102,7 @@ private struct MeetingRow: View {
     }
 
     private var detail: String {
-        let time = "\(meeting.start.formatted(date: .omitted, time: .shortened)) – \(meeting.end.formatted(date: .omitted, time: .shortened))"
+        let time = "\(TimeFormat.shared.string(meeting.start)) – \(TimeFormat.shared.string(meeting.end))"
         if meeting.start <= now { return "\(time) · Now" }
         let minutes = Int((meeting.start.timeIntervalSince(now) / 60).rounded(.up))
         if minutes < 60 { return "\(time) · in \(minutes)m" }
