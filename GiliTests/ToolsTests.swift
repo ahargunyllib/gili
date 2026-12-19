@@ -69,6 +69,49 @@ struct JobRunnerTests {
         #expect(island.tasks.isEmpty)
     }
 
+    @Test func aQueueRunsTwoAtATimeInOrder() async throws {
+        let island = Island()
+        let runner = JobRunner(island: island)
+        var gates: [CheckedContinuation<Void, Never>] = []
+        func download(_ name: String) -> Job {
+            runner.run("Download", symbol: "arrow.down", subtitle: name, queue: .downloads) { _ in
+                await withCheckedContinuation { gates.append($0) }
+                return JobOutput([URL(filePath: "/x/\(name)")])
+            }
+        }
+        let jobs = ["a", "b", "c", "d"].map(download)
+        #expect(jobs.map(\.state) == [.running, .running, .waiting, .waiting])
+        #expect(island.tasks.count == 2)
+
+        // Cancelling a waiting job takes it out of the line; it never starts.
+        jobs[2].cancel()
+        #expect(jobs[2].state == .cancelled)
+
+        try await waitUntil { gates.count == 2 }
+        gates.removeFirst().resume()
+        try await waitUntil { jobs[0].state != .running }
+        #expect(jobs[3].state == .running)
+        #expect(island.tasks.count == 2)
+
+        try await waitUntil { gates.count == 2 }
+        gates.forEach { $0.resume() }
+        try await waitUntil { jobs[1].state != .running && jobs[3].state != .running }
+        #expect(jobs[3].state == .done(JobOutput([URL(filePath: "/x/d")])))
+        #expect(island.tasks.isEmpty)
+    }
+
+    @Test func jobsOutsideAQueueNeverWait() {
+        let runner = JobRunner(island: Island())
+        let jobs = (0..<3).map { _ in
+            runner.run("Convert", symbol: "photo") { _ in
+                try await Task.sleep(for: .seconds(30))
+                return JobOutput()
+            }
+        }
+        #expect(jobs.allSatisfy { $0.state == .running })
+        jobs.forEach { $0.cancel() }
+    }
+
     @Test func toolFilesMatchTheirTypes() {
         let urls = [URL(filePath: "/x/a.pdf"), URL(filePath: "/x/b.png"), URL(filePath: "/x/c.txt")]
         #expect(ToolFiles.accepted(urls, by: [.pdf]).map(\.lastPathComponent) == ["a.pdf"])

@@ -113,7 +113,8 @@ final class MediaDownloader {
         )
         let folder = URL(filePath: arguments[arguments.firstIndex(of: "--paths")! + 1])
         link = ""
-        runner.run("Download", symbol: format == .video ? "arrow.down.circle" : "music.note") { progress in
+        let shown = (url.host() ?? "") + url.path()
+        runner.run("Download", symbol: format == .video ? "arrow.down.circle" : "music.note", subtitle: shown, queue: .downloads) { progress in
             defer { try? FileManager.default.removeItem(at: folder) }
             let file = Mutex<URL?>(nil)
             do {
@@ -182,7 +183,7 @@ struct MediaDownloaderPanel: View {
                         .buttonStyle(.islandProminent)
                         .disabled(!downloader.canDownload)
                 }
-                Text("Saves to Downloads. Progress shows in the island.")
+                Text("Saves to Downloads. Two run at a time, and the rest wait their turn.")
                     .font(.caption)
                     .foregroundStyle(.tertiary)
             }
