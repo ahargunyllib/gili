@@ -10,6 +10,47 @@ struct Meeting: Identifiable, Equatable {
     var color: NSColor?
     /// A Meet, Zoom or Teams link found in the event.
     var joinURL: URL?
+    var isAllDay = false
+}
+
+/// The five weeks the Calendar page shows, from this week's Monday.
+enum CalendarWeeks {
+    static let weekCount = 5
+
+    /// A calendar whose weeks start on Monday.
+    static func mondayCalendar(_ base: Calendar = .current) -> Calendar {
+        var calendar = base
+        calendar.firstWeekday = 2
+        return calendar
+    }
+
+    /// The 35 days, from this week's Monday.
+    static func days(around now: Date, calendar base: Calendar = .current) -> [Date] {
+        let calendar = mondayCalendar(base)
+        guard let monday = calendar.dateInterval(of: .weekOfYear, for: now)?.start else { return [] }
+        return (0..<(weekCount * 7)).compactMap { calendar.date(byAdding: .day, value: $0, to: monday) }
+    }
+
+    /// The days that have at least one event, as the start of each day.
+    static func busyDays(in events: [Meeting], calendar: Calendar = .current) -> Set<Date> {
+        var days: Set<Date> = []
+        for event in events {
+            var day = calendar.startOfDay(for: event.start)
+            // An event that runs over several days marks each of them.
+            while day < event.end {
+                days.insert(day)
+                guard let next = calendar.date(byAdding: .day, value: 1, to: day) else { break }
+                day = next
+            }
+        }
+        return days
+    }
+
+    /// The events from `day` on: from now when `day` is today, from its start otherwise.
+    static func events(_ events: [Meeting], from day: Date, now: Date, calendar: Calendar = .current) -> [Meeting] {
+        let start = max(calendar.startOfDay(for: day), now)
+        return events.filter { $0.end > start }
+    }
 }
 
 /// Reads today's events from every calendar. Read only: Gili never changes an event.
@@ -27,6 +68,8 @@ final class CalendarService {
     private(set) var state: State = .loading
     /// The rest of today's timed events, by start time.
     private(set) var meetings: [Meeting] = []
+    /// Every event that hasn't ended, through the end of the five weeks, by start time.
+    private(set) var events: [Meeting] = []
     /// Moved on every few seconds, so the countdown and the peek stay current.
     private(set) var now = Date()
 
@@ -95,9 +138,11 @@ final class CalendarService {
         now = .now
         let calendar = Calendar.current
         let dayEnd = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: now)) ?? now
-        let predicate = store.predicateForEvents(withStart: now.addingTimeInterval(-12 * 3600), end: dayEnd, calendars: nil)
-        meetings = store.events(matching: predicate)
-            .filter { !$0.isAllDay && $0.status != .canceled && $0.endDate > now }
+        let weeksEnd = CalendarWeeks.days(around: now).last.flatMap { calendar.date(byAdding: .day, value: 1, to: $0) } ?? dayEnd
+        // EventKit splits a long range itself, so one query covers the five weeks.
+        let predicate = store.predicateForEvents(withStart: now.addingTimeInterval(-12 * 3600), end: weeksEnd, calendars: nil)
+        events = store.events(matching: predicate)
+            .filter { $0.status != .canceled && $0.endDate > now }
             .map { event in
                 Meeting(
                     id: event.calendarItemIdentifier + "@\(event.startDate.timeIntervalSince1970)",
@@ -105,10 +150,12 @@ final class CalendarService {
                     start: event.startDate,
                     end: event.endDate,
                     color: event.calendar.flatMap { NSColor(cgColor: $0.cgColor) },
-                    joinURL: Self.joinURL(in: [event.url?.absoluteString, event.location, event.notes])
+                    joinURL: Self.joinURL(in: [event.url?.absoluteString, event.location, event.notes]),
+                    isAllDay: event.isAllDay
                 )
             }
             .sorted { $0.start < $1.start }
+        meetings = events.filter { !$0.isAllDay && $0.start < dayEnd }
         state = .ready
     }
 
@@ -157,20 +204,29 @@ final class CalendarService {
 }
 
 extension CalendarService {
-    /// A made-up day for render mode, with a meeting in eight minutes.
+    /// Made-up weeks for render mode, with a meeting in eight minutes.
     func loadSample() {
         // The first meeting starts on the hour, eight minutes from the made-up now.
-        let hour = Calendar.current.dateInterval(of: .hour, for: .now)?.end ?? .now
-        func meeting(_ id: String, _ title: String, at hours: Double, for minutes: Double, color: NSColor) -> Meeting {
-            let begin = hour.addingTimeInterval(hours * 3600)
-            return Meeting(id: id, title: title, start: begin, end: begin.addingTimeInterval(minutes * 60), color: color)
+        let calendar = Calendar.current
+        let hour = calendar.dateInterval(of: .hour, for: .now)?.end ?? .now
+        let today = calendar.startOfDay(for: hour)
+        func event(_ id: String, _ title: String, day: Int, hour clock: Double, for minutes: Double, color: NSColor, allDay: Bool = false) -> Meeting {
+            let base = calendar.date(byAdding: .day, value: day, to: today) ?? today
+            let begin = allDay ? base : base.addingTimeInterval(clock * 3600)
+            let end = allDay ? (calendar.date(byAdding: .day, value: 1, to: base) ?? base) : begin.addingTimeInterval(minutes * 60)
+            return Meeting(id: id, title: title, start: begin, end: end, color: color, isAllDay: allDay)
         }
         now = hour.addingTimeInterval(-8 * 60)
-        meetings = [
-            meeting("1", "Design review", at: 0, for: 30, color: .systemBlue),
-            meeting("2", "Lunch with Sari", at: 2, for: 60, color: .systemGreen),
-            meeting("3", "Weekly planning", at: 4, for: 45, color: .systemOrange),
+        let first = Meeting(id: "1", title: "Design review", start: hour, end: hour.addingTimeInterval(30 * 60), color: .systemBlue)
+        events = [
+            first,
+            event("2", "Lunch with Sari", day: 1, hour: 12, for: 60, color: .systemGreen),
+            event("3", "Weekly planning", day: 1, hour: 15, for: 45, color: .systemOrange),
+            event("4", "Dentist", day: 3, hour: 10, for: 30, color: .systemPink),
+            event("5", "Team offsite", day: 9, hour: 0, for: 0, color: .systemPurple, allDay: true),
+            event("6", "Quarterly review", day: 16, hour: 14, for: 90, color: .systemBlue),
         ]
+        meetings = [first]
         state = .ready
     }
 }

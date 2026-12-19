@@ -50,7 +50,7 @@ Each feature is a widget with its own tab. You choose which tabs show and in wha
 | Markets | Pinned symbols (off by default), price alert pops | IDX, US and crypto prices; click one for its chart and numbers |
 | Tools | Progress of a long job, a pop when it's done | Download media, PDF tools, image and video convert, OCR, QR, color picker |
 | Focus | The running timer | A Pomodoro timer |
-| Calendar | "Standup · 8m", a Join pop at the start | The rest of today's meetings |
+| Calendar | "Standup · 8m", a Join pop at the start | A five-week grid from this Monday with a dot on each busy day, and the events from the day you click |
 | Prayer | "Asr · 12m", a pop at the time | Today's five times and sunrise |
 | Water | A reminder pop with a **+1 glass** button | Today's progress and the last 7 days |
 | Battery | Low battery, charger, AirPods and volume pops | |

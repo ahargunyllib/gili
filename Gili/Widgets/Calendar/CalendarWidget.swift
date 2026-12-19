@@ -45,6 +45,8 @@ final class CalendarWidget: GiliWidget {
 
 private struct CalendarPage: View {
     let service: CalendarService
+    /// The day the list starts at. Nil: today.
+    @State private var selectedDay: Date?
 
     var body: some View {
         switch service.state {
@@ -52,20 +54,152 @@ private struct CalendarPage: View {
             ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
         case .unavailable(let message):
             WidgetUnavailableView(title: "Calendar unavailable", message: message, symbol: "calendar")
-        case .ready where service.meetings.isEmpty:
-            WidgetUnavailableView(title: "Nothing left today", message: "No more meetings on your calendars.", symbol: "calendar")
         case .ready:
+            HStack(alignment: .top, spacing: 18) {
+                MonthGrid(service: service, selectedDay: $selectedDay)
+                    .frame(width: 210)
+                EventList(service: service, from: selectedDay ?? service.now)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .onChange(of: Calendar.current.startOfDay(for: service.now)) { selectedDay = nil }
+        }
+    }
+}
+
+/// Today's date over a five-week grid from this Monday, with a dot under each day that has
+/// an event. Clicking a day starts the list there.
+private struct MonthGrid: View {
+    let service: CalendarService
+    @Binding var selectedDay: Date?
+
+    var body: some View {
+        let calendar = Calendar.current
+        let today = calendar.startOfDay(for: service.now)
+        let days = CalendarWeeks.days(around: service.now)
+        let busy = CalendarWeeks.busyDays(in: service.events)
+        let selected = selectedDay.map(calendar.startOfDay(for:)) ?? today
+
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 8) {
+                Text(service.now.formatted(.dateTime.day()))
+                    .font(.system(size: 26, weight: .semibold))
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(service.now.formatted(.dateTime.weekday(.wide)))
+                        .font(.callout.weight(.semibold))
+                    Text(service.now.formatted(.dateTime.month(.wide).year()))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+            }
+            Grid(horizontalSpacing: 2, verticalSpacing: 1) {
+                GridRow {
+                    ForEach(Array(Self.weekdayLetters.enumerated()), id: \.offset) { _, letter in
+                        Text(letter)
+                            .font(.caption2.weight(.semibold))
+                            .foregroundStyle(.tertiary)
+                            .frame(maxWidth: .infinity)
+                    }
+                }
+                ForEach(0..<CalendarWeeks.weekCount, id: \.self) { week in
+                    GridRow {
+                        ForEach(days[(week * 7)..<min(week * 7 + 7, days.count)], id: \.self) { day in
+                            DayCell(
+                                day: day,
+                                isToday: day == today,
+                                isSelected: day == selected,
+                                isPast: day < today,
+                                isBusy: busy.contains(day)
+                            ) {
+                                selectedDay = day == today ? nil : day
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    /// M T W T F S S, in the order of a Monday week.
+    static var weekdayLetters: [String] {
+        let symbols = Calendar.current.veryShortStandaloneWeekdaySymbols
+        return Array(symbols[1...] + symbols[..<1])
+    }
+}
+
+private struct DayCell: View {
+    let day: Date
+    let isToday: Bool
+    let isSelected: Bool
+    let isPast: Bool
+    let isBusy: Bool
+    let select: () -> Void
+
+    var body: some View {
+        Button(action: select) {
+            VStack(spacing: 1) {
+                Text(day.formatted(.dateTime.day()))
+                    .font(.caption.monospacedDigit().weight(isToday ? .bold : .regular))
+                    .foregroundStyle(isPast ? .tertiary : .primary)
+                    .frame(width: 22, height: 20)
+                    .background {
+                        if isSelected {
+                            Circle().fill(isToday ? Color.accentColor.opacity(0.9) : .white.opacity(0.18))
+                        } else if isToday {
+                            Circle().stroke(.white.opacity(0.5), lineWidth: 1)
+                        }
+                    }
+                Circle()
+                    .fill(isBusy ? Color.secondary : .clear)
+                    .frame(width: 3, height: 3)
+            }
+            .frame(maxWidth: .infinity)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .disabled(isPast)
+    }
+}
+
+/// The events from a day to the end of the five weeks, under a heading for each day.
+private struct EventList: View {
+    let service: CalendarService
+    let from: Date
+
+    var body: some View {
+        let calendar = Calendar.current
+        let shown = CalendarWeeks.events(service.events, from: from, now: service.now)
+        let groups = Dictionary(grouping: shown) { calendar.startOfDay(for: max($0.start, calendar.startOfDay(for: from))) }
+        let days = groups.keys.sorted()
+
+        if shown.isEmpty {
+            WidgetUnavailableView(title: "Nothing coming up", message: "No events in the next five weeks.", symbol: "calendar")
+        } else {
             ScrollView {
                 VStack(alignment: .leading, spacing: 6) {
-                    ForEach(service.meetings) { meeting in
-                        MeetingRow(meeting: meeting, now: service.now, isNext: meeting.id == service.next?.id) {
-                            service.join(meeting)
+                    ForEach(days, id: \.self) { day in
+                        Text(Self.heading(for: day, now: service.now))
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(.secondary)
+                            .padding(.top, day == days.first ? 0 : 6)
+                        ForEach(groups[day] ?? []) { meeting in
+                            MeetingRow(meeting: meeting, now: service.now, isNext: meeting.id == service.next?.id) {
+                                service.join(meeting)
+                            }
                         }
                     }
                 }
             }
             .scrollIndicators(.never)
+            .id(calendar.startOfDay(for: from))
         }
+    }
+
+    /// "Today", "Tomorrow", or "Mon 21 Dec".
+    static func heading(for day: Date, now: Date) -> String {
+        let calendar = Calendar.current
+        if calendar.isDate(day, inSameDayAs: now) { return "Today" }
+        if let tomorrow = calendar.date(byAdding: .day, value: 1, to: now), calendar.isDate(day, inSameDayAs: tomorrow) { return "Tomorrow" }
+        return day.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated))
     }
 }
 
@@ -102,6 +236,7 @@ private struct MeetingRow: View {
     }
 
     private var detail: String {
+        if meeting.isAllDay { return "All day" }
         let time = "\(TimeFormat.shared.string(meeting.start)) – \(TimeFormat.shared.string(meeting.end))"
         if meeting.start <= now { return "\(time) · Now" }
         let minutes = Int((meeting.start.timeIntervalSince(now) / 60).rounded(.up))
