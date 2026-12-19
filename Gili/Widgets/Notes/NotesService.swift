@@ -28,6 +28,8 @@ final class NotesService {
     private var capturingFromHotKey = false
     /// The clipboard's change count at the last pre-fill, so one copied link is offered once.
     private var lastPasteboardChange = -1
+    /// True in render mode: the made-up notes stay, and the folder and clipboard aren't read.
+    private var showsSample = false
 
     static let defaultFolder = URL.documentsDirectory.appending(path: "Gili", directoryHint: .isDirectory).path
 
@@ -48,6 +50,7 @@ final class NotesService {
     }
 
     func reload() {
+        guard !showsSample else { return }
         notes = inbox.notes()
     }
 
@@ -63,6 +66,7 @@ final class NotesService {
 
     /// Pre-fills the link from the clipboard, once per copy, and asks for focus.
     func beginCapture() {
+        guard !showsSample else { return }
         let pasteboard = NSPasteboard.general
         if draft.isEmpty && draftLink == nil && pasteboard.changeCount != lastPasteboardChange {
             lastPasteboardChange = pasteboard.changeCount
@@ -145,5 +149,18 @@ final class NotesService {
               let scheme = url.scheme?.lowercased(), scheme == "http" || scheme == "https",
               url.host() != nil else { return nil }
         return url
+    }
+}
+
+extension NotesService {
+    /// Made-up notes for render mode.
+    func loadSample() {
+        showsSample = true
+        notes = [
+            Note(lineIndex: 0, text: "Book the dentist for next week", date: "2026-12-19", isDone: false),
+            Note(lineIndex: 1, text: "Island idea: show the tide times #gili", date: "2026-12-18", isDone: false),
+            Note(lineIndex: 2, text: "Read later", link: URL(string: "https://example.com/slow-software"), linkTitle: "In praise of slow software", date: "2026-12-17", isDone: false),
+            Note(lineIndex: 3, text: "Return the library books", date: "2026-12-16", isDone: true),
+        ]
     }
 }

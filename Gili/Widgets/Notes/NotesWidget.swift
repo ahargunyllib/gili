@@ -236,3 +236,7 @@ private struct NotesSettings: View {
         }
     }
 }
+
+extension NotesWidget {
+    func loadSample() { service.loadSample() }
+}

@@ -140,3 +140,30 @@ final class SystemService {
         )
     }
 }
+
+extension SystemService {
+    /// Made-up readings for render mode.
+    func loadSample() {
+        let gib: UInt64 = 1 << 30
+        snapshot = SystemSnapshot(
+            cores: [0.42, 0.35, 0.61, 0.28, 0.12, 0.09, 0.15, 0.07, 0.05, 0.04],
+            cpu: 0.22,
+            gpu: 0.18,
+            memoryUsed: 11 * gib,
+            memoryTotal: 16 * gib,
+            networkIn: 1_400_000,
+            networkOut: 220_000,
+            topProcesses: [
+                .init(pid: 101, name: "Xcode", cpuPercent: 64),
+                .init(pid: 102, name: "Safari", cpuPercent: 18),
+                .init(pid: 103, name: "Music", cpuPercent: 6),
+            ]
+        )
+        history = (0..<Self.historyLength).map { second in
+            let wave = (sin(Double(second) / 6) + 1) / 2
+            return SystemHistoryPoint(time: .now.addingTimeInterval(Double(second - Self.historyLength)), cpu: 0.12 + 0.2 * wave, gpu: 0.08 + 0.15 * (1 - wave))
+        }
+        disk = (used: 310 * gib, total: 494 * gib)
+        battery = BatteryReading(percent: 82, onCharger: false, isCharging: false)
+    }
+}

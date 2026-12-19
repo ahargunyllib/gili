@@ -39,6 +39,9 @@ protocol GiliWidget: AnyObject, Identifiable where ID == String {
     @ViewBuilder func page() -> Page
     /// The widget's section in Settings.
     @ViewBuilder func settings() -> SettingsSection
+
+    /// Fills the widget with made-up data, for render mode. The widget isn't started then.
+    func loadSample()
 }
 
 extension GiliWidget {
@@ -47,6 +50,7 @@ extension GiliWidget {
     var keyCommands: [KeyCommand] { [] }
 
     func settings() -> EmptyView { EmptyView() }
+    func loadSample() {}
 
     /// The page, type-erased, for the tab view.
     var pageView: AnyView { AnyView(page()) }

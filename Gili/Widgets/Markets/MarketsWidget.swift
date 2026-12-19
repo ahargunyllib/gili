@@ -356,3 +356,7 @@ enum MarketFormat {
         "Rp " + value.formatted(.number.notation(.compactName).precision(.significantDigits(1...4)).locale(Locale(identifier: "en_US")))
     }
 }
+
+extension MarketsWidget {
+    func loadSample() { service.loadSample() }
+}

@@ -147,3 +147,11 @@ extension PrayerPlace {
         }.joined(separator: " ")
     }
 }
+
+extension PrayerService {
+    /// Twelve minutes before the next prayer, so the countdown peek shows. For render mode.
+    func loadSample() {
+        guard let next = Self.nextPrayer(after: .now, at: place) else { return }
+        now = next.time.addingTimeInterval(-12 * 60)
+    }
+}

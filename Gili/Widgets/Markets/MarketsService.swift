@@ -332,3 +332,32 @@ final class MarketsService {
         }
     }
 }
+
+extension MarketsService {
+    /// Made-up prices for every symbol, for render mode. Peek is on so it can be drawn.
+    func loadSample() {
+        for (index, symbol) in watchlist.values.flatMap({ $0 }).sorted().enumerated() {
+            let known: [String: Double] = [
+                "BBCA.JK": 9_350, "BBRI.JK": 4_120, "^JKSE": 7_180, "AAPL": 228,
+                "NVDA": 141, "^GSPC": 5_960, "BTC-USD": 98_400, "ETH-USD": 3_610,
+            ]
+            let base = known[symbol] ?? 100
+            let drift = index.isMultiple(of: 3) ? -0.011 : 0.014
+            let points: [Double] = (0..<48).map { step in
+                let trend = drift * Double(step) / 48
+                let wobble = 0.003 * sin(Double(step + index) / 3)
+                return base * (1 + trend + wobble)
+            }
+            rows[symbol] = .ready(MarketQuote(
+                symbol: symbol,
+                name: nil,
+                currency: symbol.hasSuffix(".JK") || symbol == "^JKSE" ? "IDR" : "USD",
+                price: points.last ?? base,
+                previousClose: base,
+                decimals: 2,
+                points: points
+            ))
+        }
+        peekEnabled = true
+    }
+}

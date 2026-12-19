@@ -17,7 +17,7 @@ final class ShortcutSlot {
 
     /// `fallback` tells the owner what to do when the shortcut is taken, like
     /// "Use the Notes tab instead."
-    init(key: String, default defaultCombo: HotKeyCombo, fallback: String, defaults: UserDefaults = .standard, action: @escaping () -> Void) {
+    init(key: String, default defaultCombo: HotKeyCombo, fallback: String, defaults: UserDefaults = RuntimeEnvironment.defaults, action: @escaping () -> Void) {
         self.key = key
         self.defaults = defaults
         self.defaultCombo = defaultCombo

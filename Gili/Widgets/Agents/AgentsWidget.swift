@@ -155,3 +155,7 @@ private struct AgentsSettings: View {
         Task { await service.refresh() }
     }
 }
+
+extension AgentsWidget {
+    func loadSample() { service.loadSample() }
+}

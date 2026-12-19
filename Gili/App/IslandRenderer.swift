@@ -1,0 +1,84 @@
+import AppKit
+import SwiftUI
+
+/// Render mode: `Gili --render <folder>` draws every island state into PNG files, then quits.
+/// The states are closed, each peek, a pop and each page. Widgets show made-up data from
+/// `loadSample()`, and settings come from an empty set, so nothing personal is drawn.
+struct IslandRenderer {
+    let island: Island
+    let host: WidgetHost
+    let settings: AppSettings
+
+    /// A 14-inch MacBook Pro's notch, so every picture has the same size.
+    static let geometry = NotchGeometry(
+        screenFrame: CGRect(x: 0, y: 0, width: 1512, height: 982),
+        notchFrame: CGRect(x: 663, y: 950, width: 186, height: 32)
+    )
+
+    /// Writes the pictures and returns the file names, in the order they were drawn.
+    func render(to folder: URL) throws -> [String] {
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        for widget in host.widgets { widget.loadSample() }
+        island.close()
+        var written: [String] = []
+
+        func draw(_ name: String) throws {
+            try write(image(), to: folder.appending(path: "\(name).png"))
+            written.append("\(name).png")
+        }
+
+        let peeks = host.peekCandidates
+        island.widgetPeeks = { [] }
+        try draw("closed")
+        for peek in peeks {
+            island.widgetPeeks = { [peek] }
+            try draw("peek-\(peek.widgetID ?? "task")")
+        }
+        island.widgetPeeks = { [] }
+
+        island.pop(Self.samplePop)
+        try draw("pop")
+        island.dismissPop()
+
+        for widget in host.tabWidgets {
+            island.open(tab: widget.id)
+            try draw("page-\(widget.id)")
+        }
+        island.close()
+        return written
+    }
+
+    static let samplePop = Pop(
+        symbol: "drop.fill",
+        title: "Time for water",
+        detail: "3 of 8 glasses today",
+        duration: .seconds(30),
+        action: PopAction(title: "+1 glass") {}
+    )
+
+    /// Draws the island through an offscreen window, so AppKit-backed controls like sliders
+    /// draw too. `ImageRenderer` leaves those as placeholders.
+    private func image() throws -> NSBitmapImageRep {
+        let geometry = Self.geometry
+        let size = IslandMetrics.size(for: island.mode, geometry: geometry, layout: settings.layout, peekBelow: island.peekHasBelow)
+        let view = NSHostingView(rootView: IslandView(island: island, host: host, settings: settings, geometry: geometry))
+        view.frame = CGRect(origin: .zero, size: size)
+        let window = NSWindow(contentRect: view.frame, styleMask: .borderless, backing: .buffered, defer: false)
+        window.isOpaque = false
+        window.backgroundColor = .clear
+        window.contentView = view
+        view.layoutSubtreeIfNeeded()
+        guard let bitmap = view.bitmapImageRepForCachingDisplay(in: view.bounds) else { throw RenderError.noImage }
+        view.cacheDisplay(in: view.bounds, to: bitmap)
+        return bitmap
+    }
+
+    private func write(_ bitmap: NSBitmapImageRep, to url: URL) throws {
+        guard let data = bitmap.representation(using: .png, properties: [:]) else { throw RenderError.noImage }
+        try data.write(to: url)
+    }
+
+    enum RenderError: Error {
+        case noImage
+    }
+}

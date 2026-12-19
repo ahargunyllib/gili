@@ -155,3 +155,22 @@ final class CalendarService {
         return nil
     }
 }
+
+extension CalendarService {
+    /// A made-up day for render mode, with a meeting in eight minutes.
+    func loadSample() {
+        // The first meeting starts on the hour, eight minutes from the made-up now.
+        let hour = Calendar.current.dateInterval(of: .hour, for: .now)?.end ?? .now
+        func meeting(_ id: String, _ title: String, at hours: Double, for minutes: Double, color: NSColor) -> Meeting {
+            let begin = hour.addingTimeInterval(hours * 3600)
+            return Meeting(id: id, title: title, start: begin, end: begin.addingTimeInterval(minutes * 60), color: color)
+        }
+        now = hour.addingTimeInterval(-8 * 60)
+        meetings = [
+            meeting("1", "Design review", at: 0, for: 30, color: .systemBlue),
+            meeting("2", "Lunch with Sari", at: 2, for: 60, color: .systemGreen),
+            meeting("3", "Weekly planning", at: 4, for: 45, color: .systemOrange),
+        ]
+        state = .ready
+    }
+}

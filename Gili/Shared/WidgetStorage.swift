@@ -2,12 +2,13 @@ import Foundation
 
 /// One widget's own settings and files.
 /// Settings go in UserDefaults under `<widget-id>.<key>`.
-/// Files go in `~/Library/Application Support/Gili/<widget-id>/`.
+/// Files go in `~/Library/Application Support/Gili/<widget-id>/`. Render mode swaps both
+/// for empty scratch places, see `RuntimeEnvironment`.
 struct WidgetStorage {
     let widgetID: String
-    var defaults: UserDefaults = .standard
+    var defaults: UserDefaults
 
-    init(widgetID: String, defaults: UserDefaults = .standard) {
+    init(widgetID: String, defaults: UserDefaults = RuntimeEnvironment.defaults) {
         self.widgetID = widgetID
         self.defaults = defaults
     }
@@ -42,8 +43,7 @@ struct WidgetStorage {
 
     /// The widget's folder in Application Support, created on first use.
     var directory: URL {
-        let url = URL.applicationSupportDirectory
-            .appending(path: "Gili", directoryHint: .isDirectory)
+        let url = RuntimeEnvironment.filesRoot
             .appending(path: widgetID, directoryHint: .isDirectory)
         try? FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
         return url
