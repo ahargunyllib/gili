@@ -48,18 +48,55 @@ final class MarketsWidget: GiliWidget {
 private struct MarketsPage: View {
     let service: MarketsService
 
+    enum Screen: Equatable {
+        case list
+        case detail(String)
+        case add(MarketGroup)
+    }
+
+    @State private var screen = Screen.list
+    @State private var editing: MarketGroup?
+
     var body: some View {
+        switch screen {
+        case .list:
+            list
+        case .detail(let symbol):
+            StockDetail(service: service, symbol: symbol) { screen = .list }
+        case .add(let group):
+            SymbolSearch(service: service, group: group) { screen = .list }
+        }
+    }
+
+    private var list: some View {
         HStack(alignment: .top, spacing: 10) {
             ForEach(MarketGroup.allCases) { group in
+                let isEditing = editing == group
                 VStack(alignment: .leading, spacing: 8) {
-                    Text(group.title)
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(.secondary)
+                    HStack(spacing: 2) {
+                        Text(group.title)
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(.secondary)
+                        Spacer(minLength: 4)
+                        HeaderButton(symbol: "plus", help: "Add to \(group.title)") { screen = .add(group) }
+                        HeaderButton(symbol: isEditing ? "checkmark" : "pencil", help: isEditing ? "Done" : "Edit \(group.title)") {
+                            editing = isEditing ? nil : group
+                        }
+                    }
                     ForEach(service.symbols(in: group), id: \.self) { symbol in
-                        QuoteRow(symbol: symbol, row: service.rows[symbol] ?? .loading, rupiah: service.rupiah[symbol])
+                        if isEditing {
+                            EditRow(symbol: symbol, service: service, group: group)
+                        } else {
+                            QuoteRow(symbol: symbol, row: service.rows[symbol] ?? .loading, rupiah: service.rupiah[symbol], service: service)
+                                .contentShape(Rectangle())
+                                .onTapGesture {
+                                    Usage.record("markets", "Open detail")
+                                    screen = .detail(symbol)
+                                }
+                        }
                     }
                     if service.symbols(in: group).isEmpty {
-                        Text("Add symbols in Settings.")
+                        Text("Press + to add a symbol.")
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     }
@@ -73,10 +110,85 @@ private struct MarketsPage: View {
     }
 }
 
+/// A small icon button for a card's header.
+private struct HeaderButton: View {
+    let symbol: String
+    let help: String
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: symbol)
+                .font(.system(size: 10, weight: .semibold))
+                .foregroundStyle(.secondary)
+                .frame(width: 18, height: 18)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .help(help)
+    }
+}
+
+/// A row while its group is in edit mode: remove, and move up or down.
+private struct EditRow: View {
+    let symbol: String
+    let service: MarketsService
+    let group: MarketGroup
+
+    var body: some View {
+        let list = service.symbols(in: group)
+        HStack(spacing: 6) {
+            Button {
+                service.remove(symbol)
+            } label: {
+                Image(systemName: "minus.circle.fill")
+                    .foregroundStyle(.red)
+            }
+            .buttonStyle(.plain)
+            .help("Remove")
+            Text(MarketFormat.label(symbol))
+                .font(.callout.weight(.medium))
+                .lineLimit(1)
+            Spacer(minLength: 2)
+            HeaderButton(symbol: "chevron.up", help: "Move up") { service.move(symbol, by: -1) }
+                .disabled(list.first == symbol)
+            HeaderButton(symbol: "chevron.down", help: "Move down") { service.move(symbol, by: 1) }
+                .disabled(list.last == symbol)
+        }
+        .frame(height: 30)
+    }
+}
+
+/// The day's change. A click switches every pill between percent and points.
+struct ChangePill: View {
+    let points: Double?
+    let percent: Double?
+    let decimals: Int
+    let service: MarketsService
+
+    var body: some View {
+        Button {
+            service.showsPoints.toggle()
+        } label: {
+            Text(service.showsPoints ? MarketFormat.points(points, decimals: decimals) : MarketFormat.change(percent))
+                .font(.caption2.weight(.medium).monospacedDigit())
+                .foregroundStyle(MarketFormat.tint(percent))
+                .lineLimit(1)
+                .padding(.horizontal, 5)
+                .padding(.vertical, 1)
+                .background(MarketFormat.tint(percent).opacity(0.15), in: Capsule())
+                .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .help(service.showsPoints ? "Show percent" : "Show points")
+    }
+}
+
 private struct QuoteRow: View {
     let symbol: String
     let row: MarketRow
     let rupiah: Double?
+    let service: MarketsService
 
     var body: some View {
         HStack(alignment: .center, spacing: 6) {
@@ -109,12 +221,11 @@ private struct QuoteRow: View {
                         .font(.callout.monospacedDigit())
                         .lineLimit(1)
                         .minimumScaleFactor(0.7)
-                    Text(MarketFormat.change(quote.changePercent))
-                        .font(.caption2.monospacedDigit())
-                        .foregroundStyle(MarketFormat.tint(quote.changePercent))
+                    ChangePill(points: quote.changePoints, percent: quote.changePercent, decimals: quote.decimals, service: service)
                 }
             }
         }
+        .frame(height: 30)
     }
 }
 
@@ -214,6 +325,18 @@ enum MarketFormat {
 
     static func price(_ value: Double, decimals: Int) -> String {
         value.formatted(.number.precision(.fractionLength(max(0, min(decimals, 4)))).locale(Locale(identifier: "en_US")))
+    }
+
+    /// "+125", "−0.42", or "–" without a previous close.
+    static func points(_ value: Double?, decimals: Int) -> String {
+        guard let value else { return "–" }
+        let sign = value > 0 ? "+" : value < 0 ? "−" : ""
+        return sign + price(abs(value), decimals: decimals)
+    }
+
+    /// "12.3M" for a volume.
+    static func volume(_ value: Double) -> String {
+        value.formatted(.number.notation(.compactName).precision(.significantDigits(1...3)).locale(Locale(identifier: "en_US")))
     }
 
     /// "+1.23%", "−0.40%", or "–" without a previous close.
