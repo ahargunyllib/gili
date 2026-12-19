@@ -43,6 +43,7 @@ Each feature is a widget with its own tab. You choose which tabs show and in wha
 | Music | Album art, audio bars, the lyric line (the title and artist between lines) | Track, progress, controls, lyrics |
 | Shelf | | Files you dropped on the island, ready to drag out again |
 | Notes | | A one-line capture (⌥⌘N) that appends to a Markdown inbox. Removing a note, a shelf file or a copied text shows **Undo** for 5 seconds |
+| Tasks | | A small to-do list: Enter adds a task, done ones sink below, **Clear done**, and the count done today |
 | Clipboard | | The last 30 copied texts, in memory only |
 | AI | Limit notices you turn on in Settings | T3 Code cost, Claude limits, OpenRouter balance, Anthropic spend, and a card per coding tool (Codex, Antigravity) |
 | Agents | "Needs you" when a T3 Code agent waits on you | Running threads, then the ones that finished today |
