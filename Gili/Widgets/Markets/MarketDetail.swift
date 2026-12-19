@@ -309,7 +309,7 @@ extension MarketFormat {
     /// "14:35" on the one-day chart, "12 Dec" on the longer ones.
     static func moment(_ date: Date, range: ChartRange) -> String {
         switch range {
-        case .day: date.formatted(date: .omitted, time: .shortened)
+        case .day: TimeFormat.shared.string(date)
         case .month: date.formatted(.dateTime.day().month(.abbreviated).hour().minute())
         case .sixMonths, .year: date.formatted(.dateTime.day().month(.abbreviated).year())
         }

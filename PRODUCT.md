@@ -247,7 +247,7 @@ Not picked: themes, Phone drop and paired phones, Now Playing from any app (it s
 - **Stock detail.** Clicking a row on the Markets page opens its detail.
   - **Chart:** 1D, 1M, 6M and 1Y. Pointing at the chart reads the price at that moment.
   - **Numbers:** open, high, low, volume, and the 52-week high and low, from Yahoo's chart `meta`. Market cap and value traded show only if a source gives them without a sign-in.
-  - **Edit:** **Add** searches symbols by code or name (Yahoo search). **Edit** removes symbols and changes their order.
+  - **Edit:** each group's **+** searches symbols by code or name (Yahoo search) and adds one to that group. Its pencil removes symbols and changes their order.
   - **Change pill:** a click on one switches every pill between percent and points.
   - **Done when:** BBCA.JK, AAPL and BTC-USD each show a 1Y chart and their numbers.
 - **Volume pop.** When the output volume changes or is muted, a short pop shows the level as a bar. It's a switch in the Battery widget's settings, on by default.
