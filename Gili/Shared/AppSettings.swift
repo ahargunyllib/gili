@@ -161,6 +161,8 @@ final class AppSettings {
     var accent: Accent { didSet { save(accent.rawValue, "accent") } }
     var surface: Surface { didSet { save(surface.rawValue, "surface") } }
     var motion: Motion { didSet { save(motion.rawValue, "motion") } }
+    /// What the closed island shows when nothing is live.
+    var idleLook: IdleLook { didSet { save(idleLook.rawValue, "idleLook") } }
 
     // MARK: General
 
@@ -211,6 +213,7 @@ final class AppSettings {
         accent = read("accent", .white)
         surface = read("surface", .black)
         motion = read("motion", .regular)
+        idleLook = read("idleLook", .plain)
         openTrigger = read("openTrigger", .hover)
         firstTab = read("firstTab", .last)
         popLength = read("popLength", .regular)
@@ -251,6 +254,7 @@ final class AppSettings {
         accent = fresh.accent
         surface = fresh.surface
         motion = fresh.motion
+        idleLook = fresh.idleLook
         openTrigger = fresh.openTrigger
         openDelay = fresh.openDelay
         closeDelay = fresh.closeDelay

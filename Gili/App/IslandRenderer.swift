@@ -2,7 +2,7 @@ import AppKit
 import SwiftUI
 
 /// Render mode: `Gili --render <folder>` draws every island state into PNG files, then quits.
-/// The states are closed, each peek, a pop and each page. Widgets show made-up data from
+/// The states are closed, each peek, each idle look, a pop and each page. Widgets show made-up data from
 /// `loadSample()`, and settings come from an empty set, so nothing personal is drawn.
 struct IslandRenderer {
     let island: Island
@@ -33,6 +33,11 @@ struct IslandRenderer {
         for peek in peeks {
             island.widgetPeeks = { [peek] }
             try draw("peek-\(peek.widgetID ?? "task")")
+        }
+        for look in IdleLook.allCases {
+            guard let idle = look.candidate(geometry: { Self.geometry }) else { continue }
+            island.widgetPeeks = { [idle] }
+            try draw("idle-\(look.rawValue)")
         }
         island.widgetPeeks = { [] }
 

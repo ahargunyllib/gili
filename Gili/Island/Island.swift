@@ -23,6 +23,8 @@ enum PeekPriority {
     static let nowPlaying = 100
     /// Pinned market symbols, only when turned on. Below everything in PRODUCT.md's list.
     static let markets = 50
+    /// The idle look from Settings › Appearance. Anything live wins over it.
+    static let idle = 1
 }
 
 /// One live thing for the closed island: a view on each side of the notch, and

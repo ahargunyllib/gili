@@ -43,6 +43,9 @@ struct AppearanceSettings: View {
                     ForEach(AppSettings.Motion.allCases) { Text($0.label).tag($0) }
                 }
                 .pickerStyle(.segmented)
+                Picker("When idle", selection: $settings.idleLook) {
+                    ForEach(IdleLook.allCases) { Text($0.label).tag($0) }
+                }
             }
 
             Section {

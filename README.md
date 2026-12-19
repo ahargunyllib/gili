@@ -57,6 +57,8 @@ Each feature is a widget with its own tab. You choose which tabs show and in wha
 
 Only one thing shows in the peek at a time. A pop comes first, then a running task, an agent that needs you, a meeting, a prayer countdown, Now Playing, and pinned market symbols.
 
+When nothing is live, the island is the plain notch. Settings › Appearance › When idle can show a look there instead: **Clock** (the time and a battery ring), **Eyes** (a pair of eyes that follows the pointer), or **Status** (the date and time, the volume and the battery).
+
 ### Keys
 
 ⌥⌘G opens the island from any app, with the keyboard. Press it again to close. After a click on the island, its keys work too.
@@ -124,7 +126,7 @@ make run
 
 This builds the Debug app into `build/`, quits the running copy and opens the new one. To keep a copy in `/Applications`, where Spotlight finds it, run `make install`. Gili has no Dock icon: look for it in the notch and in the menu bar.
 
-To draw every island state with made-up data, run `make render`. It writes PNG files of the closed island, each peek, a pop and each page into `build/renders/`, then quits. It reads none of your own data. The app does the same with `Gili --render <folder>`.
+To draw every island state with made-up data, run `make render`. It writes PNG files of the closed island, each peek, each idle look, a pop and each page into `build/renders/`, then quits. It reads none of your own data. The app does the same with `Gili --render <folder>`.
 
 Builds are signed with the owner's certificate, so macOS keeps its permissions across rebuilds. To build with your own team or without signing, see [CONTRIBUTING.md](CONTRIBUTING.md#signing).
 

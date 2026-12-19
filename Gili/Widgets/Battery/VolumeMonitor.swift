@@ -118,6 +118,15 @@ final class VolumeMonitor {
         )
     }
 
+    /// The default output device's volume now, or nil when it has no volume control.
+    static func current() -> VolumeReading? {
+        var id = AudioObjectID(kAudioObjectUnknown)
+        var size = UInt32(MemoryLayout<AudioObjectID>.size)
+        guard AudioObjectGetPropertyData(AudioObjectID(kAudioObjectSystemObject), &defaultDeviceAddress, 0, nil, &size, &id) == noErr,
+              id != kAudioObjectUnknown else { return nil }
+        return read(id)
+    }
+
     /// The device's volume and mute, or nil for a device without a volume control.
     private static func read(_ device: AudioObjectID) -> VolumeReading? {
         var level = Float32(0)

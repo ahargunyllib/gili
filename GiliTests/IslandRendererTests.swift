@@ -35,7 +35,7 @@ struct IslandRendererTests {
 
         let names = try renderer.render(to: folder)
 
-        #expect(names == ["closed.png", "peek-sample.png", "pop.png", "page-sample.png"])
+        #expect(names == ["closed.png", "peek-sample.png", "idle-clock.png", "idle-eyes.png", "idle-status.png", "pop.png", "page-sample.png"])
         #expect(widget.samples == 1)
         #expect(island.mode == .closed)
         let closed = try #require(NSImage(contentsOf: folder.appending(path: "closed.png")))
