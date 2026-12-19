@@ -347,7 +347,7 @@ final class AIUsageService {
 }
 
 extension AIUsageService {
-    /// Made-up usage for render mode: a month of T3 Code and the Claude plan windows.
+    /// Made-up usage for render mode: a month of T3 Code, the Claude windows and a Codex card.
     func loadSample() {
         showsSample = true
         let calendar = Calendar.current
@@ -375,5 +375,16 @@ extension AIUsageService {
         ))
         openRouter = .ready(OpenRouterCredits(totalCredits: 20, totalUsage: 7.35, fetchedAt: .now))
         anthropic = .ready(AnthropicSpend(monthUsd: 42.18, through: .now, fetchedAt: .now))
+        setUpPlans = [CodexPlan()]
+        needsSignIn = []
+        plans = ["codex": .ready(PlanUsage(
+            plan: "Plus",
+            limits: [
+                PlanLimit(id: "primary", title: "5-hour", percent: 21, resetsAt: .now.addingTimeInterval(3 * 3600.0)),
+                PlanLimit(id: "secondary", title: "Weekly", percent: 47, resetsAt: .now.addingTimeInterval(4 * 86_400.0)),
+            ],
+            balance: nil,
+            fetchedAt: .now
+        ))]
     }
 }
