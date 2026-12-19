@@ -115,6 +115,10 @@ private struct PopView: View {
                 }
                 .lineLimit(1)
                 Spacer(minLength: 8)
+                if let level = pop.level {
+                    LevelBar(level: level)
+                        .frame(width: 120, height: 6)
+                }
                 if let action = pop.action {
                     Button(action.title) { island.performPopAction() }
                         .buttonStyle(.islandProminent)
@@ -123,6 +127,23 @@ private struct PopView: View {
             .padding(.horizontal, 18)
             .frame(maxHeight: .infinity)
         }
+    }
+}
+
+/// A pop's level, like the volume.
+private struct LevelBar: View {
+    let level: Double
+
+    var body: some View {
+        GeometryReader { proxy in
+            ZStack(alignment: .leading) {
+                Capsule().fill(.white.opacity(0.15))
+                Capsule()
+                    .fill(.tint)
+                    .frame(width: proxy.size.width * min(max(level, 0), 1))
+            }
+        }
+        .animation(.spring(duration: 0.2), value: level)
     }
 }
 
