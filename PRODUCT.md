@@ -254,7 +254,7 @@ Not picked: themes, Phone drop and paired phones, Now Playing from any app (it s
 - **24-hour clock.** A choice in Settings › General that every time in Gili follows: Follow macOS (the default), 12-hour or 24-hour.
 - **Sounds.** A switch in Settings › General for a short sound with pops, off by default. The prayer adhan keeps its own switch.
 - **Rest while away.** While the screen is locked, the display sleeps or Low Power Mode is on, widgets that poll pause: markets, AI usage, agents and lyrics. When I'm back, each one reads once, then goes on as before. Timers (focus, prayer, water) keep their time.
-  - **Done when:** the log shows no network calls while the Mac is locked for 5 minutes.
+  - **Done when:** the log shows no network calls while the Mac is locked for 5 minutes. Gili logs "Away" and "Back" under the `presence` category.
 - **Render mode.** `Gili --render <folder>` draws each state with fake data into PNG files, then quits. The states are closed, each peek, each page and a pop. It is for README pictures and for checking a change without clicking around.
   - **Done when:** one command writes every state as a picture.
 

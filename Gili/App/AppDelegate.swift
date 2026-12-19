@@ -40,6 +40,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             self?.settings.show(page: id.map(SettingsPage.widget) ?? .general)
         }
         UsageLog.shared = usage
+        Presence.shared.start()
         let recorder = UsageRecorder(island: island, host: host, log: usage)
         recorder.start()
         usageRecorder = recorder

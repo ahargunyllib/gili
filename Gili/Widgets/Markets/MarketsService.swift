@@ -79,8 +79,9 @@ final class MarketsService {
         for group in MarketGroup.allCases {
             pollers.append(Task { [weak self] in
                 while !Task.isCancelled, let self {
+                    await Presence.shared.whenHere()
                     await self.refresh(group)
-                    try? await Task.sleep(for: .seconds(self.delay(for: group, now: .now)))
+                    await Presence.shared.sleep(for: .seconds(self.delay(for: group, now: .now)))
                 }
             })
         }

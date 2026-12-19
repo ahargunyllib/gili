@@ -149,6 +149,9 @@ final class NowPlayingService {
     private func loadLyrics() {
         guard let track, let key = lyricsKey else { return }
         Task {
+            // Music can play on while the Mac is locked. The lyrics wait until I'm back.
+            await Presence.shared.whenHere()
+            guard key == lyricsKey else { return }
             let lines = try? await Lyrics.fetch(title: track.title, artist: track.artist, album: track.album, duration: track.duration)
             guard key == lyricsKey else { return }
             lyrics = lines
@@ -168,6 +171,8 @@ final class NowPlayingService {
     private func loadArtwork() {
         guard let url = artworkURL else { return }
         Task {
+            await Presence.shared.whenHere()
+            guard url == artworkURL else { return }
             guard let (data, _) = try? await URLSession.shared.data(from: url),
                   url == artworkURL else { return }
             artwork = NSImage(data: data)
