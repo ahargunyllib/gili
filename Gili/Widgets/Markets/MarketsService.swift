@@ -33,6 +33,27 @@ final class MarketsService {
     private(set) var peekIndex = 0
     /// Price lines that pop once when crossed.
     private(set) var alerts: [PriceAlert]
+    /// Every change pill shows points instead of percent. A click on any pill switches.
+    var showsPoints: Bool {
+        didSet { storage.set(showsPoints, for: "showsPoints") }
+    }
+    /// Detail charts, by symbol and range. Kept in memory only.
+    private(set) var histories: [HistoryKey: HistoryState] = [:]
+
+    struct HistoryKey: Hashable {
+        var symbol: String
+        var range: ChartRange
+    }
+
+    enum HistoryState: Equatable {
+        case loading
+        case ready(MarketHistory, fetchedAt: Date)
+        case unavailable(String)
+
+        var history: MarketHistory? {
+            if case .ready(let history, _) = self { history } else { nil }
+        }
+    }
 
     private let storage: WidgetStorage
     private let island: Island
@@ -51,6 +72,7 @@ final class MarketsService {
         watchlist = Dictionary(uniqueKeysWithValues: MarketGroup.allCases.map { ($0, saved[$0.rawValue] ?? $0.defaultSymbols) })
         peekEnabled = storage.bool("peekEnabled", default: false)
         pinned = storage.decoded([String].self, for: "pinned") ?? ["^JKSE", "BTC-USD"]
+        showsPoints = storage.bool("showsPoints", default: false)
     }
 
     func symbols(in group: MarketGroup) -> [String] { watchlist[group] ?? [] }
@@ -58,11 +80,101 @@ final class MarketsService {
     /// Replaces a group's symbols from text like "BBCA.JK, BBRI.JK".
     func setSymbols(_ text: String, for group: MarketGroup) {
         watchlist[group] = Self.symbols(from: text)
+        saveWatchlist()
+    }
+
+    /// Adds a symbol at the end of a group. A symbol that is already listed stays where it is.
+    func add(_ symbol: String, to group: MarketGroup) {
+        let symbol = symbol.uppercased()
+        guard !watchlist.values.contains(where: { $0.contains(symbol) }) else { return }
+        Usage.record("markets", "Add symbol")
+        watchlist[group, default: []].append(symbol)
+        saveWatchlist()
+    }
+
+    func remove(_ symbol: String) {
+        for group in MarketGroup.allCases {
+            watchlist[group]?.removeAll { $0 == symbol }
+        }
+        rows[symbol] = nil
+        saveWatchlist()
+    }
+
+    /// Moves a symbol up (-1) or down (+1) inside its group.
+    func move(_ symbol: String, by offset: Int) {
+        for group in MarketGroup.allCases {
+            guard var list = watchlist[group], let index = list.firstIndex(of: symbol) else { continue }
+            let target = index + offset
+            guard list.indices.contains(target) else { return }
+            list.swapAt(index, target)
+            watchlist[group] = list
+            saveWatchlist(restart: false)
+            return
+        }
+    }
+
+    private func saveWatchlist(restart: Bool = true) {
         storage.encode(Dictionary(uniqueKeysWithValues: watchlist.map { ($0.key.rawValue, $0.value) }), for: "watchlist")
-        if !pollers.isEmpty {
+        if restart && !pollers.isEmpty {
             stop()
             start()
         }
+    }
+
+    // MARK: Detail and search
+
+    /// Loads a detail chart, unless a fresh one is in memory: a minute for one day,
+    /// 15 minutes for the longer ranges.
+    func loadHistory(_ symbol: String, range: ChartRange, now: Date = .now) async {
+        let key = HistoryKey(symbol: symbol, range: range)
+        if case .ready(_, let fetchedAt) = histories[key],
+           now.timeIntervalSince(fetchedAt) < (range == .day ? Self.openInterval : Self.closedInterval) { return }
+        if histories[key]?.history == nil { histories[key] = .loading }
+        if let yahooPausedUntil, yahooPausedUntil > now {
+            if histories[key]?.history == nil { histories[key] = .unavailable("Yahoo is rate limiting") }
+            return
+        }
+        do {
+            histories[key] = .ready(try await YahooChart.history(symbol: symbol, range: range), fetchedAt: .now)
+        } catch {
+            if error == .rateLimited { pauseYahoo() }
+            if histories[key]?.history == nil { histories[key] = .unavailable(Self.message(for: error)) }
+        }
+    }
+
+    func history(_ symbol: String, range: ChartRange) -> HistoryState {
+        histories[HistoryKey(symbol: symbol, range: range)] ?? .loading
+    }
+
+    /// Gives the open island the keyboard, for the search field.
+    func takeKeyboard() {
+        island.takeKeyboard()
+    }
+
+    /// Searches Yahoo for symbols by code or name.
+    func search(_ query: String) async -> Result<[SymbolMatch], MarketFailure> {
+        let query = query.trimmingCharacters(in: .whitespaces)
+        guard !query.isEmpty else { return .success([]) }
+        if let yahooPausedUntil, yahooPausedUntil > .now { return .failure(.rateLimited) }
+        do {
+            return .success(try await YahooSearch.fetch(query: query))
+        } catch {
+            if error == .rateLimited { pauseYahoo() }
+            return .failure(error)
+        }
+    }
+
+    static func message(for failure: MarketFailure) -> String {
+        switch failure {
+        case .rateLimited: "Yahoo is rate limiting"
+        case .notFound: "Unknown symbol"
+        case .failed(let message): message
+        }
+    }
+
+    private func pauseYahoo() {
+        yahooBackoff = min(30 * 60, max(2 * 60, yahooBackoff * 2))
+        yahooPausedUntil = Date.now.addingTimeInterval(yahooBackoff)
     }
 
     static func symbols(from text: String) -> [String] {
@@ -127,8 +239,7 @@ final class MarketsService {
             } catch {
                 switch error {
                 case .rateLimited:
-                    yahooBackoff = min(30 * 60, max(2 * 60, yahooBackoff * 2))
-                    yahooPausedUntil = Date.now.addingTimeInterval(yahooBackoff)
+                    pauseYahoo()
                     keepOrFail(symbol, "Yahoo is rate limiting")
                 case .notFound:
                     rows[symbol] = .unavailable("Unknown symbol")

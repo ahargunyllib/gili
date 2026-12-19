@@ -43,6 +43,11 @@ nonisolated struct MarketQuote: Equatable, Sendable {
         return (price - previousClose) / previousClose * 100
     }
 
+    /// The day's change in points, or nil without a previous close.
+    var changePoints: Double? {
+        previousClose.map { price - $0 }
+    }
+
     func isOpen(at date: Date) -> Bool {
         session?.contains(date) ?? false
     }
@@ -69,19 +74,7 @@ nonisolated enum YahooChart {
     }
 
     static func fetch(symbol: String, session: URLSession = .shared) async throws(MarketFailure) -> MarketQuote {
-        let data: Data
-        let response: URLResponse
-        do {
-            (data, response) = try await session.data(for: request(symbol: symbol))
-        } catch {
-            throw .failed("Offline")
-        }
-        switch (response as? HTTPURLResponse)?.statusCode ?? 0 {
-        case 200: return try parse(data)
-        case 404: throw .notFound
-        case 429: throw .rateLimited
-        case let status: throw .failed("Yahoo answered \(status)")
-        }
+        try parse(await get(request(symbol: symbol), session: session))
     }
 
     /// Reads `chart.result[0]`: the price and previous close from `meta`, the session from
@@ -120,7 +113,7 @@ nonisolated enum YahooChart {
     }
 
     private static func number(_ value: Any?) -> Double? {
-        guard let value = value as? NSNumber, !(value is NSNull) else { return nil }
+        guard let value = value as? NSNumber else { return nil }
         return value.doubleValue
     }
 }
@@ -157,5 +150,185 @@ nonisolated enum Indodax {
         guard let ticker = object["ticker"] as? [String: Any],
               let text = ticker["last"] as? String, let last = Double(text) else { throw .failed("Indodax format changed") }
         return last
+    }
+}
+
+// MARK: Detail
+
+/// The ranges on a stock's detail chart.
+enum ChartRange: String, CaseIterable, Identifiable, Sendable {
+    case day = "1D"
+    case month = "1M"
+    case sixMonths = "6M"
+    case year = "1Y"
+
+    var id: Self { self }
+
+    /// Yahoo's `range` and `interval` for this chart.
+    nonisolated var query: (range: String, interval: String) {
+        switch self {
+        case .day: ("1d", "5m")
+        case .month: ("1mo", "60m")
+        case .sixMonths: ("6mo", "1d")
+        case .year: ("1y", "1d")
+        }
+    }
+}
+
+/// The day's numbers for a symbol, from Yahoo's chart `meta`. Any of them can be missing.
+nonisolated struct MarketStats: Equatable, Sendable {
+    var open: Double?
+    var high: Double?
+    var low: Double?
+    var volume: Double?
+    var yearHigh: Double?
+    var yearLow: Double?
+}
+
+/// A symbol's prices over a range, for the detail chart.
+nonisolated struct MarketHistory: Equatable, Sendable {
+    struct Point: Equatable, Sendable {
+        var date: Date
+        var price: Double
+    }
+
+    var symbol: String
+    var name: String?
+    var currency: String?
+    var price: Double
+    var previousClose: Double?
+    var decimals: Int
+    var points: [Point]
+    var stats: MarketStats
+
+    /// The change over the range: from yesterday's close for one day, else from the first point.
+    func change(for range: ChartRange) -> (points: Double, percent: Double)? {
+        let start = range == .day ? previousClose : points.first?.price
+        guard let start, start != 0 else { return nil }
+        return (price - start, (price - start) / start * 100)
+    }
+}
+
+/// One match from Yahoo's symbol search.
+nonisolated struct SymbolMatch: Equatable, Sendable, Identifiable {
+    var symbol: String
+    var name: String
+    /// Like "Jakarta" or "NASDAQ".
+    var exchange: String
+    /// Yahoo's kind: EQUITY, INDEX, CRYPTOCURRENCY, ETF…
+    var kind: String
+    var id: String { symbol }
+
+    /// The watchlist group a match belongs in.
+    var group: MarketGroup {
+        if kind == "CRYPTOCURRENCY" { return .crypto }
+        if symbol.hasSuffix(".JK") || symbol == "^JKSE" { return .idx }
+        return .us
+    }
+}
+
+extension YahooChart {
+    static func request(symbol: String, range: ChartRange) -> URLRequest {
+        var request = request(symbol: symbol)
+        let query = range.query
+        var components = URLComponents(url: request.url!, resolvingAgainstBaseURL: false)!
+        components.queryItems = [URLQueryItem(name: "range", value: query.range), URLQueryItem(name: "interval", value: query.interval)]
+        request.url = components.url
+        return request
+    }
+
+    static func history(symbol: String, range: ChartRange, session: URLSession = .shared) async throws(MarketFailure) -> MarketHistory {
+        let data = try await get(request(symbol: symbol, range: range), session: session)
+        return try parseHistory(data)
+    }
+
+    /// Reads the timestamps and closes, and the day's numbers from `meta`. The open is the
+    /// first candle's open, so it is only right for the one-day range.
+    static func parseHistory(_ data: Data) throws(MarketFailure) -> MarketHistory {
+        let quote = try parse(data)
+        guard let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let result = ((object["chart"] as? [String: Any])?["result"] as? [[String: Any]])?.first,
+              let meta = result["meta"] as? [String: Any] else { throw .failed("Yahoo format changed") }
+        let times = (result["timestamp"] as? [Any]) ?? []
+        let candles = ((result["indicators"] as? [String: Any])?["quote"] as? [[String: Any]])?.first
+        let closes = (candles?["close"] as? [Any]) ?? []
+        let opens = (candles?["open"] as? [Any]) ?? []
+        let points = zip(times, closes).compactMap { time, close -> MarketHistory.Point? in
+            guard let time = number(time), let close = number(close) else { return nil }
+            return MarketHistory.Point(date: Date(timeIntervalSince1970: time), price: close)
+        }
+        let stats = MarketStats(
+            open: opens.lazy.compactMap(number).first,
+            high: number(meta["regularMarketDayHigh"]),
+            low: number(meta["regularMarketDayLow"]),
+            volume: number(meta["regularMarketVolume"]),
+            yearHigh: number(meta["fiftyTwoWeekHigh"]),
+            yearLow: number(meta["fiftyTwoWeekLow"])
+        )
+        return MarketHistory(
+            symbol: quote.symbol,
+            name: meta["longName"] as? String ?? quote.name,
+            currency: quote.currency,
+            price: quote.price,
+            previousClose: quote.previousClose,
+            decimals: quote.decimals,
+            points: points,
+            stats: stats
+        )
+    }
+
+    /// One GET with the shared status handling.
+    static func get(_ request: URLRequest, session: URLSession) async throws(MarketFailure) -> Data {
+        let data: Data
+        let response: URLResponse
+        do {
+            (data, response) = try await session.data(for: request)
+        } catch {
+            throw .failed("Offline")
+        }
+        switch (response as? HTTPURLResponse)?.statusCode ?? 0 {
+        case 200: return data
+        case 404: throw .notFound
+        case 429: throw .rateLimited
+        case let status: throw .failed("Yahoo answered \(status)")
+        }
+    }
+}
+
+/// Yahoo's symbol search, by code or name. Unofficial, like the chart API.
+nonisolated enum YahooSearch {
+    static func request(query: String) -> URLRequest {
+        var components = URLComponents(string: "https://query1.finance.yahoo.com/v1/finance/search")!
+        components.queryItems = [
+            URLQueryItem(name: "q", value: query),
+            URLQueryItem(name: "quotesCount", value: "8"),
+            URLQueryItem(name: "newsCount", value: "0"),
+        ]
+        var request = URLRequest(url: components.url!)
+        request.setValue(YahooChart.userAgent, forHTTPHeaderField: "User-Agent")
+        request.setValue("application/json", forHTTPHeaderField: "Accept")
+        request.timeoutInterval = 15
+        return request
+    }
+
+    static func fetch(query: String, session: URLSession = .shared) async throws(MarketFailure) -> [SymbolMatch] {
+        try parse(await YahooChart.get(request(query: query), session: session))
+    }
+
+    /// Reads `quotes[]`, keeping the kinds a watchlist can show.
+    static func parse(_ data: Data) throws(MarketFailure) -> [SymbolMatch] {
+        guard let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let quotes = object["quotes"] as? [[String: Any]] else { throw .failed("Yahoo format changed") }
+        let kinds: Set<String> = ["EQUITY", "INDEX", "CRYPTOCURRENCY", "ETF", "MUTUALFUND", "CURRENCY", "FUTURE"]
+        return quotes.compactMap { quote in
+            guard let symbol = quote["symbol"] as? String,
+                  let kind = quote["quoteType"] as? String, kinds.contains(kind) else { return nil }
+            return SymbolMatch(
+                symbol: symbol,
+                name: quote["shortname"] as? String ?? quote["longname"] as? String ?? symbol,
+                exchange: quote["exchDisp"] as? String ?? quote["exchange"] as? String ?? "",
+                kind: kind
+            )
+        }
     }
 }
