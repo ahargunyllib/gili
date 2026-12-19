@@ -64,8 +64,9 @@ final class AgentsService {
         guard poller == nil else { return }
         poller = Task { [weak self] in
             while !Task.isCancelled, let self {
+                await Presence.shared.whenHere()
                 await self.refresh()
-                try? await Task.sleep(for: Self.interval)
+                await Presence.shared.sleep(for: Self.interval)
             }
         }
     }

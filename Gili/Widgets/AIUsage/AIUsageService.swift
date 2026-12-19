@@ -54,21 +54,24 @@ final class AIUsageService {
         guard pollers.isEmpty else { return }
         pollers.append(Task { [weak self] in
             while !Task.isCancelled {
+                await Presence.shared.whenHere()
                 self?.refreshT3()
-                try? await Task.sleep(for: .seconds(60))
+                await Presence.shared.sleep(for: .seconds(60))
             }
         })
         pollers.append(Task { [weak self] in
             while !Task.isCancelled, let self {
+                await Presence.shared.whenHere()
                 let delay = await self.refreshClaude()
-                try? await Task.sleep(for: .seconds(delay))
+                await Presence.shared.sleep(for: .seconds(delay))
             }
         })
         pollers.append(Task { [weak self] in
             while !Task.isCancelled, let self {
+                await Presence.shared.whenHere()
                 await self.refreshOpenRouter()
                 await self.refreshAnthropic()
-                try? await Task.sleep(for: .seconds(Self.keyedInterval))
+                await Presence.shared.sleep(for: .seconds(Self.keyedInterval))
             }
         })
     }
