@@ -1,6 +1,7 @@
 import SwiftUI
 
-/// Pops for the Mac's battery (20%, 10%, charger plugged in) and for AirPods connecting.
+/// Pops for the Mac's battery (20%, 10%, charger plugged in), for AirPods connecting, and
+/// for the output volume.
 @Observable
 final class BatteryWidget: GiliWidget {
     nonisolated let id = "battery"
@@ -8,20 +9,52 @@ final class BatteryWidget: GiliWidget {
     let symbol = "battery.75percent"
 
     let monitor: BatteryMonitor
+    let volume: VolumeMonitor
     private let storage: WidgetStorage
+    private var isRunning = false
 
     var isEnabled: Bool {
         didSet { storage.set(isEnabled, for: "enabled") }
     }
 
+    /// A pop with a level bar when the volume changes or is muted.
+    var popsVolume: Bool {
+        didSet {
+            storage.set(popsVolume, for: "popsVolume")
+            updateVolume()
+        }
+    }
+
     init(_ context: WidgetContext) {
         storage = WidgetStorage(widgetID: id)
         isEnabled = storage.bool("enabled", default: true)
+        popsVolume = storage.bool("popsVolume", default: true)
         monitor = BatteryMonitor(island: context.island)
+        volume = VolumeMonitor(island: context.island)
     }
 
-    func start() async { monitor.start() }
-    func stop() { monitor.stop() }
+    func start() async {
+        isRunning = true
+        monitor.start()
+        updateVolume()
+    }
+
+    func stop() {
+        isRunning = false
+        monitor.stop()
+        updateVolume()
+    }
+
+    private func updateVolume() {
+        if isRunning && popsVolume { volume.start() } else { volume.stop() }
+    }
+
+    func settings() -> some View {
+        Toggle(isOn: Binding(get: { self.popsVolume }, set: { self.popsVolume = $0 })) {
+            Text("Volume pop")
+            Text("A level bar when the volume changes or is muted.")
+        }
+    }
 
     func page() -> some View { BatteryPage(monitor: monitor) }
 }

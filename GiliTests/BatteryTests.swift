@@ -33,3 +33,20 @@ struct BatteryTests {
         }
     }
 }
+
+struct VolumeTests {
+    @Test func symbolFollowsTheLevel() {
+        #expect(VolumeReading(level: 0, isMuted: false).symbol == "speaker.slash.fill")
+        #expect(VolumeReading(level: 0.2, isMuted: false).symbol == "speaker.wave.1.fill")
+        #expect(VolumeReading(level: 0.5, isMuted: false).symbol == "speaker.wave.2.fill")
+        #expect(VolumeReading(level: 0.9, isMuted: false).symbol == "speaker.wave.3.fill")
+        #expect(VolumeReading(level: 0.9, isMuted: true).symbol == "speaker.slash.fill")
+    }
+
+    @Test func mutedPopShowsAnEmptyBar() {
+        let pop = VolumeMonitor.pop(for: VolumeReading(level: 0.7, isMuted: true))
+        #expect(pop.title == "Muted")
+        #expect(pop.level == 0)
+        #expect(pop.key == VolumeMonitor.popKey)
+    }
+}

@@ -104,6 +104,28 @@ struct IslandTests {
         #expect(island.mode == .peek)
     }
 
+    @Test func aPopWithTheSameKeyReplacesTheShowingOne() {
+        let island = Island()
+        island.pop(Pop(title: "Volume", level: 0.2, key: "volume"))
+        let id = island.currentPop?.id
+        island.pop(Pop(title: "Volume", level: 0.3, key: "volume"))
+        #expect(island.currentPop?.level == 0.3)
+        #expect(island.currentPop?.id == id)
+        island.dismissPop()
+        #expect(island.currentPop == nil)
+    }
+
+    @Test func aPopWithTheSameKeyReplacesTheWaitingOne() {
+        let island = Island()
+        island.pop(Pop(title: "Water"))
+        island.pop(Pop(title: "Volume", level: 0.2, key: "volume"))
+        island.pop(Pop(title: "Volume", level: 0.5, key: "volume"))
+        island.dismissPop()
+        #expect(island.currentPop?.level == 0.5)
+        island.dismissPop()
+        #expect(island.currentPop == nil)
+    }
+
     @Test func popActionRunsAndClosesThePop() {
         let island = Island()
         var pressed = false

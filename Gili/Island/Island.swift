@@ -57,7 +57,7 @@ struct PeekCandidate {
 
 /// A short message that pops out of the notch for a few seconds.
 struct Pop: Identifiable {
-    let id = UUID()
+    var id = UUID()
     /// The widget that sent it, for usage stats.
     var source: String?
     var symbol: String?
@@ -65,6 +65,11 @@ struct Pop: Identifiable {
     var detail: String?
     var duration: Duration = .seconds(4)
     var action: PopAction?
+    /// A level from 0 to 1, drawn as a bar, like the volume.
+    var level: Double?
+    /// Pops with the same key replace each other instead of queueing, so holding a volume
+    /// key updates one pop.
+    var key: String?
 }
 
 /// One button inside a pop. Pressing it runs `perform` and closes the pop.
@@ -200,8 +205,22 @@ final class Island {
 
     // MARK: Pops
 
-    /// Queues a pop. Pops show one at a time, in the order they came.
+    /// Queues a pop. Pops show one at a time, in the order they came. A pop with a key
+    /// replaces the showing or waiting pop with the same key, and starts its time over.
     func pop(_ pop: Pop) {
+        if let key = pop.key {
+            if let current = currentPop, current.key == key {
+                var replacement = pop
+                replacement.id = current.id
+                currentPop = replacement
+                startPopTimer(for: replacement)
+                return
+            }
+            if let index = queue.firstIndex(where: { $0.key == key }) {
+                queue[index] = pop
+                return
+            }
+        }
         queue.append(pop)
         if currentPop == nil { showNextPop() }
     }
@@ -227,11 +246,15 @@ final class Island {
         }
         let next = queue.removeFirst()
         currentPop = next
+        startPopTimer(for: next)
+    }
+
+    private func startPopTimer(for pop: Pop) {
         popTimer?.cancel()
         popTimer = Task { [weak self] in
-            try? await Task.sleep(for: next.duration * (self?.popScale() ?? 1))
+            try? await Task.sleep(for: pop.duration * (self?.popScale() ?? 1))
             guard !Task.isCancelled else { return }
-            self?.finishPop(next.id)
+            self?.finishPop(pop.id)
         }
     }
 
