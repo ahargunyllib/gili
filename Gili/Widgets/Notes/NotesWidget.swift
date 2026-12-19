@@ -111,7 +111,7 @@ private struct NotesPage: View {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 6) {
                         ForEach(service.recent) { note in
-                            NoteRow(note: note) { service.setDone($0, for: note) }
+                            NoteRow(note: note) { service.setDone($0, for: note) } remove: { service.remove(note) }
                         }
                     }
                 }
@@ -119,6 +119,7 @@ private struct NotesPage: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .undoBar(service.undo)
         .onAppear {
             service.reload()
             service.beginCapture()
@@ -156,6 +157,8 @@ private struct LinkChip: View {
 private struct NoteRow: View {
     let note: Note
     let setDone: (Bool) -> Void
+    let remove: () -> Void
+    @State private var isHovered = false
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
@@ -184,13 +187,22 @@ private struct NoteRow: View {
                 }
             }
             Spacer(minLength: 4)
-            if let date = note.date {
+            if isHovered {
+                Button(action: remove) {
+                    Image(systemName: "trash")
+                        .foregroundStyle(.secondary)
+                }
+                .buttonStyle(.plain)
+                .help("Remove the note from inbox.md")
+            } else if let date = note.date {
                 Text(date)
                     .font(.caption2.monospacedDigit())
                     .foregroundStyle(.tertiary)
             }
         }
         .font(.callout)
+        .contentShape(Rectangle())
+        .onHover { isHovered = $0 }
     }
 }
 

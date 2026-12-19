@@ -6,6 +6,8 @@ import QuickLookThumbnailing
 final class ShelfService {
     private(set) var items: [ShelfItem] = []
     private(set) var thumbnails: [ShelfItem.ID: NSImage] = [:]
+    /// Undo for the last file or files taken off the shelf.
+    let undo = UndoOffer()
 
     private let store: ShelfStore
 
@@ -27,15 +29,31 @@ final class ShelfService {
     }
 
     func remove(_ item: ShelfItem) {
-        items.removeAll { $0.id == item.id }
+        guard let index = items.firstIndex(where: { $0.id == item.id }) else { return }
+        let thumbnail = thumbnails[item.id]
+        items.remove(at: index)
         thumbnails[item.id] = nil
         store.save(items)
+        undo.offer("Removed “\(item.name)”") { [weak self] in
+            guard let self, !items.contains(where: { $0.id == item.id }) else { return }
+            items.insert(item, at: min(index, items.count))
+            thumbnails[item.id] = thumbnail
+            store.save(items)
+        }
     }
 
     func clear() {
+        let before = (items, thumbnails)
         items.removeAll()
         thumbnails.removeAll()
         store.save(items)
+        undo.offer("Cleared \(before.0.count) \(before.0.count == 1 ? "file" : "files")") { [weak self] in
+            guard let self else { return }
+            let known = Set(items.map(\.id))
+            items = before.0.filter { !known.contains($0.id) } + items
+            thumbnails.merge(before.1) { current, _ in current }
+            store.save(items)
+        }
     }
 
     func open(_ item: ShelfItem) {

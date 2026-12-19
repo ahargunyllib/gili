@@ -19,6 +19,8 @@ final class ClipboardHistory {
     ]
 
     private(set) var items: [Item] = []
+    /// Undo for the last text or texts removed from the page.
+    let undo = UndoOffer()
     /// The item that ↑ and ↓ picked on the page. Nil: none yet.
     private(set) var selectedID: Item.ID?
 
@@ -78,12 +80,36 @@ final class ClipboardHistory {
     }
 
     func remove(_ item: Item) {
-        items.removeAll { $0.id == item.id }
+        guard let index = items.firstIndex(where: { $0.id == item.id }) else { return }
+        items.remove(at: index)
+        undo.offer("Removed a copied text") { [weak self] in
+            guard let self, !items.contains(where: { $0.text == item.text }) else { return }
+            items.insert(item, at: min(index, items.count))
+            trim()
+        }
     }
 
+    /// Clears the page, with Undo.
+    func clearWithUndo() {
+        let before = items
+        clear()
+        undo.offer("Cleared \(before.count) copied \(before.count == 1 ? "text" : "texts")") { [weak self] in
+            guard let self else { return }
+            let known = Set(items.map(\.text))
+            items += before.filter { !known.contains($0.text) }
+            trim()
+        }
+    }
+
+    private func trim() {
+        if items.count > Self.limit { items.removeLast(items.count - Self.limit) }
+    }
+
+    /// Forgets every text, and any Undo that could bring one back.
     func clear() {
         items.removeAll()
         selectedID = nil
+        undo.dismiss()
     }
 
     /// Moves the picked item down (+1) or up (-1). With none picked, down picks the newest.

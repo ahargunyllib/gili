@@ -48,6 +48,12 @@ private struct ShelfPage: View {
     let service: ShelfService
 
     var body: some View {
+        content
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .undoBar(service.undo)
+    }
+
+    @ViewBuilder private var content: some View {
         if service.items.isEmpty {
             WidgetUnavailableView(
                 title: "Shelf is empty",
