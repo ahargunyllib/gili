@@ -46,7 +46,7 @@ Each feature is a widget with its own tab. You choose which tabs show and in wha
 | Clipboard | | The last 30 copied texts, in memory only |
 | AI | A pop at 80% and 95% of a Claude limit | T3 Code cost, Claude limits, OpenRouter balance, Anthropic spend |
 | Agents | "Needs you" when a T3 Code agent waits on you | Running threads, then the ones that finished today |
-| Markets | Pinned symbols (off by default), price alert pops | IDX, US and crypto prices |
+| Markets | Pinned symbols (off by default), price alert pops | IDX, US and crypto prices; click one for its chart and numbers |
 | Tools | Progress of a long job, a pop when it's done | Download media, PDF tools, image and video convert, OCR, QR, color picker |
 | Focus | The running timer | A Pomodoro timer |
 | Calendar | "Standup · 8m", a Join pop at the start | The rest of today's meetings |
