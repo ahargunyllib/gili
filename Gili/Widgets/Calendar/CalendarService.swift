@@ -10,6 +10,47 @@ struct Meeting: Identifiable, Equatable {
     var color: NSColor?
     /// A Meet, Zoom or Teams link found in the event.
     var joinURL: URL?
+    var isAllDay = false
+}
+
+/// The five weeks the Calendar page shows, from this week's Monday.
+enum CalendarWeeks {
+    static let weekCount = 5
+
+    /// A calendar whose weeks start on Monday.
+    static func mondayCalendar(_ base: Calendar = .current) -> Calendar {
+        var calendar = base
+        calendar.firstWeekday = 2
+        return calendar
+    }
+
+    /// The 35 days, from this week's Monday.
+    static func days(around now: Date, calendar base: Calendar = .current) -> [Date] {
+        let calendar = mondayCalendar(base)
+        guard let monday = calendar.dateInterval(of: .weekOfYear, for: now)?.start else { return [] }
+        return (0..<(weekCount * 7)).compactMap { calendar.date(byAdding: .day, value: $0, to: monday) }
+    }
+
+    /// The days that have at least one event, as the start of each day.
+    static func busyDays(in events: [Meeting], calendar: Calendar = .current) -> Set<Date> {
+        var days: Set<Date> = []
+        for event in events {
+            var day = calendar.startOfDay(for: event.start)
+            // An event that runs over several days marks each of them.
+            while day < event.end {
+                days.insert(day)
+                guard let next = calendar.date(byAdding: .day, value: 1, to: day) else { break }
+                day = next
+            }
+        }
+        return days
+    }
+
+    /// The events from `day` on: from now when `day` is today, from its start otherwise.
+    static func events(_ events: [Meeting], from day: Date, now: Date, calendar: Calendar = .current) -> [Meeting] {
+        let start = max(calendar.startOfDay(for: day), now)
+        return events.filter { $0.end > start }
+    }
 }
 
 /// Reads today's events from every calendar. Read only: Gili never changes an event.
@@ -27,6 +68,8 @@ final class CalendarService {
     private(set) var state: State = .loading
     /// The rest of today's timed events, by start time.
     private(set) var meetings: [Meeting] = []
+    /// Every event that hasn't ended, through the end of the five weeks, by start time.
+    private(set) var events: [Meeting] = []
     /// Moved on every few seconds, so the countdown and the peek stay current.
     private(set) var now = Date()
 
@@ -95,9 +138,11 @@ final class CalendarService {
         now = .now
         let calendar = Calendar.current
         let dayEnd = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: now)) ?? now
-        let predicate = store.predicateForEvents(withStart: now.addingTimeInterval(-12 * 3600), end: dayEnd, calendars: nil)
-        meetings = store.events(matching: predicate)
-            .filter { !$0.isAllDay && $0.status != .canceled && $0.endDate > now }
+        let weeksEnd = CalendarWeeks.days(around: now).last.flatMap { calendar.date(byAdding: .day, value: 1, to: $0) } ?? dayEnd
+        // EventKit splits a long range itself, so one query covers the five weeks.
+        let predicate = store.predicateForEvents(withStart: now.addingTimeInterval(-12 * 3600), end: weeksEnd, calendars: nil)
+        events = store.events(matching: predicate)
+            .filter { $0.status != .canceled && $0.endDate > now }
             .map { event in
                 Meeting(
                     id: event.calendarItemIdentifier + "@\(event.startDate.timeIntervalSince1970)",
@@ -105,10 +150,12 @@ final class CalendarService {
                     start: event.startDate,
                     end: event.endDate,
                     color: event.calendar.flatMap { NSColor(cgColor: $0.cgColor) },
-                    joinURL: Self.joinURL(in: [event.url?.absoluteString, event.location, event.notes])
+                    joinURL: Self.joinURL(in: [event.url?.absoluteString, event.location, event.notes]),
+                    isAllDay: event.isAllDay
                 )
             }
             .sorted { $0.start < $1.start }
+        meetings = events.filter { !$0.isAllDay && $0.start < dayEnd }
         state = .ready
     }
 
