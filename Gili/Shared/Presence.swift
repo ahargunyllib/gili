@@ -47,7 +47,7 @@ final class Presence {
         }
     }
 
-    private func observe(_ center: NotificationCenter, _ name: String, _ update: @escaping (Presence) -> Void) {
+    private func observe(_ center: NotificationCenter, _ name: String, _ update: @escaping @MainActor @Sendable (Presence) -> Void) {
         let observer = center.addObserver(forName: Notification.Name(name), object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated {
                 guard let self else { return }
