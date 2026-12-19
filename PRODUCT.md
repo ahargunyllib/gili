@@ -137,7 +137,7 @@ One page with a card per source. Each card shows a "last updated" time. All of t
    - **Caution:** this is an internal T3 cache with versioned file names (`-v1`, and the scan cache is `-v18`). Never write to it. Check `contractVersion`, and if the format changes, show "T3 format changed" instead of wrong numbers.
    - **Optional later:** `t3 thread list --json` (the CLI is at `~/.t3/bin/t3`) to show agents that are running or finished. See the backlog.
 2. **Claude plan limits (Pro/Max).**
-   - **Show:** the 5-hour session % and the weekly % with reset times. Peek shows a warning pop at 80% and 95%.
+   - **Show:** the 5-hour session % and the weekly % with reset times. The limit notices (M7) pop when they are turned on.
    - **Source:** `GET https://api.anthropic.com/api/oauth/usage`, using Claude Code's OAuth token from the Keychain item `Claude Code-credentials`. It returns `five_hour` / `seven_day` (and per-model weekly) blocks with utilization and reset time.
    - **Caution:** this endpoint is undocumented and is known to return 429s. Poll every 5 minutes or more, back off on 429, and cache the last good value. Read the token only; never refresh or rewrite it.
    - **Plan label:** read from the same Keychain item (`subscriptionType`, plus `rateLimitTier` for 5× or 20×), so the card shows "Max 20×" or "Pro" without a setting.

@@ -1,13 +1,43 @@
 import SwiftUI
 
-/// The AI tab: the T3 Code card on the left, the other sources stacked on the right.
+/// The AI tab: the T3 Code card on the left, the other sources stacked beside it, then a
+/// card for each coding tool set up on this Mac. With tool cards, the row scrolls sideways.
 struct AIUsagePage: View {
     let service: AIUsageService
 
     var body: some View {
+        let plans = service.shownPlans
+        Group {
+            if plans.isEmpty {
+                mainCards(t3Width: nil)
+            } else {
+                ScrollView(.horizontal) {
+                    HStack(alignment: .top, spacing: 12) {
+                        mainCards(t3Width: 330)
+                        ForEach(plans, id: \.id) { provider in
+                            PlanCard(
+                                title: provider.title,
+                                state: service.plans[provider.id] ?? .loading,
+                                note: service.planNotes[provider.id],
+                                signIn: service.needsSignIn.contains(provider.id) ? { SignInRunner.run(provider.signIn) } : nil
+                            )
+                            .frame(width: 200)
+                        }
+                    }
+                    .frame(maxHeight: .infinity)
+                }
+                .scrollIndicators(.never)
+            }
+        }
+        .onAppear { service.refreshT3() }
+        .task { await service.readPlansWhileOpen() }
+    }
+
+    private func mainCards(t3Width: CGFloat?) -> some View {
         HStack(alignment: .top, spacing: 12) {
             T3Card(state: service.t3)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .frame(maxWidth: t3Width ?? .infinity, maxHeight: .infinity)
+                .frame(width: t3Width)
             VStack(spacing: 10) {
                 ClaudeCard(state: service.claude, note: service.claudeNote)
                 HStack(spacing: 10) {
@@ -20,8 +50,55 @@ struct AIUsagePage: View {
             }
             .frame(width: 236)
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .onAppear { service.refreshT3() }
+        .frame(maxWidth: t3Width == nil ? .infinity : nil, maxHeight: .infinity)
+    }
+}
+
+// MARK: Coding tool plans
+
+/// One coding tool's plan: each limit as a bar with its reset, and credits or balance left.
+struct PlanCard: View {
+    let title: String
+    let state: UsageCardState<PlanUsage>
+    let note: String?
+    /// Set when the tool needs a sign-in. The button runs the tool's own login.
+    let signIn: (() -> Void)?
+
+    private var fullTitle: String {
+        guard let plan = state.value?.plan else { return title }
+        return "\(title) \(plan)"
+    }
+
+    var body: some View {
+        UsageCard(title: fullTitle, state: state, updated: \.fetchedAt) { usage in
+            VStack(alignment: .leading, spacing: 7) {
+                ForEach(usage.limits.prefix(3)) { limit in
+                    LimitRow(window: ClaudeLimits.Window(id: limit.id, title: limit.title, percent: limit.percent, resetsAt: limit.resetsAt))
+                }
+                if usage.limits.isEmpty {
+                    Text("No limits to show")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+                if let balance = usage.balance {
+                    Text("\(balance.label) left")
+                        .font(.caption.monospacedDigit())
+                }
+                if let note {
+                    Text(note)
+                        .font(.caption2)
+                        .foregroundStyle(.orange)
+                        .lineLimit(2)
+                }
+            }
+        }
+        .overlay(alignment: .bottomTrailing) {
+            if let signIn {
+                Button("Sign in", action: signIn)
+                    .controlSize(.small)
+                    .padding(10)
+            }
+        }
     }
 }
 
@@ -283,10 +360,14 @@ enum UsageFormat {
         value.formatted(.currency(code: "USD").locale(Locale(identifier: "en_US")).precision(.fractionLength(value >= 1000 ? 0 : 2)))
     }
 
-    /// "14:30" today, or "Mon 09:00" on another day, in the chosen clock.
+    /// "14:30" today, "Mon 09:00" within the week, or "7 Jan 09:00" further out, in the chosen clock.
     static func reset(_ date: Date, now: Date = .now, locale: Locale = .current, clock: ClockStyle = TimeFormat.shared.clock) -> String {
         let time = date.formatted(TimeFormat.style(for: clock, locale: locale))
         guard !Calendar.current.isDate(date, inSameDayAs: now) else { return time }
+        // A weekday is clear within the coming week. Further out, the date is.
+        if date.timeIntervalSince(now) > 6 * 86400 {
+            return "\(date.formatted(.dateTime.day().month(.abbreviated).locale(locale))) \(time)"
+        }
         return "\(date.formatted(.dateTime.weekday(.abbreviated).locale(locale))) \(time)"
     }
 

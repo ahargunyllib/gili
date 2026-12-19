@@ -23,6 +23,28 @@ final class AIUsageService {
     private(set) var openRouterNote: String?
     private(set) var anthropic: UsageCardState<AnthropicSpend> = .loading
     private(set) var anthropicNote: String?
+    /// The coding tools' plan cards, by tool id.
+    private(set) var plans: [String: UsageCardState<PlanUsage>] = [:]
+    /// Why a plan card shows an older value.
+    private(set) var planNotes: [String: String] = [:]
+    /// Tools whose card wants a **Sign in** button.
+    private(set) var needsSignIn: Set<String> = []
+    /// The tools set up on this Mac, in card order. Read again when the page opens.
+    private(set) var setUpPlans: [any PlanProvider] = []
+    /// Cards turned off in Settings.
+    private(set) var hiddenPlans: Set<String>
+    /// The notices for every limit card. All off by default.
+    var notices: PlanNoticeSettings {
+        didSet {
+            storage.encode(notices, for: "notices")
+            restartNoticePoller()
+        }
+    }
+
+    /// The plan cards that show: set up, and not hidden.
+    var shownPlans: [any PlanProvider] {
+        setUpPlans.filter { !hiddenPlans.contains($0.id) }
+    }
 
     private let storage: WidgetStorage
     private let island: Island
@@ -32,6 +54,14 @@ final class AIUsageService {
     private let anthropicClient = AnthropicSpendClient()
     private var pollers: [Task<Void, Never>] = []
     private var claudeDelay = ClaudeLimitsPolicy.interval
+    private var noticePoller: Task<Void, Never>?
+    /// No plan read before these times, after a 429.
+    private var planWaits: [String: Date] = [:]
+    private var planDelays: [String: TimeInterval] = [:]
+
+    /// How often the open page reads the plans, and how often notices read them while it's closed.
+    static let pageInterval: TimeInterval = 60
+    static let noticeInterval: TimeInterval = 10 * 60
 
     init(storage: WidgetStorage, island: Island, t3URL: URL = T3Usage.cacheURL) {
         self.storage = storage
@@ -46,6 +76,14 @@ final class AIUsageService {
         if let cached = storage.decoded(AnthropicSpend.self, for: "anthropicSpend") {
             anthropic = .ready(cached)
         }
+        hiddenPlans = Set(storage.decoded([String].self, for: "hiddenPlans") ?? [])
+        notices = storage.decoded(PlanNoticeSettings.self, for: "notices") ?? PlanNoticeSettings()
+        for provider in PlanProviders.all {
+            if let cached = storage.decoded(PlanUsage.self, for: "plan.\(provider.id)") {
+                plans[provider.id] = .ready(cached)
+            }
+        }
+        findSetUpPlans()
     }
 
     // MARK: Lifecycle
@@ -74,11 +112,95 @@ final class AIUsageService {
                 await Presence.shared.sleep(for: .seconds(Self.keyedInterval))
             }
         })
+        restartNoticePoller()
     }
 
     func stop() {
         pollers.forEach { $0.cancel() }
         pollers.removeAll()
+        noticePoller?.cancel()
+        noticePoller = nil
+    }
+
+    // MARK: Plan cards
+
+    /// Looks again for the coding tools set up on this Mac.
+    func findSetUpPlans() {
+        setUpPlans = PlanProviders.all.filter { $0.isSetUp() }
+    }
+
+    func setShowsPlan(_ shows: Bool, id: String) {
+        if shows { hiddenPlans.remove(id) } else { hiddenPlans.insert(id) }
+        storage.encode(hiddenPlans.sorted(), for: "hiddenPlans")
+    }
+
+    /// Reads the plans while the page shows. The page's task cancels it when the page goes.
+    func readPlansWhileOpen() async {
+        findSetUpPlans()
+        while !Task.isCancelled {
+            await refreshPlans()
+            await Presence.shared.sleep(for: .seconds(Self.pageInterval))
+            await Presence.shared.whenHere()
+        }
+    }
+
+    /// While a notice is on, the plans are read every 10 minutes, page open or not.
+    private func restartNoticePoller() {
+        noticePoller?.cancel()
+        noticePoller = nil
+        guard notices.anyOn, !pollers.isEmpty else { return }
+        noticePoller = Task { [weak self] in
+            while !Task.isCancelled {
+                await Presence.shared.sleep(for: .seconds(Self.noticeInterval))
+                await Presence.shared.whenHere()
+                guard !Task.isCancelled else { return }
+                await self?.refreshPlans()
+            }
+        }
+    }
+
+    /// Reads each shown plan once, except one that a 429 asked to wait.
+    func refreshPlans(now: Date = .now) async {
+        for provider in shownPlans {
+            if let wait = planWaits[provider.id], wait > now { continue }
+            if plans[provider.id] == nil { plans[provider.id] = .loading }
+            do {
+                let usage = try await provider.fetch()
+                let old = plans[provider.id]?.value
+                plans[provider.id] = .ready(usage)
+                planNotes[provider.id] = nil
+                needsSignIn.remove(provider.id)
+                planDelays[provider.id] = nil
+                storage.encode(usage, for: "plan.\(provider.id)")
+                popNotices(tool: provider.title, old: old.map { ($0.limits, $0.balance) }, new: (usage.limits, usage.balance))
+            } catch {
+                var message: String
+                switch error {
+                case .signedOut(let text):
+                    message = text
+                    needsSignIn.insert(provider.id)
+                case .rateLimited(let retryAfter):
+                    let delay = ClaudeLimitsPolicy.backoff(after: planDelays[provider.id] ?? 0, retryAfter: retryAfter)
+                    planDelays[provider.id] = delay
+                    let next = now.addingTimeInterval(delay)
+                    planWaits[provider.id] = next
+                    message = "Rate limited. Next try \(TimeFormat.shared.string(next))."
+                case .failed(let text):
+                    message = text
+                }
+                var state = plans[provider.id] ?? .loading
+                var note = planNotes[provider.id]
+                keepLastValue(&state, note: &note, message: message)
+                plans[provider.id] = state
+                planNotes[provider.id] = note
+            }
+        }
+    }
+
+    private func popNotices(tool: String, old: (limits: [PlanLimit], balance: PlanBalance?)?, new: (limits: [PlanLimit], balance: PlanBalance?)) {
+        for notice in PlanNotice.notices(from: old, to: new, settings: notices) {
+            island.pop(notice.pop(tool: tool))
+        }
     }
 
     // MARK: T3 Code
@@ -108,10 +230,11 @@ final class AIUsageService {
         }
         do {
             let limits = try await claudeClient.fetch(credentials)
+            let old = claude.value
             claude = .ready(limits)
             claudeNote = nil
             storage.encode(limits, for: "claudeLimits")
-            warnIfNeeded(limits)
+            popNotices(tool: "Claude", old: old.map { (Self.limits(of: $0), nil) }, new: (Self.limits(of: limits), nil))
             claudeDelay = ClaudeLimitsPolicy.interval
         } catch {
             switch error {
@@ -143,7 +266,13 @@ final class AIUsageService {
         }
         do {
             let credits = try await openRouterClient.fetch(key: key)
+            let old = openRouter.value
             openRouter = .ready(credits)
+            popNotices(
+                tool: "OpenRouter",
+                old: old.map { ([], PlanBalance(amount: $0.balance, isDollars: true)) },
+                new: ([], PlanBalance(amount: credits.balance, isDollars: true))
+            )
             openRouterNote = nil
             storage.encode(credits, for: "openRouterCredits")
         } catch {
@@ -208,22 +337,8 @@ final class AIUsageService {
         keepLastValue(&claude, note: &claudeNote, message: message)
     }
 
-    /// Pops once when a window passes 80%, and once more at 95%. A new window starts over.
-    private func warnIfNeeded(_ limits: ClaudeLimits) {
-        var warned = storage.decoded([String: Double].self, for: "claudeWarned") ?? [:]
-        let current = Set(limits.windows.map(ClaudeLimitsPolicy.warningKey))
-        warned = warned.filter { current.contains($0.key) }
-        for window in limits.windows {
-            let key = ClaudeLimitsPolicy.warningKey(window)
-            guard let threshold = ClaudeLimitsPolicy.threshold(for: window.percent),
-                  threshold > (warned[key] ?? 0) else { continue }
-            warned[key] = threshold
-            var detail = "\(Int(window.percent))% used"
-            if let resetsAt = window.resetsAt {
-                detail += " · resets \(TimeFormat.shared.string(resetsAt))"
-            }
-            island.pop(Pop(source: "aiusage", symbol: "gauge.with.needle", title: "Claude \(window.title)", detail: detail, duration: .seconds(8)))
-        }
-        storage.encode(warned, for: "claudeWarned")
+    /// Claude's windows as plan limits, for the notices.
+    static func limits(of claude: ClaudeLimits) -> [PlanLimit] {
+        claude.windows.map { PlanLimit(id: $0.id, title: $0.title, percent: $0.percent, resetsAt: $0.resetsAt) }
     }
 }

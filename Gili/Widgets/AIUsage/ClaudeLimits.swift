@@ -134,24 +134,13 @@ nonisolated struct ClaudeLimitsClient: Sendable {
     }
 }
 
-/// When to ask again, and which warnings to pop.
+/// When to ask again after a 429.
 struct ClaudeLimitsPolicy {
     static let interval: TimeInterval = 5 * 60
     static let maxBackoff: TimeInterval = 60 * 60
-    static let thresholds: [Double] = [80, 95]
 
     /// The delay after a 429: double the last delay, at least the server's `Retry-After`, at most an hour.
     static func backoff(after lastDelay: TimeInterval, retryAfter: TimeInterval?) -> TimeInterval {
         min(maxBackoff, max(lastDelay * 2, retryAfter ?? 0, interval))
-    }
-
-    /// The highest threshold a window has crossed, or nil below 80%.
-    static func threshold(for percent: Double) -> Double? {
-        thresholds.last { percent >= $0 }
-    }
-
-    /// A key that is new for each window and each reset, so each threshold pops once per window.
-    static func warningKey(_ window: ClaudeLimits.Window) -> String {
-        "\(window.id)@\(Int(window.resetsAt?.timeIntervalSince1970 ?? 0))"
     }
 }
