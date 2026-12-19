@@ -18,6 +18,7 @@ enum WidgetRegistry {
             PrayerWidget(context),
             WaterWidget(context),
             BatteryWidget(context),
+            SystemWidget(context),
             ClockWidget(context),
         ]
     }

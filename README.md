@@ -53,6 +53,7 @@ Each feature is a widget with its own tab. You choose which tabs show and in wha
 | Prayer | "Asr · 12m", a pop at the time | Today's five times and sunrise |
 | Water | A reminder pop with a **+1 glass** button | Today's progress and the last 7 days |
 | Battery | Low battery, charger and AirPods pops | |
+| System | | CPU per core, GPU, memory, disk, network, battery, the busiest apps and the last 60 seconds |
 
 Only one thing shows in the peek at a time. A pop comes first, then a running task, an agent that needs you, a meeting, a prayer countdown, Now Playing, and pinned market symbols.
 
