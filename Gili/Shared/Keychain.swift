@@ -21,6 +21,30 @@ nonisolated enum Keychain {
         return result as? Data
     }
 
+    /// The password of another app's generic password item, read through `/usr/bin/security`.
+    ///
+    /// Apps that save their item with the `security` tool, like Claude Code, put that tool on the
+    /// item's access list. Reading through it never shows a macOS prompt. Reading with
+    /// `SecItemCopyMatching` asks again each time the app rewrites the item, which wipes "Always Allow".
+    /// Nil when there is no item or the tool fails. Blocks until the tool exits, so call it off the main actor.
+    static func readWithSecurityTool(service: String) -> Data? {
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: "/usr/bin/security")
+        process.arguments = ["find-generic-password", "-s", service, "-w"]
+        let output = Pipe()
+        process.standardOutput = output
+        process.standardError = FileHandle.nullDevice
+        process.standardInput = FileHandle.nullDevice
+        do { try process.run() } catch { return nil }
+        let data = output.fileHandleForReading.readDataToEndOfFile()
+        process.waitUntilExit()
+        guard process.terminationStatus == 0 else { return nil }
+        // `-w` prints the password and a newline.
+        var trimmed = data
+        while let last = trimmed.last, last == 0x0A || last == 0x0D { trimmed.removeLast() }
+        return trimmed.isEmpty ? nil : trimmed
+    }
+
     /// One of Gili's own secrets, as text.
     static func giliSecret(_ account: String) -> String? {
         read(service: giliService, account: account).flatMap { String(data: $0, encoding: .utf8) }
