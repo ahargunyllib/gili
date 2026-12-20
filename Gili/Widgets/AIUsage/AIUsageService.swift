@@ -228,7 +228,7 @@ final class AIUsageService {
     /// The last good value stays on the card when a try fails.
     private func refreshClaude() async -> TimeInterval {
         guard let credentials = await ClaudeCredentials.load() else {
-            showClaudeFailure("Sign in to Claude Code, then allow Gili to read its Keychain item.")
+            showClaudeFailure("Sign in to Claude Code to see your plan limits.")
             return ClaudeLimitsPolicy.interval
         }
         do {

@@ -2,8 +2,8 @@ import Foundation
 
 /// Claude plan limits from Claude Code's sign-in.
 ///
-/// Gili reads Claude Code's OAuth token from the Keychain item `Claude Code-credentials`
-/// and asks `GET https://api.anthropic.com/api/oauth/usage` for the usage windows.
+/// Gili reads Claude Code's OAuth token from the Keychain item `Claude Code-credentials`,
+/// through `/usr/bin/security` so there is no prompt, and asks `GET https://api.anthropic.com/api/oauth/usage` for the usage windows.
 /// The endpoint is undocumented. Gili never refreshes or rewrites the token.
 nonisolated struct ClaudeLimits: Codable, Equatable, Sendable {
     struct Window: Codable, Equatable, Identifiable, Sendable {
@@ -85,10 +85,11 @@ nonisolated struct ClaudeCredentials: Equatable, Sendable {
         return name
     }
 
-    /// Reads the Keychain item. The first read may show a macOS prompt, so this runs off the main actor.
+    /// Reads the Keychain item through `/usr/bin/security`, the tool Claude Code saves it with,
+    /// so macOS never asks. The tool blocks, so this runs off the main actor.
     @concurrent
     static func load() async -> ClaudeCredentials? {
-        Keychain.read(service: service).flatMap(parse)
+        Keychain.readWithSecurityTool(service: service).flatMap(parse)
     }
 }
 

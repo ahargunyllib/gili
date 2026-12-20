@@ -320,7 +320,7 @@ Not picked: themes, Phone drop and paired phones, Now Playing from any app (it s
 | Microphone | Meeting notes (M10) | The first recording |
 | System audio recording | The other side of a call in meeting notes (M10) | The first recording |
 | Speech recognition | On-device transcripts for meeting notes (M10) | The first recording |
-| Keychain access | Reading `Claude Code-credentials`; my own keys | First AI-usage refresh ("Always Allow") |
+| Keychain access | My own keys. `Claude Code-credentials` is read through `/usr/bin/security`, which is on that item's access list, so it never asks | First time a key is saved, if at all |
 | Files and folders | Not needed. The app is **not sandboxed** | — |
 
 **Signing gotcha:** macOS remembers permissions by code signature. Ad-hoc signing (`codesign -s -`) changes the signature on every build, so Screen Recording and Keychain prompts come back after each rebuild. To avoid this, sign every build with one stable identity: my free Apple Development certificate in Xcode, or a self-signed "Gili Dev" code-signing certificate made in Keychain Access.
