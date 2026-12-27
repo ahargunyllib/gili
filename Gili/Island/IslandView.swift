@@ -16,12 +16,13 @@ struct IslandView: View {
         let size = IslandMetrics.size(for: mode, geometry: geometry, layout: settings.layout, peekBelow: below)
         let shape = NotchShape(topRadius: IslandMetrics.flare, bottomRadius: IslandMetrics.bottomRadius(for: mode, peekBelow: below))
 
+        // Each mode's content is laid out at that mode's own size, and the shape only masks it.
+        // So the content never reflows while the island grows or shrinks around it.
         ZStack(alignment: .top) {
-            shape.fill(settings.surface.fill)
-            content(for: mode)
-                .padding(.horizontal, IslandMetrics.flare)
+            content(for: mode, size: size)
         }
-        .frame(width: size.width, height: size.height)
+        .frame(width: size.width, height: size.height, alignment: .top)
+        .background(shape.fill(settings.surface.fill))
         .clipShape(shape)
         .overlay {
             if settings.surface == .outlined && mode != .closed {
@@ -32,32 +33,66 @@ struct IslandView: View {
         .foregroundStyle(.white)
         .tint(settings.accent.color)
         .environment(\.colorScheme, .dark)
-        .animation(settings.motion.animation, value: mode)
+        .animation(Self.animation(to: mode, motion: settings.motion), value: mode)
         .animation(settings.motion.animation, value: settings.layout)
         .animation(settings.motion.animation, value: below)
         .coordinateSpace(.named(Self.space))
     }
 
+    /// A little bounce when the island grows into the panel or a pop, and none when it
+    /// goes back to peek or closed.
+    static func animation(to mode: IslandMode, motion: AppSettings.Motion) -> Animation? {
+        switch mode {
+        case .open, .pop: motion.animation
+        case .peek, .closed: motion.shrinkAnimation
+        }
+    }
+
+    /// Content comes in just after the island starts to grow, and leaves fast, before the
+    /// island shrinks over it.
+    private static func contentTransition(scale: CGFloat) -> AnyTransition {
+        .asymmetric(
+            insertion: .opacity.combined(with: .scale(scale: scale, anchor: .top))
+                .animation(.spring(duration: 0.3, bounce: 0).delay(0.05)),
+            removal: .opacity.animation(.easeOut(duration: 0.1))
+        )
+    }
+
+    /// The content for `mode`, fixed at `size`. A view on its way out keeps its own size.
     @ViewBuilder
-    private func content(for mode: IslandMode) -> some View {
+    private func content(for mode: IslandMode, size: CGSize) -> some View {
         switch mode {
         case .closed:
             EmptyView()
         case .peek:
             if let peek = island.activePeek {
                 PeekRow(peek: peek, geometry: geometry, wing: settings.layout.wing)
-                    .transition(.opacity)
+                    .modifier(FixedContent(size: size))
+                    .transition(Self.contentTransition(scale: 1))
             }
         case .pop:
             if let pop = island.currentPop {
                 PopView(pop: pop, island: island, geometry: geometry)
+                    .modifier(FixedContent(size: size))
                     .id(pop.id)
-                    .transition(.opacity.combined(with: .scale(scale: 0.9, anchor: .top)))
+                    .transition(Self.contentTransition(scale: 0.9))
             }
         case .open:
             OpenPanel(island: island, host: host, settings: settings, geometry: geometry)
-                .transition(.opacity.combined(with: .scale(scale: 0.95, anchor: .top)))
+                .modifier(FixedContent(size: size))
+                .transition(Self.contentTransition(scale: 0.94))
         }
+    }
+}
+
+/// Lays content out inside the flares, at a fixed size, from the top.
+private struct FixedContent: ViewModifier {
+    let size: CGSize
+
+    func body(content: Content) -> some View {
+        content
+            .padding(.horizontal, IslandMetrics.flare)
+            .frame(width: size.width, height: size.height, alignment: .top)
     }
 }
 

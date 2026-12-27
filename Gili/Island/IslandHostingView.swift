@@ -23,7 +23,7 @@ final class IslandHostingView: NSHostingView<IslandView> {
         sizingOptions = []
         addTrackingArea(NSTrackingArea(
             rect: .zero,
-            options: [.mouseEnteredAndExited, .activeAlways, .inVisibleRect],
+            options: [.mouseEnteredAndExited, .mouseMoved, .activeAlways, .inVisibleRect],
             owner: self
         ))
         registerForDraggedTypes([.fileURL, .URL])
@@ -40,6 +40,14 @@ final class IslandHostingView: NSHostingView<IslandView> {
 
     override func mouseExited(with event: NSEvent) {
         onHoverChange(false)
+    }
+
+    /// Called as the mouse moves over the island.
+    var onMouseMove: () -> Void = {}
+
+    override func mouseMoved(with event: NSEvent) {
+        onMouseMove()
+        super.mouseMoved(with: event)
     }
 
     /// Called on a click anywhere on the island, before SwiftUI handles it.

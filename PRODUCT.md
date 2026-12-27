@@ -35,7 +35,7 @@ Build only the simple, normal path. If an edge case shows up, note it in the bac
 - **Peek (live activity):** the island grows a little to the left and right of the notch to show one live thing. For example: album art on the left and audio bars on the right, or "Asr 12m" on the left.
 - **Open:** hovering over the notch, or pressing the island shortcut, expands it into a panel. The row beside the notch shows the page title on the left, and the date and a Settings button on the right. The page fills the middle, and the tabs sit in a dock along the bottom, with a dot under the selected one. Moving the mouse away closes it. Clicking anywhere outside also closes it.
 - **Keyboard first:** everything on the island also works from the keyboard. The island shortcut (default ⌥⌘G, set in Settings › Behavior) opens it from any app with the keyboard, and closes it again. Opened that way, it stays open when the mouse moves; Esc, the shortcut or a click outside closes it. A click on the island also gives it the keyboard. While it has the keyboard: ⌘1–⌘9 pick a tab (⌘9 is the last), ← → and ⌃Tab move between tabs, ⌘, opens Settings, `?` lists the keys, and Esc closes. Each page adds its own keys (`keyCommands`), like Space to play or pause. The app in front stays in front, and gets the keyboard back when the island closes.
-- **Motion:** spring animations, fast (about 0.3–0.4 s), never blocking. Black background, white text, the SF fonts.
+- **Motion:** spring animations, fast (about 0.3–0.4 s), never blocking. A little bounce when it grows, none when it shrinks back into the notch. Content keeps its size while the island grows or shrinks around it. Black background, white text, the SF fonts.
 - **Pop:** short messages (water reminder, download finished, prayer time) pop out of the notch for a few seconds, then go back to peek or closed.
 
 ### Who gets the peek slot (highest first)
@@ -54,7 +54,7 @@ Build only the simple, normal path. If an edge case shows up, note it in the bac
 - **Panel:** a borderless, non-activating `NSPanel` with a clear background. It sits above the menu bar (`.statusBar` level or higher), joins all Spaces, and is pinned to the top centre of the built-in screen.
 - **Notch size:** read it from `NSScreen.safeAreaInsets.top` together with `auxiliaryTopLeftArea` / `auxiliaryTopRightArea`. Never hard-code it.
 - **Clicks:** when closed, the panel is resized to cover only the notch, so clicks outside it reach the menu bar. When open, it is resized to the panel size.
-- **Hover:** an `NSTrackingArea` on the island opens it, after a short 100–150 ms delay so the mouse just passing by doesn't open it.
+- **Hover:** an `NSTrackingArea` on the island opens it once the mouse rests on it for 250 ms, so a mouse passing by on its way across the menu bar doesn't open it. Leaving closes it after 400 ms, and only once the mouse is past a small margin around the island. A menu, a file picker, a held button or unsaved typed text keeps it open.
 - **No Dock icon:** set `LSUIElement` to true. A small menu bar item gives Settings, Reload widgets and Quit. On a full menu bar the notch can hide it, so the island also has a Settings button.
 - **Launch at login:** with `SMAppService.mainApp`.
 

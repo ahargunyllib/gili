@@ -101,6 +101,16 @@ final class AppSettings {
             case .off: nil
             }
         }
+        /// The spring for shrinking: no bounce, so the island settles into the notch
+        /// without a wobble. It ends inside `duration`, before the window shrinks.
+        var shrinkAnimation: Animation? {
+            switch self {
+            case .snappy: .spring(duration: 0.22, bounce: 0)
+            case .regular: .spring(duration: 0.3, bounce: 0)
+            case .gentle: .spring(duration: 0.42, bounce: 0)
+            case .off: nil
+            }
+        }
         /// How long the animation runs, so the window can shrink after it.
         var duration: Duration {
             switch self {
@@ -219,8 +229,8 @@ final class AppSettings {
         popLength = read("popLength", .regular)
         clock = read("clock", .system)
         popSounds = defaults.object(forKey: "app.popSounds") as? Bool ?? false
-        openDelay = defaults.object(forKey: "app.openDelay") as? Double ?? 120
-        closeDelay = defaults.object(forKey: "app.closeDelay") as? Double ?? 150
+        openDelay = defaults.object(forKey: "app.openDelay") as? Double ?? 250
+        closeDelay = defaults.object(forKey: "app.closeDelay") as? Double ?? 400
         closesOnLeave = defaults.object(forKey: "app.closesOnLeave") as? Bool ?? true
         haptics = defaults.object(forKey: "app.haptics") as? Bool ?? false
         showsPeeks = defaults.object(forKey: "app.showsPeeks") as? Bool ?? true
