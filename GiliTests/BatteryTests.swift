@@ -1,3 +1,5 @@
+import Foundation
+import IOBluetooth
 import Testing
 @testable import Gili
 
@@ -32,6 +34,22 @@ struct BatteryTests {
             #expect((0...100).contains(reading.percent))
         }
     }
+
+    /// IOBluetooth sends "connected" on its own queue. That used to stop the app at once,
+    /// because the handler was a main-actor method. A made-up device isn't headphones,
+    /// so nothing pops; the test only checks that the call comes back.
+    @Test(.timeLimit(.minutes(1))) @MainActor func bluetoothConnectOffTheMainThread() async {
+        let monitor = BatteryMonitor(island: Island())
+        await withCheckedContinuation { (done: CheckedContinuation<Void, Never>) in
+            Thread {
+                if let device = IOBluetoothDevice(addressString: "00-11-22-33-44-55") {
+                    monitor.perform(NSSelectorFromString("deviceConnected:device:"), with: nil, with: device)
+                }
+                done.resume()
+            }.start()
+        }
+        #expect(monitor.headphones.isEmpty)
+    }
 }
 
 struct VolumeTests {
@@ -49,4 +67,5 @@ struct VolumeTests {
         #expect(pop.level == 0)
         #expect(pop.key == VolumeMonitor.popKey)
     }
+
 }

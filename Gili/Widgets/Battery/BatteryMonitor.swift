@@ -119,30 +119,51 @@ final class BatteryMonitor: NSObject {
     }
 
     /// True for Bluetooth headphones and headsets, like AirPods.
-    private static func isHeadphones(_ device: IOBluetoothDevice) -> Bool {
+    nonisolated private static func isHeadphones(_ device: IOBluetoothDevice) -> Bool {
         device.deviceClassMajor == UInt32(kBluetoothDeviceClassMajorAudio)
     }
 
-    @objc private func deviceConnected(_ notification: IOBluetoothUserNotification, device: IOBluetoothDevice) {
-        MainActor.assumeIsolated {
-            guard Self.isHeadphones(device) else { return }
-            let name = device.name ?? "Headphones"
-            if !headphones.contains(name) { headphones.append(name) }
-            if let disconnect = device.register(forDisconnectNotification: self, selector: #selector(deviceDisconnected(_:device:))) {
-                disconnectNotifications.append(disconnect)
-            }
-            guard Date.now > quietUntil else { return }
-            island.pop(Pop(source: "battery", symbol: "airpods", title: name, detail: "Connected"))
+    // IOBluetooth calls the next two on its own queue, not on the main thread. So they are
+    // nonisolated and hand the work to the main thread: a main-actor method called on
+    // another queue stops the app, because Swift checks the thread at run time.
+
+    @objc nonisolated private func deviceConnected(_ notification: IOBluetoothUserNotification, device: IOBluetoothDevice) {
+        guard Self.isHeadphones(device) else { return }
+        let name = device.name ?? "Headphones"
+        let device = BluetoothObject(device)
+        DispatchQueue.main.async {
+            MainActor.assumeIsolated { self.headphonesConnected(name: name, device: device.value) }
         }
     }
 
-    @objc private func deviceDisconnected(_ notification: IOBluetoothUserNotification, device: IOBluetoothDevice) {
-        MainActor.assumeIsolated {
-            notification.unregister()
-            disconnectNotifications.removeAll { $0 === notification }
-            let name = device.name ?? "Headphones"
-            headphones.removeAll { $0 == name }
-            island.pop(Pop(source: "battery", symbol: "airpods", title: name, detail: "Disconnected"))
+    @objc nonisolated private func deviceDisconnected(_ notification: IOBluetoothUserNotification, device: IOBluetoothDevice) {
+        let name = device.name ?? "Headphones"
+        let notification = BluetoothObject(notification)
+        DispatchQueue.main.async {
+            MainActor.assumeIsolated { self.headphonesDisconnected(name: name, notification: notification.value) }
         }
     }
+
+    private func headphonesConnected(name: String, device: IOBluetoothDevice) {
+        if !headphones.contains(name) { headphones.append(name) }
+        if let disconnect = device.register(forDisconnectNotification: self, selector: #selector(deviceDisconnected(_:device:))) {
+            disconnectNotifications.append(disconnect)
+        }
+        guard Date.now > quietUntil else { return }
+        island.pop(Pop(source: "battery", symbol: "airpods", title: name, detail: "Connected"))
+    }
+
+    private func headphonesDisconnected(name: String, notification: IOBluetoothUserNotification) {
+        notification.unregister()
+        disconnectNotifications.removeAll { $0 === notification }
+        headphones.removeAll { $0 == name }
+        island.pop(Pop(source: "battery", symbol: "airpods", title: name, detail: "Disconnected"))
+    }
+}
+
+/// Carries an IOBluetooth object from IOBluetooth's queue to the main thread.
+/// IOBluetooth's classes aren't marked Sendable, but it hands them to us on its own queue.
+nonisolated private struct BluetoothObject<Value: AnyObject>: @unchecked Sendable {
+    let value: Value
+    init(_ value: Value) { self.value = value }
 }
