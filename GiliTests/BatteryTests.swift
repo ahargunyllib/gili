@@ -1,5 +1,6 @@
 import Foundation
 import IOBluetooth
+import Synchronization
 import Testing
 @testable import Gili
 
@@ -37,16 +38,19 @@ struct BatteryTests {
 
     /// IOBluetooth sends "connected" on its own queue. That used to stop the app at once,
     /// because the handler was a main-actor method. A made-up device isn't headphones,
-    /// so nothing pops; the test only checks that the call comes back.
+    /// so nothing pops; the test only checks that the call comes back. On a Mac without
+    /// Bluetooth, like CI, making the device never returns, so the test gives up after 5 s.
     @Test(.timeLimit(.minutes(1))) @MainActor func bluetoothConnectOffTheMainThread() async {
         let monitor = BatteryMonitor(island: Island())
         await withCheckedContinuation { (done: CheckedContinuation<Void, Never>) in
+            let once = ResumeOnce(done)
             Thread {
                 if let device = IOBluetoothDevice(addressString: "00-11-22-33-44-55") {
                     monitor.perform(NSSelectorFromString("deviceConnected:device:"), with: nil, with: device)
                 }
-                done.resume()
+                once.resume()
             }.start()
+            DispatchQueue.global().asyncAfter(deadline: .now() + 5) { once.resume() }
         }
         #expect(monitor.headphones.isEmpty)
     }
@@ -68,4 +72,17 @@ struct VolumeTests {
         #expect(pop.key == VolumeMonitor.popKey)
     }
 
+}
+
+/// Resumes a continuation from whichever caller comes first.
+nonisolated private final class ResumeOnce: Sendable {
+    private let continuation: Mutex<CheckedContinuation<Void, Never>?>
+
+    init(_ continuation: CheckedContinuation<Void, Never>) {
+        self.continuation = Mutex(continuation)
+    }
+
+    func resume() {
+        continuation.withLock { $0.take() }?.resume()
+    }
 }
