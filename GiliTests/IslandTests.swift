@@ -165,4 +165,14 @@ struct IslandTests {
         island.open()
         #expect(!island.peekHasBelow)
     }
+
+    /// The island bounces only when it grows. It settles back into the notch without a wobble.
+    @Test func bouncesOnlyWhenGrowing() {
+        let motion = AppSettings.Motion.regular
+        #expect(IslandView.animation(to: .open, motion: motion) == motion.animation)
+        #expect(IslandView.animation(to: .pop, motion: motion) == motion.animation)
+        #expect(IslandView.animation(to: .closed, motion: motion) == motion.shrinkAnimation)
+        #expect(IslandView.animation(to: .peek, motion: motion) == motion.shrinkAnimation)
+        #expect(IslandView.animation(to: .closed, motion: .off) == nil)
+    }
 }

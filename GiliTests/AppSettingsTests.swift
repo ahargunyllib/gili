@@ -11,7 +11,8 @@ struct AppSettingsTests {
         let settings = AppSettings(defaults: try defaults())
         #expect(settings.layout == IslandLayout(wing: 52, openSize: CGSize(width: 640, height: 300)))
         #expect(settings.openTrigger == .hover)
-        #expect(settings.openDelay == 120)
+        #expect(settings.openDelay == 250)
+        #expect(settings.closeDelay == 400)
         #expect(settings.closesOnLeave)
         #expect(settings.popLength.scale == 1)
     }

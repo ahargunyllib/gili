@@ -14,6 +14,10 @@ final class IslandWindowController {
     private var clickMonitor: Any?
     private var keyMonitor: Any?
     private var resignObserver: NSObjectProtocol?
+    private var menuObservers: [NSObjectProtocol] = []
+    /// Menus open now, like a tab's context menu or a page's picker. The mouse is on the
+    /// menu, outside the island, but the island stays open under it.
+    private var openMenus = 0
     private var hoverTask: Task<Void, Never>?
     /// Switches tabs under a resting drag.
     private var springTask: Task<Void, Never>?
@@ -31,7 +35,7 @@ final class IslandWindowController {
             object: nil,
             queue: .main
         ) { [weak self] _ in
-            MainActor.assumeIsolated { self?.layout() }
+            MainActor.assumeIsolated { self?.screenChanged() }
         }
         // A click in any other app closes the open island.
         clickMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { [weak self] _ in
@@ -62,6 +66,14 @@ final class IslandWindowController {
                 }
             }
         }
+        menuObservers = [NSMenu.didBeginTrackingNotification, NSMenu.didEndTrackingNotification].map { name in
+            NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated {
+                    guard let self else { return }
+                    self.openMenus = max(0, self.openMenus + (name == NSMenu.didBeginTrackingNotification ? 1 : -1))
+                }
+            }
+        }
     }
 
     func show() {
@@ -70,11 +82,19 @@ final class IslandWindowController {
         panel.orderFrontRegardless()
     }
 
+    /// macOS sends this for many things that don't move the notch, like waking from sleep.
+    /// Rebuilding the view then would reset the open page, so it rebuilds only on a real change.
+    private func screenChanged() {
+        guard NotchGeometry.current() != geometry else { return }
+        layout()
+    }
+
     private func layout() {
         guard let geometry = NotchGeometry.current() else { return }
         self.geometry = geometry
         let hosting = IslandHostingView(rootView: IslandView(island: island, host: host, settings: settings, geometry: geometry))
         hosting.onHoverChange = { [weak self] inside in self?.hoverChanged(inside) }
+        hosting.onMouseMove = { [weak self] in self?.mouseMoved() }
         hosting.onClick = { [weak self] in self?.clicked() }
         hosting.onDragChange = { [weak self] contents in self?.dragChanged(contents) }
         hosting.onFileDrop = { [weak self] urls in self?.dropFiles(urls) ?? false }
@@ -92,15 +112,65 @@ final class IslandWindowController {
     /// A short grace period before closing, so a brief slip outside doesn't close it.
     private var closeDelay: Duration { .milliseconds(Int(settings.closeDelay)) }
 
+    /// The mouse must stay within this many points for the whole hover delay. A mouse
+    /// passing the notch on its way across the menu bar keeps moving, so it doesn't open it.
+    static let restDistance: CGFloat = 8
+    /// How far past the island's edge the mouse may slip before it counts as gone.
+    static let leaveMargin: CGFloat = 12
+    /// Where the mouse was when the hover delay started. Nil when no hover is waiting.
+    private var restPoint: CGPoint?
+
     private func hoverChanged(_ inside: Bool) {
         hoverTask?.cancel()
+        restPoint = nil
         if inside {
             // A pop stays a pop under the mouse, so its button can be clicked.
             guard settings.openTrigger == .hover, !island.isOpen, island.mode != .pop else { return }
-            hoverTask = after(openDelay) { $0.openFromPointer() }
+            waitForRest()
         } else if island.isOpen && settings.closesOnLeave && !island.openedFromKeyboard {
-            hoverTask = after(closeDelay) { $0.island.close() }
+            hoverTask = closeOnceGone()
         }
+    }
+
+    /// Starts the hover delay over, from where the mouse is now.
+    private func waitForRest() {
+        restPoint = NSEvent.mouseLocation
+        hoverTask = after(openDelay) { $0.openFromPointer() }
+    }
+
+    private func mouseMoved() {
+        guard let restPoint, !island.isOpen else { return }
+        let point = NSEvent.mouseLocation
+        guard hypot(point.x - restPoint.x, point.y - restPoint.y) > Self.restDistance else { return }
+        hoverTask?.cancel()
+        waitForRest()
+    }
+
+    /// Closes the island after the close delay, once the mouse has really gone. Until then
+    /// it checks again every 100 ms.
+    private func closeOnceGone() -> Task<Void, Never> {
+        Task { [weak self] in
+            try? await Task.sleep(for: self?.closeDelay ?? .zero)
+            while !Task.isCancelled {
+                guard let self, self.island.isOpen else { return }
+                if !self.holdsOpen {
+                    self.island.close()
+                    return
+                }
+                try? await Task.sleep(for: .milliseconds(100))
+            }
+        }
+    }
+
+    /// True while something keeps the open island open though the mouse has left it:
+    /// the mouse is still just past the edge, a button is held (a drag that went outside),
+    /// a menu or a file picker is open, or the page has typed text that isn't saved yet.
+    private var holdsOpen: Bool {
+        if panel.frame.insetBy(dx: -Self.leaveMargin, dy: -Self.leaveMargin).contains(NSEvent.mouseLocation) { return true }
+        if NSEvent.pressedMouseButtons != 0 || openMenus > 0 { return true }
+        if NSApp.windows.contains(where: { $0 is NSSavePanel && $0.isVisible }) { return true }
+        if panel.isKeyWindow, let text = panel.firstResponder as? NSTextView, !text.string.isEmpty { return true }
+        return false
     }
 
     /// With click to open, a click on the closed or peeking island opens it.
@@ -117,6 +187,7 @@ final class IslandWindowController {
 
     /// Opens the island on the tab that Settings asks for, with a trackpad tap if wanted.
     private func openFromPointer() {
+        restPoint = nil
         openOnFirstTab(keyboard: false)
         if settings.haptics {
             NSHapticFeedbackManager.defaultPerformer.perform(.levelChange, performanceTime: .now)
@@ -280,9 +351,12 @@ final class IslandWindowController {
         resizeGeneration += 1
         let generation = resizeGeneration
 
+        // While the spring runs, the panel also has room for its overshoot, so the island's
+        // edge is never cut flat by the window.
+        let margin = settings.motion == .off ? 0 : Self.overshootMargin
         let union = geometry.hangingFrame(size: CGSize(
-            width: max(target.width, current.width),
-            height: max(target.height, current.height)
+            width: max(target.width, current.width) + 2 * margin,
+            height: max(target.height, current.height) + margin
         ))
         panel.setFrame(union, display: true)
 
@@ -297,6 +371,9 @@ final class IslandWindowController {
             self.releaseKeyboard()
         }
     }
+
+    /// Room around the island for the spring to overshoot, while it animates.
+    static let overshootMargin: CGFloat = 16
 
     private func frame(for mode: IslandMode, geometry: NotchGeometry) -> CGRect {
         geometry.hangingFrame(size: IslandMetrics.size(
