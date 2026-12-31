@@ -2,14 +2,34 @@ import SwiftUI
 
 /// The priority groups, as the first column of the AI page: what is running out, what to use
 /// before it resets, the cards that can't read, then what's used up and what's fine, folded.
-/// When everything is fine it's one short "All clear" line.
+/// When everything is fine it's one short "All clear" line. A small button beside the first
+/// group copies the column as a picture.
 struct PriorityColumn: View {
     let board: PriorityBoard
-    var now: Date = .now
+    let now: Date
+    /// True for a moment after the column was copied, while "Copied" shows.
+    let copied: Bool
+    /// Copies the column as a picture, given the groups I opened. Nil hides the button.
+    let copy: ((Set<PriorityBoard.Group>) -> Void)?
     /// The folded groups I opened. Not saved: they fold again next time.
-    @State private var unfolded: Set<PriorityBoard.Group> = []
+    @State private var unfolded: Set<PriorityBoard.Group>
+    @Environment(\.drawsPicture) private var drawsPicture
 
     static let width: CGFloat = 210
+
+    init(
+        board: PriorityBoard,
+        now: Date = .now,
+        unfolded: Set<PriorityBoard.Group> = [],
+        copied: Bool = false,
+        copy: ((Set<PriorityBoard.Group>) -> Void)? = nil
+    ) {
+        self.board = board
+        self.now = now
+        self.copied = copied
+        self.copy = copy
+        _unfolded = State(initialValue: unfolded)
+    }
 
     /// Everything is fine and folded: one short line, as narrow as its words.
     private var isCompact: Bool { board.isAllClear && !unfolded.contains(.allClear) }
@@ -18,28 +38,63 @@ struct PriorityColumn: View {
         // No title: each group names itself, and the island has no height to spare.
         VStack(alignment: .leading, spacing: 8) {
             if isCompact {
-                header(.allClear)
+                headerRow(.allClear)
+            } else if drawsPicture {
+                // A picture shows every group in full, with nothing to scroll.
+                groups
             } else {
-                ScrollView(.vertical) {
-                    VStack(alignment: .leading, spacing: 10) {
-                        ForEach(board.groups, id: \.self) { group in
-                            section(group)
-                        }
-                    }
-                }
-                .scrollIndicators(.never)
+                ScrollView(.vertical) { groups }
+                    .scrollIndicators(.never)
             }
         }
         .padding(12)
         .frame(width: isCompact ? nil : Self.width, alignment: .topLeading)
-        .frame(maxHeight: isCompact ? nil : .infinity, alignment: .top)
+        .frame(maxHeight: isCompact || drawsPicture ? nil : .infinity, alignment: .top)
         .background(Color.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 12))
-        .frame(maxHeight: .infinity, alignment: .top)
+        .overlay(alignment: .top) {
+            if copied {
+                CopiedBadge().padding(.top, 6)
+            }
+        }
+        .frame(maxHeight: drawsPicture ? nil : .infinity, alignment: .top)
+    }
+
+    private var groups: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            ForEach(board.groups, id: \.self) { group in
+                section(group)
+            }
+        }
+    }
+
+    /// A group's header, with the copy button beside the first one. A picture has no button.
+    @ViewBuilder private func headerRow(_ group: PriorityBoard.Group) -> some View {
+        if let copy, !drawsPicture, group == board.groups.first {
+            HStack(spacing: 6) {
+                header(group)
+                if !group.isFolded {
+                    Spacer(minLength: 4)
+                }
+                Button {
+                    copy(unfolded)
+                } label: {
+                    Image(systemName: "doc.on.doc")
+                        .font(.caption2.weight(.semibold))
+                        .foregroundStyle(.tertiary)
+                        .frame(width: 16, height: 16)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .help("Copy as picture, with names left out")
+            }
+        } else {
+            header(group)
+        }
     }
 
     @ViewBuilder private func section(_ group: PriorityBoard.Group) -> some View {
         VStack(alignment: .leading, spacing: 6) {
-            header(group)
+            headerRow(group)
             if !group.isFolded || unfolded.contains(group) {
                 if group == .needsAttention {
                     ForEach(board.needsAttention) { AttentionRow(attention: $0) }
@@ -59,7 +114,7 @@ struct PriorityColumn: View {
             Text("\(board.count(group))")
                 .foregroundStyle(.secondary)
                 .monospacedDigit()
-            if group.isFolded {
+            if group.isFolded && !drawsPicture {
                 Spacer(minLength: 0)
                 Image(systemName: unfolded.contains(group) ? "chevron.up" : "chevron.down")
                     .foregroundStyle(.secondary)
@@ -67,7 +122,7 @@ struct PriorityColumn: View {
             }
         }
         .font(.caption.weight(.semibold))
-        if group.isFolded {
+        if group.isFolded && !drawsPicture {
             Button {
                 if unfolded.contains(group) { unfolded.remove(group) } else { unfolded.insert(group) }
             } label: {
@@ -152,6 +207,7 @@ private struct PriorityRow: View {
 private struct AttentionRow: View {
     let attention: PriorityBoard.Attention
     @Environment(AIUsageService.self) private var service: AIUsageService?
+    @Environment(\.drawsPicture) private var drawsPicture
 
     var body: some View {
         HStack(spacing: 8) {
@@ -171,7 +227,7 @@ private struct AttentionRow: View {
             }
             .help(attention.message ?? attention.problem.reason)
             Spacer(minLength: 4)
-            if let fix = attention.fix, let service {
+            if let fix = attention.fix, let service, !drawsPicture {
                 Button(fix.title) { service.perform(fix) }
                     .controlSize(.small)
                     .fixedSize()
