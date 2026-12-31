@@ -1,0 +1,10 @@
+{
+  "included": {
+    "session": { "remaining_percent": 72.5, "resets_at": "2026-12-20T15:00:00Z" },
+    "weekly": { "remaining_percent": 40, "resets_at": "2026-12-24T00:00:00.000Z" },
+    "allowance_usd": 20,
+    "balance_usd": 12.5,
+    "period": { "from": "2026-12-01T00:00:00Z", "until": "2027-01-01T00:00:00Z" }
+  },
+  "purchased": { "balance_usd": 3.25 }
+}

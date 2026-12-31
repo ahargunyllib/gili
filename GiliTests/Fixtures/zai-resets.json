@@ -1,0 +1,14 @@
+{
+  "code": 200,
+  "success": true,
+  "data": {
+    "fiveHourResets": [
+      { "recordId": 11, "available": true, "expireTime": "2027-01-10 08:00:00", "grantType": "GIFT" },
+      { "recordId": 12, "available": false, "expireTime": "2027-01-10 08:00:00", "grantType": "GIFT" }
+    ],
+    "weekResets": [
+      { "recordId": 21, "available": true, "expireTime": "2027-01-15 08:00:00", "grantType": "GIFT" },
+      { "recordId": 22, "available": true, "expireTime": "2026-12-01 08:00:00", "grantType": "GIFT" }
+    ]
+  }
+}

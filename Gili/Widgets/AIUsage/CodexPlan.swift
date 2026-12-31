@@ -4,7 +4,7 @@ import Foundation
 /// endpoint for the plan, the limit windows, Spark's windows, credits, the credit limit and
 /// banked resets. Token history comes from the daily report behind the Codex app's Analytics
 /// view, read at most hourly. Both endpoints are undocumented.
-nonisolated struct CodexPlan: PlanProvider {
+nonisolated struct CodexPlan: SignInPlanProvider {
     let id = "codex"
     let title = "Codex"
     let signIn = SignIn.command("codex login")
@@ -175,15 +175,7 @@ nonisolated struct CodexPlan: PlanProvider {
                 models: models
             )
         }
-        let calendar = utc
-        let today = UsageHistoryRow.dayKey(now, in: calendar)
-        let yesterday = UsageHistoryRow.dayKey(calendar.date(byAdding: .day, value: -1, to: now) ?? now, in: calendar)
-        let first = UsageHistoryRow.dayKey(calendar.date(byAdding: .day, value: -29, to: now) ?? now, in: calendar)
-        return [
-            .summing(days, period: .today, from: today, through: today),
-            .summing(days, period: .yesterday, from: yesterday, through: yesterday),
-            .summing(days, period: .last30Days, from: first, through: today),
-        ]
+        return UsageHistoryRow.recentDays(days, now: now, calendar: utc)
     }
 }
 

@@ -20,8 +20,32 @@ struct AIUsageSettings: View {
         Text("Claude plan limits use Claude Code's sign-in. T3 Code needs no setup.")
             .font(.caption)
             .foregroundStyle(.secondary)
+        TypedKeySettings(service: service)
         PlanCardsSettings(service: service)
         NoticesSettings(service: service)
+    }
+}
+
+/// The tools read from keys I type. Each one with every key saved gets a card.
+private struct TypedKeySettings: View {
+    let service: AIUsageService
+
+    var body: some View {
+        Text("Tools with a typed key")
+            .font(.headline)
+        ForEach(service.typedKeyProviders, id: \.id) { provider in
+            ForEach(provider.keyFields, id: \.account) { field in
+                SecretKeyField(
+                    title: provider.keyFields.count > 1 ? "\(provider.title) \(field.title.lowercased())" : field.title,
+                    account: field.account,
+                    help: field.help,
+                    isSecret: field.isSecret
+                ) { service.setKey($0, field: field, provider: provider.id) }
+            }
+        }
+        Text("Each key is saved in the Keychain and sent only to its own service. Gili only reads with it: it never spends, claims or changes anything. A tool with no key has no card.")
+            .font(.caption)
+            .foregroundStyle(.secondary)
     }
 }
 
@@ -35,7 +59,7 @@ private struct PlanCardsSettings: View {
             Text(tools.isEmpty ? "None set up on this Mac" : tools.map(\.title).joined(separator: ", "))
                 .foregroundStyle(.secondary)
         }
-        Text("A card shows for each tool signed in on this Mac: \(PlanProviders.all.map(\.title).joined(separator: ", ")). Gili reads each sign-in and never changes it.")
+        Text("A card shows for each tool signed in on this Mac: \(PlanProviders.all.filter(\.keyFields.isEmpty).map(\.title).joined(separator: ", ")). Gili reads each sign-in and never changes it.")
             .font(.caption)
             .foregroundStyle(.secondary)
             .onAppear { service.findSetUpPlans() }
@@ -183,16 +207,19 @@ struct SecretKeyField: View {
     let title: String
     let account: String
     let help: String
+    /// False for a value that isn't secret, like an organization name: it shows once saved.
+    var isSecret = true
     let save: (String) -> Void
 
     @State private var draft = ""
     @State private var isSaved = false
+    @State private var savedText: String?
 
     var body: some View {
         LabeledContent(title) {
             if isSaved {
                 HStack {
-                    Text("Saved in Keychain")
+                    Text(savedText ?? "Saved in Keychain")
                         .foregroundStyle(.secondary)
                     Button("Remove") {
                         save("")
@@ -201,9 +228,15 @@ struct SecretKeyField: View {
                 }
             } else {
                 HStack {
-                    SecureField("Paste key", text: $draft)
-                        .frame(minWidth: 160)
-                        .onSubmit(commit)
+                    Group {
+                        if isSecret {
+                            SecureField("Paste key", text: $draft)
+                        } else {
+                            TextField("Type it", text: $draft)
+                        }
+                    }
+                    .frame(minWidth: 160)
+                    .onSubmit(commit)
                     Button("Save", action: commit)
                         .disabled(draft.trimmingCharacters(in: .whitespaces).isEmpty)
                 }
@@ -212,7 +245,11 @@ struct SecretKeyField: View {
         Text(help)
             .font(.caption)
             .foregroundStyle(.secondary)
-            .task { isSaved = await Keychain.loadGiliSecret(account) != nil }
+            .task {
+                let value = await Keychain.loadGiliSecret(account)
+                isSaved = value != nil
+                savedText = isSecret ? nil : value
+            }
     }
 
     private func commit() {
@@ -221,5 +258,6 @@ struct SecretKeyField: View {
         save(key)
         draft = ""
         isSaved = true
+        savedText = isSecret ? nil : key
     }
 }

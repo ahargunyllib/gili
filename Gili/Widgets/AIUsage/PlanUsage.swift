@@ -117,6 +117,8 @@ nonisolated struct PlanBalance: Codable, Equatable, Identifiable, Sendable {
     /// What the balance started from, like the credits bought, so it can show as used.
     /// Nil when the source doesn't say.
     var total: Double? = nil
+    /// What it is, when a card has more than one dollar balance, like "Token Pass".
+    var title: String? = nil
 
     /// True for US dollars. Credits and other units never trigger the under-$1 notice.
     var isDollars: Bool { unit == .dollars }
@@ -182,6 +184,8 @@ nonisolated struct ModelUsage: Codable, Equatable, Identifiable, Sendable {
 nonisolated enum PlanFailure: Error, Equatable {
     /// No sign-in on this Mac, or it expired.
     case signedOut(String)
+    /// The service refused a key I typed: 401 or 403.
+    case keyRefused(String)
     /// 429, with how long the service asks to wait.
     case rateLimited(retryAfter: TimeInterval?)
     /// Offline, or a local app that isn't running. No added wait: the card tries at the next refresh.
@@ -195,30 +199,94 @@ nonisolated enum SignIn: Equatable, Sendable {
     case app(bundleID: String)
 }
 
-/// One coding tool that Gili can read. Each reads its own sign-in, read-only, and sends it
-/// only to its own service. It never refreshes or rewrites another app's sign-in.
+/// What a card reads: a tool's own sign-in on this Mac, or keys I type in Settings.
+nonisolated enum PlanSetup: Equatable, Sendable {
+    /// The tool's own sign-in. Its card's **Sign in** button runs this.
+    case signIn(SignIn)
+    /// Keys saved in the Keychain. The card shows once every one is saved.
+    case typedKey([PlanKeyField])
+}
+
+/// One value a typed-key card needs, like an API key or an organization name.
+nonisolated struct PlanKeyField: Equatable, Sendable {
+    /// The Keychain account it's saved under, in Gili's own service.
+    var account: String
+    var title: String
+    /// Where to get it, for Settings.
+    var help: String
+    /// False for a value that isn't secret, like an organization name, so Settings shows it.
+    var isSecret = true
+}
+
+/// A typed-key card's saved values, by Keychain account.
+typealias PlanKeys = [String: String]
+
+/// One AI tool that Gili can read, from its own sign-in or from keys I type. Each sends what
+/// it reads only to its own service. It never refreshes or rewrites another app's sign-in, and
+/// never calls anything that spends, claims or changes something.
 protocol PlanProvider: Sendable {
     nonisolated var id: String { get }
     nonisolated var title: String { get }
-    nonisolated var signIn: SignIn { get }
-    /// True when the tool is set up on this Mac. Tools that aren't get no card.
+    nonisolated var setup: PlanSetup { get }
+    /// True when a sign-in tool is set up on this Mac. Tools that aren't get no card.
+    /// Typed-key tools say true: the service checks their keys instead.
     nonisolated func isSetUp() -> Bool
-    nonisolated func fetch() async throws(PlanFailure) -> PlanUsage
+    /// Reads the card. `keys` holds a typed-key tool's saved values; sign-in tools get none.
+    nonisolated func fetch(keys: PlanKeys) async throws(PlanFailure) -> PlanUsage
     /// History rows, from a second endpoint. The service asks at most hourly, only after a
-    /// good `fetch()`, and a failure here never touches the card. Nil when the tool has none.
-    nonisolated func fetchHistory(now: Date) async throws(PlanFailure) -> [UsageHistoryRow]?
+    /// good `fetch`, and a failure here never touches the card. Nil when the tool has none.
+    nonisolated func fetchHistory(keys: PlanKeys, now: Date) async throws(PlanFailure) -> [UsageHistoryRow]?
+    /// The plan's name, from a second endpoint, asked with the history. Nil when `fetch` names it.
+    nonisolated func fetchPlan(keys: PlanKeys) async throws(PlanFailure) -> String?
     /// What the history rows' numbers mean, when it isn't plain, like "Days are UTC days".
     nonisolated var historyNote: String? { get }
 }
 
 extension PlanProvider {
-    nonisolated func fetchHistory(now: Date) async throws(PlanFailure) -> [UsageHistoryRow]? { nil }
+    nonisolated func isSetUp() -> Bool { true }
+    nonisolated func fetchHistory(keys: PlanKeys, now: Date) async throws(PlanFailure) -> [UsageHistoryRow]? { nil }
+    nonisolated func fetchPlan(keys: PlanKeys) async throws(PlanFailure) -> String? { nil }
     nonisolated var historyNote: String? { nil }
+
+    /// The tool's own sign-in, or nil for a typed-key tool.
+    nonisolated var toolSignIn: SignIn? {
+        if case .signIn(let signIn) = setup { signIn } else { nil }
+    }
+
+    /// The keys a typed-key tool needs, or none for a sign-in tool.
+    nonisolated var keyFields: [PlanKeyField] {
+        if case .typedKey(let fields) = setup { fields } else { [] }
+    }
 }
 
-/// Every coding tool with a plan card, in card order.
+/// A tool that reads its own sign-in on this Mac, like Codex. It needs no typed keys.
+protocol SignInPlanProvider: PlanProvider {
+    nonisolated var signIn: SignIn { get }
+    nonisolated func fetch() async throws(PlanFailure) -> PlanUsage
+    nonisolated func fetchHistory(now: Date) async throws(PlanFailure) -> [UsageHistoryRow]?
+}
+
+extension SignInPlanProvider {
+    nonisolated var setup: PlanSetup { .signIn(signIn) }
+    nonisolated func fetch(keys: PlanKeys) async throws(PlanFailure) -> PlanUsage { try await fetch() }
+    nonisolated func fetchHistory(now: Date) async throws(PlanFailure) -> [UsageHistoryRow]? { nil }
+    nonisolated func fetchHistory(keys: PlanKeys, now: Date) async throws(PlanFailure) -> [UsageHistoryRow]? {
+        try await fetchHistory(now: now)
+    }
+}
+
+/// Every AI tool with a plan card, in card order: the sign-in tools, then the typed-key ones.
+/// This is the one list of tools.
 enum PlanProviders {
-    static let all: [any PlanProvider] = [CodexPlan(), AntigravityPlan()]
+    static let all: [any PlanProvider] = [CodexPlan(), AntigravityPlan()] + typedKey()
+
+    /// The tools read from keys I type. Tests pass their own `send`.
+    static func typedKey(send: @escaping PlanHTTP.Send = PlanHTTP.live) -> [any PlanProvider] {
+        [
+            OllamaPlan(send: send), VercelPlan(send: send), CapyPlan(send: send), NexusPlan(send: send),
+            CopilotOrgPlan(send: send), ZaiPlan(send: send), MiniMaxPlan(send: send),
+        ]
+    }
 }
 
 // MARK: Sign in

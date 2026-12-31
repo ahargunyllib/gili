@@ -1,0 +1,21 @@
+{
+  "timePeriod": { "year": 2026, "month": 12 },
+  "organization": "example-org",
+  "usageItems": [
+    {
+      "product": "Copilot", "sku": "copilot_ai_credit", "model": "claude-sonnet-5", "unitType": "credits",
+      "pricePerUnit": 0.04, "grossQuantity": 1200, "grossAmount": 48, "discountQuantity": 1000, "discountAmount": 40,
+      "netQuantity": 200, "netAmount": 8, "tokenInput": 900000, "tokenOutput": 100000, "tokenCacheRead": 0, "tokenCacheWrite": 0
+    },
+    {
+      "product": "Copilot", "sku": "copilot_ai_credit", "model": "gpt-6", "unitType": "credits",
+      "pricePerUnit": 0.04, "grossQuantity": 300, "grossAmount": 12, "discountQuantity": 250, "discountAmount": 10,
+      "netQuantity": 50, "netAmount": 2, "tokenInput": 150000, "tokenOutput": 50000
+    },
+    {
+      "product": "Actions", "sku": "actions_linux", "unitType": "minutes",
+      "pricePerUnit": 0.008, "grossQuantity": 999, "grossAmount": 7.99, "discountQuantity": 0, "discountAmount": 0,
+      "netQuantity": 999, "netAmount": 7.99
+    }
+  ]
+}

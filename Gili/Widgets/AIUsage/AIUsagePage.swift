@@ -108,7 +108,7 @@ struct AIUsagePage: View {
                     name: name,
                     state: service.shown(service.openRouter, card: id),
                     note: service.openRouterNote,
-                    signIn: nil,
+                    fix: nil,
                     historyNote: AIUsageService.openRouterHistoryNote,
                     refresh: AIUsageService.keyedInterval
                 )
@@ -125,7 +125,7 @@ struct AIUsagePage: View {
                         name: name,
                         state: service.shown(service.plans[id] ?? .loading, card: id),
                         note: service.planNotes[id],
-                        signIn: service.needsSignIn.contains(id) ? { SignInRunner.run(provider.signIn) } : nil,
+                        fix: fix(for: provider),
                         historyNote: provider.historyNote
                     )
                 }
@@ -141,6 +141,20 @@ struct AIUsagePage: View {
             Divider()
             Button("Hide \(name)") { service.setShowsCard(false, id) }
         }
+    }
+}
+
+extension AIUsagePage {
+    /// The button on a tool card that can't read: **Sign in** runs the tool's own login, and
+    /// **Type key** opens Settings when the service refused a typed key.
+    private func fix(for provider: any PlanProvider) -> PlanCard.Fix? {
+        if let signIn = provider.toolSignIn, service.needsSignIn.contains(provider.id) {
+            return PlanCard.Fix(title: "Sign in") { SignInRunner.run(signIn) }
+        }
+        if service.problems[provider.id] == .keyRefused {
+            return PlanCard.Fix(title: "Type key") { service.perform(.typeKey) }
+        }
+        return nil
     }
 }
 
@@ -216,11 +230,17 @@ struct PlanCard: View {
     let name: String
     let state: UsageCardState<PlanUsage>
     let note: String?
-    /// Set when the tool needs a sign-in. The button runs the tool's own login.
-    let signIn: (() -> Void)?
+    /// Set when the card needs me: a sign-in, or a key to type again.
+    let fix: Fix?
     var historyNote: String?
     /// How often the card reads, for the stale clock.
     var refresh: TimeInterval = AIUsageService.pageInterval
+
+    /// A card's button, like **Sign in** or **Type key**.
+    struct Fix {
+        var title: String
+        var action: () -> Void
+    }
 
     private var fullTitle: String {
         guard let plan = state.value?.plan else { return name }
@@ -236,8 +256,8 @@ struct PlanCard: View {
             }
         }
         .overlay(alignment: .bottomTrailing) {
-            if let signIn {
-                Button("Sign in", action: signIn)
+            if let fix {
+                Button(fix.title, action: fix.action)
                     .controlSize(.small)
                     .padding(10)
             }
@@ -634,7 +654,7 @@ private struct BalanceLine: View {
     @Environment(UsageDisplay.self) private var display
 
     var body: some View {
-        let text = Text(balance.amountText(display.amount))
+        let text = Text((balance.title.map { "\($0): " } ?? "") + balance.amountText(display.amount))
             .font(.caption.monospacedDigit())
         if balance.total != nil {
             SwitchButton(help: amountHelp(display)) { display.toggleAmount() } label: { text }

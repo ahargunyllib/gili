@@ -1,0 +1,12 @@
+{
+  "organization": { "name": "Example Org" },
+  "grantedDollars": 50,
+  "remainingDollars": 31.5,
+  "resetsAt": "2027-01-01T00:00:00Z",
+  "unlimited": false,
+  "included": [
+    { "feature": "review_credits", "unit": "credits", "granted": 100, "remaining": 64, "resetsAt": "2027-01-01T00:00:00Z" },
+    { "feature": "machine_minutes", "unit": "minutes", "granted": 600, "remaining": 420, "resetsAt": "2026-12-24T00:00:00Z" },
+    { "feature": "something_new", "unit": "widgets", "granted": 3, "remaining": 1 }
+  ]
+}

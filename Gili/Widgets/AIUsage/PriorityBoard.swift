@@ -190,6 +190,7 @@ extension UsageProblem {
     init(_ failure: PlanFailure) {
         switch failure {
         case .signedOut: self = .signedOut
+        case .keyRefused: self = .keyRefused
         case .rateLimited: self = .rateLimited
         case .offline: self = .offline
         case .failed: self = .failed
