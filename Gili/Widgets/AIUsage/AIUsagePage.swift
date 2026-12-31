@@ -1,9 +1,13 @@
 import SwiftUI
 
-/// The AI tab: a column per card, in my order. T3 Code is the wide one, and the small
-/// OpenRouter and Anthropic cards share a row under the limit card before them.
-/// With tool cards, the row scrolls sideways. Right-click a card or a limit to move,
-/// rename or hide it.
+/// The AI tab: the priority groups first, then a column per card, in my order. T3 Code is
+/// the wide one, and the small OpenRouter and Anthropic cards share a row under the limit
+/// card before them. With priority groups or tool cards, the row scrolls sideways.
+/// Right-click a card or a limit to move, rename or hide it.
+///
+/// The priority groups are a leading column, not a strip on top: the island is short, and
+/// the cards already fill its height. Reading left to right, the column is the first thing
+/// seen, and scrolling sideways reaches the cards it sums up.
 struct AIUsagePage: View {
     let service: AIUsageService
     /// The card whose name is being edited.
@@ -13,13 +17,23 @@ struct AIUsagePage: View {
 
     var body: some View {
         let columns = UsageColumn.columns(service.shownCards, small: Card.small) { $0 != Card.t3 }
+        // The board's groups only change with the readings, so it can be built once here;
+        // the column builds it again every minute for the pace.
+        let showsPriority = !service.priority().isEmpty
         Group {
-            if service.shownPlans.isEmpty {
+            if service.shownPlans.isEmpty && !showsPriority {
                 row(columns, flexible: true)
             } else {
                 ScrollView(.horizontal) {
-                    row(columns, flexible: false)
-                        .frame(maxHeight: .infinity)
+                    HStack(alignment: .top, spacing: 12) {
+                        if showsPriority {
+                            TimelineView(.everyMinute) { context in
+                                PriorityColumn(board: service.priority(now: context.date), now: context.date)
+                            }
+                        }
+                        row(columns, flexible: false)
+                    }
+                    .frame(maxHeight: .infinity)
                 }
                 .scrollIndicators(.never)
             }
@@ -394,7 +408,7 @@ struct ClaudeCard: View {
 }
 
 /// The color for how much of a window is used.
-private func limitTint(_ percent: Double) -> Color {
+func limitTint(_ percent: Double) -> Color {
     switch percent {
     case 95...: .red
     case 80...: .orange
@@ -551,7 +565,7 @@ private struct StaleClock: View {
 }
 
 /// A plain button around a figure, for the used-or-left and reset switches.
-private struct SwitchButton<Label: View>: View {
+struct SwitchButton<Label: View>: View {
     let help: String
     let action: () -> Void
     @ViewBuilder let label: Label
@@ -565,7 +579,7 @@ private struct SwitchButton<Label: View>: View {
     }
 }
 
-private func amountHelp(_ display: UsageDisplay) -> String {
+func amountHelp(_ display: UsageDisplay) -> String {
     display.amount == .left ? "Click to show what's used, on every card" : "Click to show what's left, on every card"
 }
 
