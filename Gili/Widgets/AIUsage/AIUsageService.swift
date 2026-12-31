@@ -36,7 +36,8 @@ final class AIUsageService {
     private(set) var layout: UsageLayout {
         didSet { storage.encode(layout, for: "layout") }
     }
-    /// The notices for every limit card. All off by default.
+    /// The notices for every limit card. All off by default. Its warning and critical levels
+    /// are the levels the priority groups use too.
     var notices: PlanNoticeSettings {
         didSet {
             storage.encode(notices, for: "notices")
@@ -66,6 +67,8 @@ final class AIUsageService {
     private let anthropicClient = AnthropicSpendClient()
     private var pollers: [Task<Void, Never>] = []
     private var noticePoller: Task<Void, Never>?
+    /// What popped in each limit's window, saved so a relaunch doesn't pop it again.
+    @ObservationIgnored private var noticeMemory: NoticeMemory
     /// Cards reading right now, so ⌘R and a poll don't ask twice at once.
     private var reading: Set<String> = []
 
@@ -94,6 +97,7 @@ final class AIUsageService {
         layout = storage.decoded(UsageLayout.self, for: "layout")
             ?? UsageLayout(hiddenCards: Set(storage.decoded([String].self, for: "hiddenPlans") ?? []))
         notices = storage.decoded(PlanNoticeSettings.self, for: "notices") ?? PlanNoticeSettings()
+        noticeMemory = storage.decoded(NoticeMemory.self, for: "noticeMemory") ?? NoticeMemory()
         for provider in providers {
             if let cached = LegacyUsageCache.loadPlan("plan.\(provider.id)", provider: provider.id, from: storage) {
                 plans[provider.id] = .ready(cached)
@@ -236,10 +240,16 @@ final class AIUsageService {
         planNotes[id] = note
     }
 
-    /// Pops what crossed a line since the last read, under the card's name. Hidden limits never pop.
-    private func popNotices(card: String, old: PlanUsage?, new: PlanUsage) {
-        for notice in PlanNotice.notices(from: old, to: new, settings: notices, layout: layout) {
-            island.pop(notice.pop(tool: name(of: card)))
+    /// Pops what the new read calls for, under the card's name, once per window. Hidden limits never pop.
+    func popNotices(card: String, old: PlanUsage?, new: PlanUsage, now: Date = .now) {
+        var memory = noticeMemory
+        let found = PlanNotice.notices(from: old, to: new, settings: notices, layout: layout, memory: &memory, now: now)
+        if memory != noticeMemory {
+            noticeMemory = memory
+            storage.encode(memory, for: "noticeMemory")
+        }
+        for notice in found {
+            island.pop(notice.pop(tool: name(of: card), now: now))
         }
     }
 
