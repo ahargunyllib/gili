@@ -114,6 +114,7 @@ Its tab, its Settings page, and its tab, peek and pop counts in the usage stats 
 - **Usage stats stay local.** Gili counts which widgets you open and use, so you can turn off the ones that don't earn their place. Settings › Usage shows the counts. You can turn counting off or reset it.
 - **Other apps' data is read, never written:** the T3 Code usage cache and Claude Code's Keychain token.
 - **Privacy mode:** while the screen is shared or recorded, the AI page and its pops blur account names, emails and dollar amounts. It's on by default, in Settings › AI usage.
+- **Copy as picture** leaves names out: right-click an AI card, or use the button on the priority column, and the PNG shows each card's own name and no account emails. Dollar amounts stay, blurred while privacy mode blurs them.
 - **API keys** go in the Keychain. Everything else is in `~/Library/Application Support/Gili/`, except notes, which go to `~/Documents/Gili/inbox.md`.
 
 macOS asks for a permission the first time a widget needs it: Automation for Spotify, Location for "Use my location", Screen Recording for the screen tools, Calendars, Bluetooth, and Keychain access for the AI page. The app isn't sandboxed.
@@ -128,7 +129,7 @@ make run
 
 This builds the Debug app into `build/`, quits the running copy and opens the new one. To keep a copy in `/Applications`, where Spotlight finds it, run `make install`. Gili has no Dock icon: look for it in the notch and in the menu bar.
 
-To draw every island state with made-up data, run `make render`. It writes PNG files of the closed island, each peek, each idle look, a pop and each page into `build/renders/`, then quits. It reads none of your own data. The app does the same with `Gili --render <folder>`.
+To draw every island state with made-up data, run `make render`. It writes PNG files of the closed island, each peek, each idle look, a pop, each page and two copied AI pictures into `build/renders/`, then quits. It reads none of your own data. The app does the same with `Gili --render <folder>`.
 
 Builds are signed with the owner's certificate, so macOS keeps its permissions across rebuilds. To build with your own team or without signing, see [CONTRIBUTING.md](CONTRIBUTING.md#signing).
 

@@ -15,6 +15,10 @@ struct AIUsagePage: View {
     @State private var renaming: String?
     /// The history row whose details show in place of the cards.
     @State private var details: HistoryDetailsTarget?
+    /// Each card's size on the page, so its picture has the same size.
+    @State private var cardSizes: [String: CGSize] = [:]
+    /// What was just copied as a picture, a card's id or `priorityID`, while "Copied" shows.
+    @State private var copied: String?
 
     private typealias Card = AIUsageService.Card
 
@@ -38,7 +42,12 @@ struct AIUsagePage: View {
                     HStack(alignment: .top, spacing: 12) {
                         if showsPriority {
                             TimelineView(.everyMinute) { context in
-                                PriorityColumn(board: service.priority(now: context.date), now: context.date)
+                                PriorityColumn(
+                                    board: service.priority(now: context.date),
+                                    now: context.date,
+                                    copied: copied == Self.priorityID,
+                                    copy: copyPriority
+                                )
                             }
                         }
                         row(columns, flexible: false)
@@ -98,63 +107,115 @@ struct AIUsagePage: View {
 
     @ViewBuilder private func card(_ id: String) -> some View {
         let name = service.name(of: id)
-        Group {
-            switch id {
-            case Card.t3:
-                T3Card(card: id, title: name, state: service.t3)
-            case Card.openRouter:
+        cardFace(id, forPicture: false)
+            .onGeometryChange(for: CGSize.self) { $0.size } action: { cardSizes[id] = $0 }
+            .overlay(alignment: .top) {
+                if copied == id {
+                    CopiedBadge().padding(.top, 6)
+                }
+            }
+            .contextMenu {
+                let shown = service.shownCards
+                let provider = LimitID.parts(ofCard: id).provider
+                Button("Rename…") { renaming = id }
+                Button("Move Left") { service.moveCard(id, by: -1) }
+                    .disabled(shown.first == id)
+                Button("Move Right") { service.moveCard(id, by: 1) }
+                    .disabled(shown.last == id)
+                if service.canMerge(provider) && service.accountCards(provider).count > 1 {
+                    Divider()
+                    Toggle("Merge Accounts", isOn: Binding(
+                        get: { service.isMerging(provider) },
+                        set: { service.setMerged($0, provider: provider) }
+                    ))
+                }
+                Divider()
+                Button("Copy as Picture") { copyCard(id) }
+                    .disabled(!service.hasValue(id))
+                Divider()
+                Button("Hide \(name)") { service.setShowsCard(false, id) }
+            }
+    }
+
+    /// A card itself. For a picture it leaves names out, as `label(of:forPicture:)` says,
+    /// and has no notes, which can name an account, and no buttons.
+    @ViewBuilder private func cardFace(_ id: String, forPicture: Bool) -> some View {
+        let label = service.label(of: id, forPicture: forPicture)
+        let name = label.name
+        switch id {
+        case Card.t3:
+            T3Card(card: id, title: name, state: service.t3)
+        case Card.openRouter:
+            PlanCard(
+                card: id,
+                name: name,
+                state: service.shown(service.openRouter, card: id),
+                note: forPicture ? nil : service.openRouterNote,
+                fix: nil,
+                historyNote: AIUsageService.openRouterHistoryNote,
+                refresh: AIUsageService.keyedInterval
+            )
+        case Card.anthropic:
+            // Spend has no cap, so it shows as spend, never used or left.
+            BalanceCard(card: id, title: name, state: service.shown(service.anthropic, card: id), note: forPicture ? nil : service.anthropicNote,
+                        figure: { usage in
+                            usage.history(.thisMonth)?.cost.map { .spend($0, label: Date.now.formatted(.dateTime.month(.abbreviated))) }
+                        })
+        default:
+            let provider = LimitID.parts(ofCard: id).provider
+            if provider == Card.claude {
+                ClaudeCard(card: id, name: name, account: label.account,
+                           state: service.shown(service.state(of: id), card: id), note: forPicture ? nil : service.note(of: id))
+            } else if AIUsageService.isMergedCard(id) || service.setUpPlans.contains(where: { $0.id == id }) {
                 PlanCard(
                     card: id,
                     name: name,
-                    state: service.shown(service.openRouter, card: id),
-                    note: service.openRouterNote,
-                    fix: nil,
-                    historyNote: AIUsageService.openRouterHistoryNote,
-                    refresh: AIUsageService.keyedInterval
+                    account: label.account,
+                    state: service.shown(service.state(of: id), card: id),
+                    note: forPicture ? nil : service.note(of: id),
+                    fix: forPicture ? nil : fix(for: id),
+                    historyNote: service.historyNote(of: id)
                 )
-            case Card.anthropic:
-                // Spend has no cap, so it shows as spend, never used or left.
-                BalanceCard(card: id, title: name, state: service.shown(service.anthropic, card: id), note: service.anthropicNote,
-                            figure: { usage in
-                                usage.history(.thisMonth)?.cost.map { .spend($0, label: Date.now.formatted(.dateTime.month(.abbreviated))) }
-                            })
-            default:
-                let provider = LimitID.parts(ofCard: id).provider
-                if provider == Card.claude {
-                    ClaudeCard(card: id, name: name, account: service.accountName(of: id),
-                               state: service.shown(service.state(of: id), card: id), note: service.note(of: id))
-                } else if AIUsageService.isMergedCard(id) || service.setUpPlans.contains(where: { $0.id == id }) {
-                    PlanCard(
-                        card: id,
-                        name: name,
-                        account: service.accountName(of: id),
-                        state: service.shown(service.state(of: id), card: id),
-                        note: service.note(of: id),
-                        fix: fix(for: id),
-                        historyNote: service.historyNote(of: id)
-                    )
-                }
             }
-        }
-        .contextMenu {
-            let shown = service.shownCards
-            let provider = LimitID.parts(ofCard: id).provider
-            Button("Rename…") { renaming = id }
-            Button("Move Left") { service.moveCard(id, by: -1) }
-                .disabled(shown.first == id)
-            Button("Move Right") { service.moveCard(id, by: 1) }
-                .disabled(shown.last == id)
-            if service.canMerge(provider) && service.accountCards(provider).count > 1 {
-                Divider()
-                Toggle("Merge Accounts", isOn: Binding(
-                    get: { service.isMerging(provider) },
-                    set: { service.setMerged($0, provider: provider) }
-                ))
-            }
-            Divider()
-            Button("Hide \(name)") { service.setShowsCard(false, id) }
         }
     }
+
+    // MARK: Copy as picture
+
+    /// A card as a picture, at `size`, with names left out. Render mode draws one too.
+    func cardPicture(_ id: String, size: CGSize, now: Date = .now) -> Data? {
+        UsagePicture.png(cardFace(id, forPicture: true), size: size, display: service.display, blurs: service.blursPrivate, now: now)
+    }
+
+    /// The priority column as a picture, with names left out and the groups in `unfolded` open.
+    func priorityPicture(unfolded: Set<PriorityBoard.Group> = [], now: Date = .now) -> Data? {
+        let column = PriorityColumn(board: service.priority(now: now, forPicture: true), now: now, unfolded: unfolded)
+        return UsagePicture.png(column, size: nil, display: service.display, blurs: service.blursPrivate, now: now)
+    }
+
+    /// Copies a card as a picture, at its size on the page.
+    private func copyCard(_ id: String) {
+        guard let size = cardSizes[id] else { return }
+        copy(cardPicture(id, size: size), shown: id)
+    }
+
+    private func copyPriority(unfolded: Set<PriorityBoard.Group>) {
+        copy(priorityPicture(unfolded: unfolded), shown: Self.priorityID)
+    }
+
+    /// Puts the picture on the pasteboard, and shows "Copied" for a moment.
+    private func copy(_ png: Data?, shown: String) {
+        guard let png, UsagePicture.copy(png) else { return }
+        withAnimation(.easeOut(duration: 0.15)) { copied = shown }
+        Task {
+            try? await Task.sleep(for: .seconds(1.5))
+            guard copied == shown else { return }
+            withAnimation(.easeOut(duration: 0.3)) { copied = nil }
+        }
+    }
+
+    /// The id `copied` holds after the priority column is copied.
+    private static let priorityID = "priority"
 }
 
 extension AIUsagePage {

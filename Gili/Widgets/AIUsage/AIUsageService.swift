@@ -607,6 +607,14 @@ final class AIUsageService {
         return setUpPlans.first { $0.id == card }?.name
     }
 
+    /// A card's name and account line, as the page shows them or as a picture does. A picture
+    /// leaves names out: a card I renamed shows its own name, and an account's email goes. A
+    /// merged card keeps "3 accounts", which names no one.
+    func label(of card: String, forPicture: Bool = false) -> CardLabel {
+        guard forPicture else { return CardLabel(name: name(of: card), account: accountName(of: card)) }
+        return CardLabel(name: defaultName(of: card), account: Self.isMergedCard(card) ? accountName(of: card) : nil)
+    }
+
     // MARK: Accounts
 
     /// The id of a provider's merged card: `claude@merged`.
@@ -707,6 +715,11 @@ final class AIUsageService {
         card == Card.t3 ? nil : state(of: card).value
     }
 
+    /// True when a card has a value to show, so it can be copied as a picture.
+    func hasValue(_ card: String) -> Bool {
+        card == Card.t3 ? t3.value != nil : state(of: card).value != nil
+    }
+
     /// A card's history row for a period, for the details view. T3 Code's come from its report.
     func historyRow(of card: String, _ period: UsageHistoryRow.Period) -> UsageHistoryRow? {
         if card == Card.t3 { return t3.value?.history.first { $0.period == period } }
@@ -733,17 +746,18 @@ final class AIUsageService {
 
     // MARK: Priority
 
-    /// The shown cards as the priority groups see them: limits, problem and fix.
-    var priorityCards: [PriorityBoard.Card] {
+    /// The shown cards as the priority groups see them: limits, problem and fix. A picture
+    /// leaves names out: each card has its own name, and no message, which can name an account.
+    func priorityCards(forPicture: Bool = false) -> [PriorityBoard.Card] {
         shownCards.map { card in
             PriorityBoard.Card(
                 id: card,
-                name: name(of: card),
+                name: label(of: card, forPicture: forPicture).name,
                 limits: shownLimits(of: card),
                 problem: problem(of: card),
                 signIn: signIn(of: card),
                 typedKey: isTypedKey(card),
-                message: problemMessage(of: card)
+                message: forPicture ? nil : problemMessage(of: card)
             )
         }
     }
@@ -760,8 +774,9 @@ final class AIUsageService {
     }
 
     /// The priority groups for the shown cards, at the warning notice's level.
-    func priority(now: Date = .now) -> PriorityBoard {
-        PriorityBoard(cards: priorityCards, warningLevel: notices.warningLevel, now: now)
+    /// `forPicture` leaves names out, for copy as picture.
+    func priority(now: Date = .now, forPicture: Bool = false) -> PriorityBoard {
+        PriorityBoard(cards: priorityCards(forPicture: forPicture), warningLevel: notices.warningLevel, now: now)
     }
 
     /// A card's own sign-in: the Claude account's, or the tool account's. A merged card signs

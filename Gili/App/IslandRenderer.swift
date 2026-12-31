@@ -3,8 +3,9 @@ import SwiftUI
 
 /// Render mode: `Gili --render <folder>` draws every island state into PNG files, then quits.
 /// The states are closed, each peek, each idle look, a pop and each page, then the AI page and an AI
-/// pop as a screen share sees them, with names and money blurred. Widgets show made-up data from
-/// `loadSample()`, and settings come from an empty set, so nothing personal is drawn.
+/// pop as a screen share sees them, with names and money blurred. A card and the priority column
+/// are drawn as copy as picture puts them on the pasteboard, plain and private. Widgets show
+/// made-up data from `loadSample()`, and settings come from an empty set, so nothing personal is drawn.
 struct IslandRenderer {
     let island: Island
     let host: WidgetHost
@@ -53,11 +54,29 @@ struct IslandRenderer {
         }
         island.close()
 
-        // Privacy mode, as a screen share sees it.
+        // Copy as picture: a card and the priority column, as they land on the pasteboard.
+        let ai = host.widgets.lazy.compactMap { $0 as? AIUsageWidget }.first
+        func drawPictures(_ suffix: String) throws {
+            guard let ai else { return }
+            let page = AIUsagePage(service: ai.service)
+            let pictures = [
+                ("copy-card-claude", page.cardPicture(AIUsageService.Card.claude, size: Self.claudeCardSize)),
+                ("copy-priority", page.priorityPicture(unfolded: [.allClear])),
+            ]
+            for (name, png) in pictures {
+                guard let png else { throw RenderError.noImage }
+                try png.write(to: folder.appending(path: "\(name)\(suffix).png"))
+                written.append("\(name)\(suffix).png")
+            }
+        }
+        try drawPictures("")
+
+        // Privacy mode, as a screen share sees it. A picture copied then keeps money blurred.
         island.captureProbe = FixedCaptureProbe(captured: true)
         if host.tabWidgets.contains(where: { $0.id == AIUsageWidget.widgetID }) {
             island.open(tab: AIUsageWidget.widgetID)
             try draw("page-\(AIUsageWidget.widgetID)-private")
+            try drawPictures("-private")
             island.close()
         }
         island.pop(Self.privatePop)
@@ -66,6 +85,9 @@ struct IslandRenderer {
         island.captureProbe = FixedCaptureProbe(captured: false)
         return written
     }
+
+    /// The first Claude card's size on the open page, above the Anthropic card.
+    static let claudeCardSize = CGSize(width: 236, height: 130)
 
     static let samplePop = Pop(
         symbol: "drop.fill",
