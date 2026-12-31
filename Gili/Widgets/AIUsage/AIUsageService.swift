@@ -65,6 +65,20 @@ final class AIUsageService {
         }
     }
 
+    /// Privacy mode: while the screen is shared or recorded, the page and the notices blur
+    /// account names, emails and money. On by default.
+    var privacyMode: Bool {
+        didSet {
+            storage.set(privacyMode, for: "privacyMode")
+            watchCapture()
+        }
+    }
+
+    /// True while names and money blur: privacy mode is on and the screen is captured.
+    var blursPrivate: Bool {
+        PrivacyMode.blurs(enabled: privacyMode, captured: island.isScreenCaptured)
+    }
+
     /// Used or left, and countdown or exact reset, for every card.
     let display: UsageDisplay
     /// When each card may read again, after an error or a 429.
@@ -141,12 +155,23 @@ final class AIUsageService {
         homes = storage.decoded([String: [String]].self, for: "homes") ?? [:]
         keyAccounts = storage.decoded([String: [String]].self, for: "keyAccounts") ?? [:]
         merged = storage.decoded(Set<String>.self, for: "merged") ?? []
+        privacyMode = storage.bool("privacyMode", default: true)
         for provider in providers {
             if let cached = LegacyUsageCache.loadPlan("plan.\(provider.id)", provider: provider.id, from: storage) {
                 plans[provider.id] = .ready(cached)
             }
         }
         findSetUpPlans()
+        watchCapture()
+    }
+
+    /// The island checks for a screen share while the AI page shows, only with privacy mode on.
+    private func watchCapture() {
+        if privacyMode {
+            island.privateTabs.insert(AIUsageWidget.widgetID)
+        } else {
+            island.privateTabs.remove(AIUsageWidget.widgetID)
+        }
     }
 
     // MARK: Lifecycle
@@ -493,7 +518,9 @@ final class AIUsageService {
             storage.encode(memory, for: "noticeMemory")
         }
         for notice in found {
-            island.pop(notice.pop(tool: name(of: card), now: now))
+            var pop = notice.pop(tool: name(of: card), now: now)
+            pop.detailIsPrivate = pop.detailIsPrivate && privacyMode
+            island.pop(pop)
         }
     }
 

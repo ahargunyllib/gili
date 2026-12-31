@@ -147,6 +147,13 @@ nonisolated enum PlanNotice: Equatable, Sendable {
     case back(limit: String)
     case lowBalance(amount: Double)
 
+    /// True when the pop's detail shows money, so it blurs in privacy mode. The others show
+    /// percents and times only.
+    var isPrivate: Bool {
+        if case .lowBalance = self { return true }
+        return false
+    }
+
     /// A burning-fast limit pops again only once its projection falls back to this percent used.
     static let burningRearm: Double = 90
     /// Use it or lose it: the reset is closer than this, and the window is longer.
@@ -265,7 +272,7 @@ extension PlanNotice {
         case .back(let limit):
             Pop(source: "aiusage", symbol: "arrow.counterclockwise", title: "\(tool) \(limit)", detail: "Back after its reset", duration: .seconds(6))
         case .lowBalance(let amount):
-            Pop(source: "aiusage", symbol: "dollarsign.circle", title: "\(tool) balance", detail: "\(PlanBalance.dollars(amount)) left", duration: .seconds(8))
+            Pop(source: "aiusage", symbol: "dollarsign.circle", title: "\(tool) balance", detail: "\(PlanBalance.dollars(amount)) left", duration: .seconds(8), detailIsPrivate: isPrivate)
         }
     }
 }

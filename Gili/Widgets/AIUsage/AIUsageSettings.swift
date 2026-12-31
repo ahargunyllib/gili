@@ -24,6 +24,19 @@ struct AIUsageSettings: View {
         PlanCardsSettings(service: service)
         AccountsSettings(service: service)
         NoticesSettings(service: service)
+        PrivacySettings(service: service)
+    }
+}
+
+/// Privacy mode: blur names and money while the screen is shared or recorded.
+private struct PrivacySettings: View {
+    @Bindable var service: AIUsageService
+
+    var body: some View {
+        Toggle("Blur names and money while the screen is shared", isOn: $service.privacyMode)
+        Text("While a screen share or a screen recording runs, the AI page and its pops blur account names, emails and dollar amounts. Percents, counts and limit names stay readable.")
+            .font(.caption)
+            .foregroundStyle(.secondary)
     }
 }
 

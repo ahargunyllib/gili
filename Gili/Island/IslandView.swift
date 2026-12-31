@@ -73,6 +73,7 @@ struct IslandView: View {
         case .pop:
             if let pop = island.currentPop {
                 PopView(pop: pop, island: island, geometry: geometry)
+                    .environment(\.blursPrivate, island.isScreenCaptured)
                     .modifier(FixedContent(size: size))
                     .id(pop.id)
                     .transition(Self.contentTransition(scale: 0.9))
@@ -146,6 +147,7 @@ private struct PopView: View {
                         Text(detail)
                             .font(.system(size: 12, weight: .medium))
                             .foregroundStyle(.secondary)
+                            .privateValue(pop.detailIsPrivate)
                     }
                 }
                 .lineLimit(1)

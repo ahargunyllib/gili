@@ -2,7 +2,8 @@ import AppKit
 import SwiftUI
 
 /// Render mode: `Gili --render <folder>` draws every island state into PNG files, then quits.
-/// The states are closed, each peek, each idle look, a pop and each page. Widgets show made-up data from
+/// The states are closed, each peek, each idle look, a pop and each page, then the AI page and an AI
+/// pop as a screen share sees them, with names and money blurred. Widgets show made-up data from
 /// `loadSample()`, and settings come from an empty set, so nothing personal is drawn.
 struct IslandRenderer {
     let island: Island
@@ -19,6 +20,7 @@ struct IslandRenderer {
     func render(to folder: URL) throws -> [String] {
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         for widget in host.widgets { widget.loadSample() }
+        island.captureProbe = FixedCaptureProbe(captured: false)
         island.close()
         var written: [String] = []
 
@@ -50,6 +52,18 @@ struct IslandRenderer {
             try draw("page-\(widget.id)")
         }
         island.close()
+
+        // Privacy mode, as a screen share sees it.
+        island.captureProbe = FixedCaptureProbe(captured: true)
+        if host.tabWidgets.contains(where: { $0.id == AIUsageWidget.widgetID }) {
+            island.open(tab: AIUsageWidget.widgetID)
+            try draw("page-\(AIUsageWidget.widgetID)-private")
+            island.close()
+        }
+        island.pop(Self.privatePop)
+        try draw("pop-private")
+        island.dismissPop()
+        island.captureProbe = FixedCaptureProbe(captured: false)
         return written
     }
 
@@ -60,6 +74,13 @@ struct IslandRenderer {
         duration: .seconds(30),
         action: PopAction(title: "+1 glass") {}
     )
+
+    /// An AI notice whose detail is money, so it blurs while the screen is shared.
+    static var privatePop: Pop {
+        var pop = PlanNotice.lowBalance(amount: 0.62).pop(tool: "OpenRouter")
+        pop.duration = .seconds(30)
+        return pop
+    }
 
     /// Draws the island through an offscreen window, so AppKit-backed controls like sliders
     /// draw too. `ImageRenderer` leaves those as placeholders.

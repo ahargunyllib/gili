@@ -141,6 +141,7 @@ private struct PriorityRow: View {
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
                         .minimumScaleFactor(0.8)
+                        .privateValue(entry.limit.isPrivate)
                 }
             }
         }

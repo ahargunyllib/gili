@@ -113,6 +113,7 @@ Its tab, its Settings page, and its tab, peek and pop counts in the usage stats 
 - **Nothing leaves the Mac** except the calls a widget needs: Spotify album art, Yahoo Finance, Indodax, Anthropic, OpenRouter, each AI tool whose key you type, LRCLIB lyrics, link titles for notes, and whatever `yt-dlp` fetches. No accounts and no telemetry.
 - **Usage stats stay local.** Gili counts which widgets you open and use, so you can turn off the ones that don't earn their place. Settings › Usage shows the counts. You can turn counting off or reset it.
 - **Other apps' data is read, never written:** the T3 Code usage cache and Claude Code's Keychain token.
+- **Privacy mode:** while the screen is shared or recorded, the AI page and its pops blur account names, emails and dollar amounts. It's on by default, in Settings › AI usage.
 - **API keys** go in the Keychain. Everything else is in `~/Library/Application Support/Gili/`, except notes, which go to `~/Documents/Gili/inbox.md`.
 
 macOS asks for a permission the first time a widget needs it: Automation for Spotify, Location for "Use my location", Screen Recording for the screen tools, Calendars, Bluetooth, and Keychain access for the AI page. The app isn't sandboxed.
