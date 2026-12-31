@@ -6,9 +6,9 @@ struct AIUsageSettings: View {
 
     var body: some View {
         SecretKeyField(
-            title: "OpenRouter management key",
+            title: "OpenRouter key",
             account: OpenRouterClient.keyAccount,
-            help: "Create one at openrouter.ai › Settings › Management keys. Inference keys can't read the balance.",
+            help: "A management key (openrouter.ai › Settings › Management keys) shows the balance and the whole account's spend. A standard API key shows its own spend, limit and free requests.",
             save: service.setOpenRouterKey
         )
         SecretKeyField(

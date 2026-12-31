@@ -1,0 +1,88 @@
+{
+  "data": [
+    {
+      "date": "2026-12-30",
+      "model": "anthropic/claude-sonnet-5.5",
+      "model_permaslug": "anthropic/claude-sonnet-5.5-20261101",
+      "endpoint_id": "00000000-0000-0000-0000-00000000000a",
+      "provider_name": "Anthropic",
+      "usage": 1.5,
+      "byok_usage_inference": 0,
+      "requests": 12,
+      "prompt_tokens": 400000,
+      "completion_tokens": 20000,
+      "reasoning_tokens": 5000,
+      "cached_tokens": 300000
+    },
+    {
+      "date": "2026-12-30",
+      "model": "anthropic/claude-sonnet-5.5",
+      "model_permaslug": "anthropic/claude-sonnet-5.5-20261101",
+      "endpoint_id": "00000000-0000-0000-0000-00000000000b",
+      "provider_name": "Amazon Bedrock",
+      "usage": 0.5,
+      "byok_usage_inference": 0,
+      "requests": 4,
+      "prompt_tokens": 100000,
+      "completion_tokens": 5000,
+      "reasoning_tokens": 0,
+      "cached_tokens": 0
+    },
+    {
+      "date": "2026-12-30 00:00:00",
+      "model": "google/gemini-3-pro",
+      "model_permaslug": "google/gemini-3-pro-20261001",
+      "endpoint_id": "00000000-0000-0000-0000-00000000000c",
+      "provider_name": "Google",
+      "usage": 0.25,
+      "byok_usage_inference": 0,
+      "requests": 3,
+      "prompt_tokens": 50000,
+      "completion_tokens": 10000,
+      "reasoning_tokens": 2000,
+      "cached_tokens": 0
+    },
+    {
+      "date": "2026-12-15",
+      "model": "google/gemini-3-pro",
+      "model_permaslug": "google/gemini-3-pro-20261001",
+      "endpoint_id": "00000000-0000-0000-0000-00000000000c",
+      "provider_name": "Google",
+      "usage": 2,
+      "byok_usage_inference": 0,
+      "requests": 20,
+      "prompt_tokens": 300000,
+      "completion_tokens": 40000,
+      "reasoning_tokens": 0,
+      "cached_tokens": 0
+    },
+    {
+      "date": "2026-12-01",
+      "model": "meta-llama/llama-5-70b:free",
+      "model_permaslug": "meta-llama/llama-5-70b",
+      "endpoint_id": "00000000-0000-0000-0000-00000000000d",
+      "provider_name": "Example",
+      "usage": 0,
+      "byok_usage_inference": 0,
+      "requests": 9,
+      "prompt_tokens": 9000,
+      "completion_tokens": 1000,
+      "reasoning_tokens": 0,
+      "cached_tokens": 0
+    },
+    {
+      "date": "2026-11-30",
+      "model": "openai/gpt-6-mini",
+      "model_permaslug": "openai/gpt-6-mini",
+      "endpoint_id": "00000000-0000-0000-0000-00000000000e",
+      "provider_name": "OpenAI",
+      "usage": 5,
+      "byok_usage_inference": 0,
+      "requests": 50,
+      "prompt_tokens": 500000,
+      "completion_tokens": 50000,
+      "reasoning_tokens": 0,
+      "cached_tokens": 0
+    }
+  ]
+}

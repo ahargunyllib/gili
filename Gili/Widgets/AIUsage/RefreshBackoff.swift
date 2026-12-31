@@ -122,4 +122,10 @@ final class SecondaryReads {
         tried[card] = now
         storage.encode(tried, for: Self.storageName)
     }
+
+    /// Makes the card due now, like after a new key.
+    func forget(_ card: String) {
+        tried[card] = nil
+        storage.encode(tried, for: Self.storageName)
+    }
 }

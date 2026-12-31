@@ -68,7 +68,7 @@ final class AIUsageService {
     /// True in render mode: the made-up numbers stay, and the T3 cache isn't read.
     private var showsSample = false
     private let claudeClient = ClaudeLimitsClient()
-    private let openRouterClient = OpenRouterClient()
+    private let openRouterClient: OpenRouterClient
     private let anthropicClient = AnthropicSpendClient()
     private var pollers: [Task<Void, Never>] = []
     private var noticePoller: Task<Void, Never>?
@@ -81,11 +81,18 @@ final class AIUsageService {
     static let pageInterval: TimeInterval = 60
     static let noticeInterval: TimeInterval = 10 * 60
 
-    init(storage: WidgetStorage, island: Island, t3URL: URL = T3Usage.cacheURL, providers: [any PlanProvider] = PlanProviders.all) {
+    init(
+        storage: WidgetStorage,
+        island: Island,
+        t3URL: URL = T3Usage.cacheURL,
+        providers: [any PlanProvider] = PlanProviders.all,
+        openRouterClient: OpenRouterClient = OpenRouterClient()
+    ) {
         self.storage = storage
         self.island = island
         self.t3URL = t3URL
         self.providers = providers
+        self.openRouterClient = openRouterClient
         display = UsageDisplay(storage: storage)
         backoff = RefreshBackoff(storage: storage)
         secondaryReads = SecondaryReads(storage: storage)
@@ -288,9 +295,15 @@ final class AIUsageService {
         static let claude = ClaudeLimits.provider
         static let openRouter = "openrouter"
         static let anthropic = "anthropic"
-        static let fixed = [t3, claude, openRouter, anthropic]
+        /// Anthropic comes before OpenRouter, so it sits under Claude.
+        static let fixed = [t3, claude, anthropic, openRouter]
         /// The small cards, with one dollar figure.
-        static let small: Set<String> = [openRouter, anthropic]
+        static let small: Set<String> = [anthropic]
+
+        /// True when a small card may sit under this card. T3 Code and OpenRouter are too full.
+        static func sharesColumn(_ card: String) -> Bool {
+            card != t3 && card != openRouter
+        }
     }
 
     /// Every card, hidden or not: the fixed ones, then each tool set up on this Mac.
@@ -342,7 +355,8 @@ final class AIUsageService {
 
     /// What a card's history rows mean, when its source says.
     func historyNote(of card: String) -> String? {
-        providers.first { $0.id == card }?.historyNote
+        if card == Card.openRouter { return Self.openRouterHistoryNote }
+        return providers.first { $0.id == card }?.historyNote
     }
 
     /// A card as the page shows it: hidden limits gone, limits in my order.
@@ -532,24 +546,38 @@ final class AIUsageService {
     /// Balances change slowly, so the keyed cards ask every 5 minutes.
     static let keyedInterval: TimeInterval = 5 * 60
 
+    /// What the OpenRouter rows mean. Only a management key has Yesterday and 30 days.
+    static let openRouterHistoryNote = "UTC days; weeks start Monday."
+    static let openRouterKeyKind = "key from openrouter.ai"
+
     func refreshOpenRouter(skippingBackoff: Bool = false) async {
-        let card = "openRouter"
         guard let key = await Keychain.loadGiliSecret(OpenRouterClient.keyAccount) else {
-            openRouter = .unavailable("Add a management key in Settings.")
+            openRouter = .unavailable("Add an OpenRouter key in Settings.")
             openRouterNote = nil
             problems[Card.openRouter] = nil
             return
         }
-        if let until = backoff.rateLimitedUntil(card) {
+        await readOpenRouter(key: key, skippingBackoff: skippingBackoff)
+    }
+
+    /// Reads the OpenRouter card once with this key, unless it waits after a 429 or an error.
+    /// A management key also reads the spend history, at most hourly.
+    func readOpenRouter(key: String, now: Date = .now, skippingBackoff: Bool = false) async {
+        let card = "openRouter"
+        if let until = backoff.rateLimitedUntil(card, now: now) {
             problems[Card.openRouter] = .rateLimited
             keepLastValue(&openRouter, note: &openRouterNote, message: Self.rateLimitMessage(until: until))
             return
         }
-        guard backoff.mayRead(card, skippingBackoff: skippingBackoff), reading.insert(card).inserted else { return }
+        guard backoff.mayRead(card, now: now, skippingBackoff: skippingBackoff), reading.insert(card).inserted else { return }
         defer { reading.remove(card) }
         do {
-            let usage = try await openRouterClient.fetch(key: key)
+            let result = try await openRouterClient.fetch(key: key, now: now)
+            var usage = result.usage
             let old = openRouter.value
+            if result.isManagement {
+                usage.history = await readOpenRouterHistory(key: key, last: old?.history, now: now)
+            }
             openRouter = .ready(usage)
             popNotices(card: Card.openRouter, old: old, new: usage)
             openRouterNote = nil
@@ -558,7 +586,20 @@ final class AIUsageService {
             storage.encode(usage, for: "openRouterCredits")
         } catch {
             problems[Card.openRouter] = UsageProblem(error)
-            keepLastValue(&openRouter, note: &openRouterNote, message: record(error, card: card, keyKind: "management key"))
+            keepLastValue(&openRouter, note: &openRouterNote, message: record(error, card: card, keyKind: Self.openRouterKeyKind))
+        }
+    }
+
+    /// A management key's history rows: read again when the hour is up, else the last ones.
+    /// A failed read keeps the last rows, and never changes the card, its problem or its backoff.
+    private func readOpenRouterHistory(key: String, last: [UsageHistoryRow]?, now: Date) async -> [UsageHistoryRow] {
+        let card = "openRouter"
+        guard secondaryReads.isDue(card, now: now) else { return last ?? [] }
+        secondaryReads.record(card, now: now)
+        do {
+            return try await openRouterClient.fetchHistory(key: key, now: now)
+        } catch {
+            return last ?? []
         }
     }
 
@@ -566,6 +607,8 @@ final class AIUsageService {
     func setOpenRouterKey(_ key: String) {
         Keychain.setGiliSecret(key.trimmingCharacters(in: .whitespacesAndNewlines), for: OpenRouterClient.keyAccount)
         if key.isEmpty { storage.set(nil, for: "openRouterCredits") }
+        // A new key reads its own history now, not the last key's.
+        secondaryReads.forget("openRouter")
         openRouter = .loading
         Task { await refreshOpenRouter(skippingBackoff: true) }
     }
@@ -679,8 +722,37 @@ extension AIUsageService {
             ],
             fetchedAt: .now
         ))
-        // Read 20 minutes ago, so the render shows the stale clock.
-        openRouter = .ready(OpenRouterCredits(totalCredits: 20, totalUsage: 7.35, fetchedAt: .now.addingTimeInterval(-20 * 60)).usage)
+        // A management key, read 20 minutes ago, so the render shows the stale clock.
+        let utc = OpenRouterPeriod.self
+        openRouter = .ready(PlanUsage(
+            plan: nil,
+            limits: [
+                PlanLimit(id: OpenRouterKey.budgetID, title: "Budget", unit: .dollars, used: 40, cap: 100,
+                          resetsAt: utc.weekly.interval(at: .now)?.end, window: 7 * 86_400),
+                PlanLimit(id: OpenRouterKey.freeRequestsID, title: "Free requests", unit: .count("requests"), used: 18, cap: 50,
+                          resetsAt: utc.daily.interval(at: .now)?.end, window: 86_400),
+            ],
+            balances: [OpenRouterCredits(totalCredits: 20, totalUsage: 7.35, fetchedAt: .now).balanceItem],
+            history: [
+                UsageHistoryRow(period: .today, cost: 0.84),
+                UsageHistoryRow(period: .yesterday, cost: 2.31, tokens: 1_870_000, models: [
+                    ModelUsage(model: "anthropic/claude-sonnet-5.5", cost: 1.62, tokens: 910_000),
+                    ModelUsage(model: "google/gemini-3-pro", cost: 0.69, tokens: 960_000),
+                ]),
+                UsageHistoryRow(period: .thisWeek, cost: 6.1),
+                UsageHistoryRow(period: .thisMonth, cost: 18.42),
+                UsageHistoryRow(period: .last30Days, cost: 27.95, tokens: 24_600_000, models: [
+                    ModelUsage(model: "anthropic/claude-sonnet-5.5", cost: 14.2, tokens: 8_100_000),
+                    ModelUsage(model: "google/gemini-3-pro", cost: 6.35, tokens: 7_400_000),
+                    ModelUsage(model: "openai/gpt-6-mini", cost: 3.1, tokens: 4_900_000),
+                    ModelUsage(model: "deepseek/deepseek-v4", cost: 2.2, tokens: 2_800_000),
+                    ModelUsage(model: "x-ai/grok-5", cost: 1.4, tokens: 900_000),
+                    ModelUsage(model: "meta-llama/llama-5-70b:free", cost: 0, tokens: 500_000),
+                    ModelUsage(model: "mistralai/mistral-large-3", cost: 0.7, tokens: 0),
+                ]),
+            ],
+            fetchedAt: .now.addingTimeInterval(-20 * 60)
+        ))
         anthropic = .ready(AnthropicSpend(monthUsd: 42.18, through: .now, fetchedAt: .now).usage)
         anthropicNote = Self.message(for: .rejected, keyKind: "Admin key")
         problems = [Card.anthropic: .keyRefused]

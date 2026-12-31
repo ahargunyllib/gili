@@ -137,7 +137,7 @@ nonisolated struct UsageLayout: Codable, Equatable, Sendable {
 // MARK: Page columns
 
 /// One column of the AI page: a main card with small cards in a row under it, or only
-/// small cards. The OpenRouter and Anthropic cards are small.
+/// small cards. The Anthropic card is small.
 nonisolated struct UsageColumn: Hashable, Sendable {
     var main: String?
     var small: [String] = []
@@ -146,7 +146,7 @@ nonisolated struct UsageColumn: Hashable, Sendable {
     static let smallPerRow = 2
 
     /// Lays the shown cards out in order. A small card joins the row under the limit card
-    /// before it, so the default order keeps OpenRouter and Anthropic under Claude.
+    /// before it, so the default order keeps Anthropic under OpenRouter.
     /// T3 Code is too full to share its column. Other small cards get a column of their own.
     static func columns(_ cards: [String], small: Set<String>, sharesColumn: (String) -> Bool) -> [UsageColumn] {
         var columns: [UsageColumn] = []

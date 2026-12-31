@@ -1,0 +1,51 @@
+{
+  "data": {
+    "label": "sk-or-v1-abc...123",
+    "is_management_key": false,
+    "is_provisioning_key": false,
+    "limit": 500,
+    "limit_reset": "weekly",
+    "limit_remaining": 406.5,
+    "include_byok_in_limit": false,
+    "budgets": [
+      {
+        "scope": "key_limit",
+        "guardrail_id": null,
+        "budget_id": null,
+        "limit_usd": 500,
+        "spend_usd": 93.5,
+        "remaining_usd": 406.5,
+        "reset_interval": "weekly",
+        "resets_at": "2027-01-04T00:00:00.000Z",
+        "include_byok": false
+      }
+    ],
+    "effective_budget": {
+      "scope": "key_limit",
+      "guardrail_id": null,
+      "budget_id": null,
+      "limit_usd": 500,
+      "spend_usd": 93.5,
+      "remaining_usd": 406.5,
+      "reset_interval": "weekly",
+      "resets_at": "2027-01-04T00:00:00.000Z",
+      "include_byok": false
+    },
+    "usage": 420.25,
+    "usage_daily": 1.25,
+    "usage_weekly": 93.5,
+    "usage_monthly": 210.75,
+    "byok_usage": 0,
+    "byok_usage_daily": 0,
+    "byok_usage_weekly": 0,
+    "byok_usage_monthly": 0,
+    "is_free_tier": false,
+    "expires_at": null,
+    "creator_user_id": null,
+    "organization_id": null,
+    "workspace_id": "00000000-0000-0000-0000-000000000001",
+    "allowed_data_regions": ["global"],
+    "free_model_daily_requests": { "used": 12, "limit": 50, "remaining": 38 },
+    "rate_limit": { "requests": -1, "interval": "10s" }
+  }
+}

@@ -141,13 +141,13 @@ struct UsageLayoutTests {
         let storage = try storage()
         let first = service(storage)
         first.setShowsLimit(false, LimitID("claude", "seven_day_opus"))
-        first.moveCard("anthropic", by: -1)
+        first.moveCard("openrouter", by: -1)
         first.rename("claude", to: "Work")
         first.setShowsCard(false, "t3")
 
         let again = service(storage)
         #expect(!again.layout.isVisible(LimitID("claude", "seven_day_opus")))
-        let expected = ["claude", "anthropic", "openrouter"]
+        let expected = ["claude", "openrouter", "anthropic"]
         #expect(again.shownCards == expected)
         #expect(again.name(of: "claude") == "Work")
         #expect(again.name(of: "openrouter") == "OpenRouter")
