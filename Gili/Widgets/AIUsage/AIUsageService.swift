@@ -13,15 +13,16 @@ enum UsageCardState<Value: Equatable>: Equatable {
 
 /// Reads every AI usage source and keeps the last result for each card.
 /// Every source is read only, and a failing source only changes its own card.
+/// Every card but T3 Code holds a `PlanUsage`, so limits, balances and notices work the same on each.
 @Observable
 final class AIUsageService {
     private(set) var t3: UsageCardState<T3UsageReport> = .loading
-    private(set) var claude: UsageCardState<ClaudeLimits> = .loading
+    private(set) var claude: UsageCardState<PlanUsage> = .loading
     /// Why the Claude card shows an older value, like "Rate limited. Next try 10:42."
     private(set) var claudeNote: String?
-    private(set) var openRouter: UsageCardState<OpenRouterCredits> = .loading
+    private(set) var openRouter: UsageCardState<PlanUsage> = .loading
     private(set) var openRouterNote: String?
-    private(set) var anthropic: UsageCardState<AnthropicSpend> = .loading
+    private(set) var anthropic: UsageCardState<PlanUsage> = .loading
     private(set) var anthropicNote: String?
     /// The coding tools' plan cards, by tool id.
     private(set) var plans: [String: UsageCardState<PlanUsage>] = [:]
@@ -69,19 +70,20 @@ final class AIUsageService {
         self.storage = storage
         self.island = island
         self.t3URL = t3URL
-        if let cached = storage.decoded(ClaudeLimits.self, for: "claudeLimits") {
+        // The storage keys keep their old names, so a cache saved before #150 is still found.
+        if let cached = LegacyUsageCache.load("claudeLimits", from: storage, legacy: LegacyUsageCache.Claude.self) {
             claude = .ready(cached)
         }
-        if let cached = storage.decoded(OpenRouterCredits.self, for: "openRouterCredits") {
+        if let cached = LegacyUsageCache.load("openRouterCredits", from: storage, legacy: OpenRouterCredits.self) {
             openRouter = .ready(cached)
         }
-        if let cached = storage.decoded(AnthropicSpend.self, for: "anthropicSpend") {
+        if let cached = LegacyUsageCache.load("anthropicSpend", from: storage, legacy: AnthropicSpend.self) {
             anthropic = .ready(cached)
         }
         hiddenPlans = Set(storage.decoded([String].self, for: "hiddenPlans") ?? [])
         notices = storage.decoded(PlanNoticeSettings.self, for: "notices") ?? PlanNoticeSettings()
         for provider in PlanProviders.all {
-            if let cached = storage.decoded(PlanUsage.self, for: "plan.\(provider.id)") {
+            if let cached = LegacyUsageCache.loadPlan("plan.\(provider.id)", provider: provider.id, from: storage) {
                 plans[provider.id] = .ready(cached)
             }
         }
@@ -174,7 +176,7 @@ final class AIUsageService {
                 needsSignIn.remove(provider.id)
                 planDelays[provider.id] = nil
                 storage.encode(usage, for: "plan.\(provider.id)")
-                popNotices(tool: provider.title, old: old.map { ($0.limits, $0.balance) }, new: (usage.limits, usage.balance))
+                popNotices(tool: provider.title, old: old, new: usage)
             } catch {
                 var message: String
                 switch error {
@@ -199,7 +201,7 @@ final class AIUsageService {
         }
     }
 
-    private func popNotices(tool: String, old: (limits: [PlanLimit], balance: PlanBalance?)?, new: (limits: [PlanLimit], balance: PlanBalance?)) {
+    private func popNotices(tool: String, old: PlanUsage?, new: PlanUsage) {
         for notice in PlanNotice.notices(from: old, to: new, settings: notices) {
             island.pop(notice.pop(tool: tool))
         }
@@ -232,12 +234,12 @@ final class AIUsageService {
             return ClaudeLimitsPolicy.interval
         }
         do {
-            let limits = try await claudeClient.fetch(credentials)
+            let usage = try await claudeClient.fetch(credentials)
             let old = claude.value
-            claude = .ready(limits)
+            claude = .ready(usage)
             claudeNote = nil
-            storage.encode(limits, for: "claudeLimits")
-            popNotices(tool: "Claude", old: old.map { (Self.limits(of: $0), nil) }, new: (Self.limits(of: limits), nil))
+            storage.encode(usage, for: "claudeLimits")
+            popNotices(tool: "Claude", old: old, new: usage)
             claudeDelay = ClaudeLimitsPolicy.interval
         } catch {
             switch error {
@@ -268,16 +270,12 @@ final class AIUsageService {
             return
         }
         do {
-            let credits = try await openRouterClient.fetch(key: key)
+            let usage = try await openRouterClient.fetch(key: key)
             let old = openRouter.value
-            openRouter = .ready(credits)
-            popNotices(
-                tool: "OpenRouter",
-                old: old.map { ([], PlanBalance(amount: $0.balance, isDollars: true)) },
-                new: ([], PlanBalance(amount: credits.balance, isDollars: true))
-            )
+            openRouter = .ready(usage)
+            popNotices(tool: "OpenRouter", old: old, new: usage)
             openRouterNote = nil
-            storage.encode(credits, for: "openRouterCredits")
+            storage.encode(usage, for: "openRouterCredits")
         } catch {
             keepLastValue(&openRouter, note: &openRouterNote, message: Self.message(for: error, keyKind: "management key"))
         }
@@ -300,10 +298,10 @@ final class AIUsageService {
             return
         }
         do {
-            let spend = try await anthropicClient.fetch(key: key)
-            anthropic = .ready(spend)
+            let usage = try await anthropicClient.fetch(key: key)
+            anthropic = .ready(usage)
             anthropicNote = nil
-            storage.encode(spend, for: "anthropicSpend")
+            storage.encode(usage, for: "anthropicSpend")
         } catch {
             keepLastValue(&anthropic, note: &anthropicNote, message: Self.message(for: error, keyKind: "Admin key (sk-ant-admin…)"))
         }
@@ -339,11 +337,6 @@ final class AIUsageService {
     private func showClaudeFailure(_ message: String) {
         keepLastValue(&claude, note: &claudeNote, message: message)
     }
-
-    /// Claude's windows as plan limits, for the notices.
-    static func limits(of claude: ClaudeLimits) -> [PlanLimit] {
-        claude.windows.map { PlanLimit(id: $0.id, title: $0.title, percent: $0.percent, resetsAt: $0.resetsAt) }
-    }
 }
 
 extension AIUsageService {
@@ -365,26 +358,97 @@ extension AIUsageService {
             }
         }
         t3 = .ready(T3UsageReport(T3Usage.Snapshot(readAt: .now, timeZone: .current, buckets: buckets)))
-        claude = .ready(ClaudeLimits(
-            windows: [
-                .init(id: "five_hour", title: "5-hour session", percent: 34, resetsAt: .now.addingTimeInterval(2.5 * 3600.0)),
-                .init(id: "seven_day", title: "Weekly", percent: 58, resetsAt: .now.addingTimeInterval(3 * 86_400.0)),
-            ],
+        claude = .ready(PlanUsage(
             plan: "Max 5×",
+            limits: [
+                PlanLimit(id: LimitID("claude", "five_hour"), title: "5-hour session", percent: 34, resetsAt: .now.addingTimeInterval(2.5 * 3600.0), window: 5 * 3600),
+                PlanLimit(id: LimitID("claude", "seven_day"), title: "Weekly", percent: 58, resetsAt: .now.addingTimeInterval(3 * 86_400.0), window: 7 * 86_400),
+            ],
             fetchedAt: .now
         ))
-        openRouter = .ready(OpenRouterCredits(totalCredits: 20, totalUsage: 7.35, fetchedAt: .now))
-        anthropic = .ready(AnthropicSpend(monthUsd: 42.18, through: .now, fetchedAt: .now))
+        openRouter = .ready(OpenRouterCredits(totalCredits: 20, totalUsage: 7.35, fetchedAt: .now).usage)
+        anthropic = .ready(AnthropicSpend(monthUsd: 42.18, through: .now, fetchedAt: .now).usage)
         setUpPlans = [CodexPlan()]
         needsSignIn = []
         plans = ["codex": .ready(PlanUsage(
             plan: "Plus",
             limits: [
-                PlanLimit(id: "primary", title: "5-hour", percent: 21, resetsAt: .now.addingTimeInterval(3 * 3600.0)),
-                PlanLimit(id: "secondary", title: "Weekly", percent: 47, resetsAt: .now.addingTimeInterval(4 * 86_400.0)),
+                PlanLimit(id: LimitID("codex", "primary_window"), title: "5-hour", percent: 21, resetsAt: .now.addingTimeInterval(3 * 3600.0), window: 5 * 3600),
+                PlanLimit(id: LimitID("codex", "secondary_window"), title: "Weekly", percent: 47, resetsAt: .now.addingTimeInterval(4 * 86_400.0), window: 7 * 86_400),
             ],
-            balance: nil,
             fetchedAt: .now
         ))]
     }
 }
+
+/// Reads the card caches saved before the shared model (#150), so the first launch after the
+/// update still shows each card's last value. The next good read saves the new shape over it.
+enum LegacyUsageCache {
+    /// A cache from before #150 that can become a card's reading.
+    protocol Reading: Decodable {
+        var usage: PlanUsage { get }
+    }
+
+    nonisolated struct Limit: Decodable {
+        var id: String
+        var title: String
+        var percent: Double
+        var resetsAt: Date?
+    }
+
+    /// The old Claude cache: its windows and plan.
+    nonisolated struct Claude: Reading {
+        var windows: [Limit]
+        var plan: String?
+        var fetchedAt: Date
+
+        var usage: PlanUsage {
+            let lengths = Dictionary(ClaudeLimits.knownWindows.map { ($0.key, $0.window) }, uniquingKeysWith: { first, _ in first })
+            return PlanUsage(
+                plan: plan,
+                limits: windows.map {
+                    PlanLimit(id: LimitID(ClaudeLimits.provider, $0.id), title: $0.title, percent: $0.percent, resetsAt: $0.resetsAt, window: lengths[$0.id])
+                },
+                fetchedAt: fetchedAt
+            )
+        }
+    }
+
+    /// The old tool card cache, with string ids and one balance.
+    nonisolated struct Plan: Decodable {
+        struct Balance: Decodable {
+            var amount: Double
+            var isDollars: Bool
+        }
+
+        var plan: String?
+        var limits: [Limit]
+        var balance: Balance?
+        var fetchedAt: Date
+
+        func usage(provider: String) -> PlanUsage {
+            PlanUsage(
+                plan: plan,
+                limits: limits.map { PlanLimit(id: LimitID(provider, $0.id), title: $0.title, percent: $0.percent, resetsAt: $0.resetsAt) },
+                balances: balance.map {
+                    [$0.isDollars
+                        ? PlanBalance(id: LimitID(provider, "balance"), amount: $0.amount, unit: .dollars)
+                        : PlanBalance(id: LimitID(provider, "credits"), amount: $0.amount, unit: .count("credits"))]
+                } ?? [],
+                fetchedAt: fetchedAt
+            )
+        }
+    }
+
+    /// The saved reading under `name`, in the new shape or the old one.
+    static func load(_ name: String, from storage: WidgetStorage, legacy: (some Reading).Type) -> PlanUsage? {
+        storage.decoded(PlanUsage.self, for: name) ?? storage.decoded(legacy, for: name)?.usage
+    }
+
+    static func loadPlan(_ name: String, provider: String, from storage: WidgetStorage) -> PlanUsage? {
+        storage.decoded(PlanUsage.self, for: name) ?? storage.decoded(Plan.self, for: name)?.usage(provider: provider)
+    }
+}
+
+extension OpenRouterCredits: LegacyUsageCache.Reading {}
+extension AnthropicSpend: LegacyUsageCache.Reading {}
