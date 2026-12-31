@@ -1,0 +1,45 @@
+{
+  "data": [
+    {
+      "date": "2026-12-01",
+      "totals": { "users": 1, "threads": 1, "turns": 5, "credits": 1.5, "uncached_text_input_tokens": 900, "cached_text_input_tokens": 9000, "text_output_tokens": 100, "text_total_tokens": 10000 },
+      "clients": [ { "client_id": "codex_cli_rs_example", "users": 1, "threads": 1, "turns": 5, "credits": 1.5 } ],
+      "models": [ { "model": "gpt-6-codex", "credits": 1.5, "users": 1, "threads": 1, "turns": 5 } ]
+    },
+    {
+      "date": "2026-12-02",
+      "totals": { "users": 1, "threads": 2, "turns": 20, "credits": 4.0, "uncached_text_input_tokens": 20000, "cached_text_input_tokens": 170000, "text_output_tokens": 10000, "text_total_tokens": 200000 },
+      "clients": [ { "client_id": "codex_cli_rs_example", "users": 1, "threads": 2, "turns": 20, "credits": 4.0 } ],
+      "models": [
+        { "model": "gpt-6-codex", "credits": 3.0, "users": 1, "threads": 2, "turns": 12 },
+        { "model": "gpt-6-mini", "credits": 1.0, "users": 1, "threads": 1, "turns": 8 }
+      ]
+    },
+    {
+      "date": "2026-12-15",
+      "totals": { "users": 1, "threads": 3, "turns": 30, "credits": 6.0, "uncached_text_input_tokens": 30000, "cached_text_input_tokens": 250000, "text_output_tokens": 20000, "text_total_tokens": 300000 },
+      "clients": [ { "client_id": "codex_cli_rs_example", "users": 1, "threads": 3, "turns": 30, "credits": 6.0 } ],
+      "models": [
+        { "model": "gpt-6-codex", "credits": 4.0, "users": 1, "threads": 2, "turns": 18 },
+        { "model": "gpt-6-codex-spark", "credits": 2.0, "users": 1, "threads": 1, "turns": 12 }
+      ]
+    },
+    {
+      "date": "2026-12-30",
+      "totals": { "users": 1, "threads": 4, "turns": 40, "credits": 8.0, "uncached_text_input_tokens": 40000, "cached_text_input_tokens": 330000, "text_output_tokens": 30000, "text_total_tokens": 400000 },
+      "clients": [ { "client_id": "codex_cli_rs_example", "users": 1, "threads": 4, "turns": 40, "credits": 8.0 } ],
+      "models": [
+        { "model": "gpt-6-codex", "credits": 6.0, "users": 1, "threads": 3, "turns": 30 },
+        { "model": "gpt-6-codex-spark", "credits": 2.0, "users": 1, "threads": 1, "turns": 10 }
+      ]
+    },
+    {
+      "date": "2026-12-31",
+      "totals": { "users": 1, "threads": 1, "turns": 6, "credits": 1.0, "uncached_text_input_tokens": 5000, "cached_text_input_tokens": 40000, "text_output_tokens": 5000, "text_total_tokens": 50000 },
+      "clients": [],
+      "models": []
+    }
+  ],
+  "balance_unit": "credit",
+  "group_by": "day"
+}

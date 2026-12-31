@@ -12,6 +12,8 @@ struct AIUsagePage: View {
     let service: AIUsageService
     /// The card whose name is being edited.
     @State private var renaming: String?
+    /// The history row whose details show in place of the cards.
+    @State private var details: HistoryDetailsTarget?
 
     private typealias Card = AIUsageService.Card
 
@@ -21,7 +23,14 @@ struct AIUsagePage: View {
         // the column builds it again every minute for the pace.
         let showsPriority = !service.priority().isEmpty
         Group {
-            if service.shownPlans.isEmpty && !showsPriority {
+            if let details {
+                HistoryDetailsView(
+                    name: service.name(of: details.card),
+                    label: details.label,
+                    row: service.historyRow(of: details.card, details.period),
+                    note: service.historyNote(of: details.card)
+                ) { self.details = nil }
+            } else if service.shownPlans.isEmpty && !showsPriority {
                 row(columns, flexible: true)
             } else {
                 ScrollView(.horizontal) {
@@ -41,6 +50,7 @@ struct AIUsagePage: View {
         .environment(service.display)
         .environment(service)
         .environment(\.renamingCard, $renaming)
+        .environment(\.historyDetails, $details)
         .onAppear { service.refreshT3() }
         .task { await service.readPlansWhileOpen() }
     }
@@ -75,6 +85,8 @@ struct AIUsagePage: View {
         switch column.main {
         case Card.t3: flexible ? nil : 330
         case Card.claude, nil: 236
+        // A tool card with history rows needs room for three figures side by side.
+        case let card? where service.reading(of: card)?.history.isEmpty == false: 236
         default: 200
         }
     }
@@ -103,7 +115,8 @@ struct AIUsagePage: View {
                         name: name,
                         state: service.shown(service.plans[id] ?? .loading, card: id),
                         note: service.planNotes[id],
-                        signIn: service.needsSignIn.contains(id) ? { SignInRunner.run(provider.signIn) } : nil
+                        signIn: service.needsSignIn.contains(id) ? { SignInRunner.run(provider.signIn) } : nil,
+                        historyNote: provider.historyNote
                     )
                 }
             }
@@ -185,7 +198,8 @@ private struct RenameField: View {
 
 // MARK: Coding tool plans
 
-/// One coding tool's plan: each limit as a bar with its reset, and credits or balance left.
+/// One coding tool's plan: its first two limits as bars with their resets, the rest as short
+/// lines, then credits or balance left, and history rows to click for details.
 struct PlanCard: View {
     let card: String
     /// The tool's name, or the one I gave the card.
@@ -194,6 +208,7 @@ struct PlanCard: View {
     let note: String?
     /// Set when the tool needs a sign-in. The button runs the tool's own login.
     let signIn: (() -> Void)?
+    var historyNote: String?
 
     private var fullTitle: String {
         guard let plan = state.value?.plan else { return name }
@@ -202,24 +217,10 @@ struct PlanCard: View {
 
     var body: some View {
         UsageCard(card: card, title: fullTitle, state: state, updated: \.fetchedAt, refresh: AIUsageService.pageInterval) { usage in
-            VStack(alignment: .leading, spacing: 7) {
-                ForEach(usage.limits.prefix(3)) { limit in
-                    LimitRow(limit: limit)
-                }
-                if usage.limits.isEmpty {
-                    Text("No limits to show")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
-                ForEach(usage.balances) { balance in
-                    BalanceLine(balance: balance)
-                }
-                if let note {
-                    Text(note)
-                        .font(.caption2)
-                        .foregroundStyle(.orange)
-                        .lineLimit(2)
-                }
+            // When everything doesn't fit, each reset moves beside its bar, as on the Claude card.
+            ViewThatFits(in: .vertical) {
+                content(usage, compact: false)
+                content(usage, compact: true)
             }
         }
         .overlay(alignment: .bottomTrailing) {
@@ -227,6 +228,42 @@ struct PlanCard: View {
                 Button("Sign in", action: signIn)
                     .controlSize(.small)
                     .padding(10)
+            }
+        }
+    }
+
+    private func content(_ usage: PlanUsage, compact: Bool) -> some View {
+        VStack(alignment: .leading, spacing: compact ? 5 : 7) {
+            ForEach(usage.limits.prefix(2)) { limit in
+                LimitRow(limit: limit, compact: compact)
+            }
+            // The rest, like Spark's windows and the credit limit, one short line each.
+            // Hover for resets and caps.
+            ForEach(usage.limits.dropFirst(2)) { limit in
+                ModelLimit(limit: limit, wide: true)
+            }
+            if usage.limits.isEmpty {
+                Text("No limits to show")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            // Credits and banked resets share a line when they fit.
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 10) {
+                    ForEach(usage.balances) { BalanceLine(balance: $0) }
+                }
+                VStack(alignment: .leading, spacing: compact ? 5 : 7) {
+                    ForEach(usage.balances) { BalanceLine(balance: $0) }
+                }
+            }
+            if !usage.history.isEmpty {
+                HistoryStrip(card: card, rows: usage.history, note: historyNote)
+            }
+            if let note {
+                Text(note)
+                    .font(.caption2)
+                    .foregroundStyle(.orange)
+                    .lineLimit(2)
             }
         }
     }
@@ -298,13 +335,17 @@ private struct T3Card: View {
     let title: String
     let state: UsageCardState<T3UsageReport>
 
+    private func target(_ period: UsageHistoryRow.Period, _ label: String) -> HistoryDetailsTarget {
+        HistoryDetailsTarget(card: card, period: period, label: label)
+    }
+
     var body: some View {
         UsageCard(card: card, title: title, state: state, updated: \.readAt) { report in
             VStack(alignment: .leading, spacing: 10) {
                 HStack(spacing: 16) {
-                    Figure(label: "Today", value: UsageFormat.usd(report.todayUsd))
-                    Figure(label: "This week", value: UsageFormat.usd(report.weekUsd))
-                    Figure(label: report.monthLabel, value: UsageFormat.usd(report.monthUsd))
+                    Figure(label: "Today", value: UsageFormat.usd(report.todayUsd), details: target(.today, "Today"))
+                    Figure(label: "This week", value: UsageFormat.usd(report.weekUsd), details: target(.thisWeek, "This week"))
+                    Figure(label: report.monthLabel, value: UsageFormat.usd(report.monthUsd), details: target(.thisMonth, report.monthLabel))
                 }
                 Text("\(UsageFormat.tokens(report.todayTokens)) tokens today · \(UsageFormat.tokens(report.monthTokens)) \(report.monthLabel.lowercased())")
                     .font(.caption)
@@ -331,20 +372,31 @@ private struct T3Card: View {
     }
 }
 
+/// A big figure with its label. Click it to see its history row's details.
 private struct Figure: View {
     let label: String
     let value: String
+    var details: HistoryDetailsTarget?
+    @Environment(\.historyDetails) private var shown
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 1) {
-            Text(value)
-                .font(.system(size: 18, weight: .semibold, design: .rounded).monospacedDigit())
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
-            Text(label)
-                .font(.caption2)
-                .foregroundStyle(.secondary)
+        Button {
+            shown.wrappedValue = details
+        } label: {
+            VStack(alignment: .leading, spacing: 1) {
+                Text(value)
+                    .font(.system(size: 18, weight: .semibold, design: .rounded).monospacedDigit())
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+                Text(label)
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+            }
+            .contentShape(Rectangle())
         }
+        .buttonStyle(.plain)
+        .disabled(details == nil)
+        .help(details == nil ? "" : "Click for the models behind \(label.lowercased()).")
     }
 }
 
@@ -427,8 +479,10 @@ func limitTint(_ percent: Double) -> Color {
 }
 
 /// One per-model weekly window, like "● Opus 66%". Click to switch used or left.
+/// Wide, it fills its line with the amount at the end, for a list of short lines.
 private struct ModelLimit: View {
     let limit: PlanLimit
+    var wide = false
     @Environment(UsageDisplay.self) private var display
 
     /// The hover text: the full amount, the reset, and what a click does.
@@ -448,7 +502,10 @@ private struct ModelLimit: View {
                     .frame(width: 6, height: 6)
                 Text(limit.shortTitle)
                     .foregroundStyle(.secondary)
-                Text(limit.shortAmountText(display.amount))
+                if wide {
+                    Spacer(minLength: 4)
+                }
+                Text(wide ? limit.amountText(display.amount) : limit.shortAmountText(display.amount))
                     .monospacedDigit()
                     .fontWeight(.semibold)
             }

@@ -1,0 +1,79 @@
+{
+  "user_id": "user-00000000000000000000000",
+  "account_id": "00000000-0000-0000-0000-000000000000",
+  "email": "someone@example.com",
+  "plan_type": "plus",
+  "rate_limit": {
+    "allowed": true,
+    "limit_reached": false,
+    "primary_window": {
+      "used_percent": 21,
+      "limit_window_seconds": 18000,
+      "reset_after_seconds": 10800,
+      "reset_at": 1798711200
+    },
+    "secondary_window": {
+      "used_percent": 30,
+      "limit_window_seconds": 604800,
+      "reset_after_seconds": 72000,
+      "reset_at": 1798772400
+    }
+  },
+  "code_review_rate_limit": null,
+  "additional_rate_limits": [
+    {
+      "limit_name": "codex_other",
+      "metered_feature": "codex_other",
+      "rate_limit": {
+        "primary_window": {
+          "used_percent": 99,
+          "limit_window_seconds": 18000,
+          "reset_at": 1798711200
+        }
+      }
+    },
+    {
+      "limit_name": "GPT-6-Codex-Spark",
+      "metered_feature": "codex_bengalfox",
+      "rate_limit": {
+        "allowed": true,
+        "limit_reached": false,
+        "primary_window": {
+          "used_percent": 12,
+          "limit_window_seconds": 18000,
+          "reset_after_seconds": 14400,
+          "reset_at": 1798714800
+        },
+        "secondary_window": {
+          "used_percent": 41,
+          "limit_window_seconds": 604800,
+          "reset_after_seconds": 345600,
+          "reset_at": 1799046000
+        }
+      }
+    }
+  ],
+  "model_usage": {},
+  "credits": {
+    "has_credits": true,
+    "unlimited": false,
+    "overage_limit_reached": false,
+    "balance": "380",
+    "approx_local_messages": null,
+    "approx_cloud_messages": null
+  },
+  "spend_control": {
+    "reached": false,
+    "individual_limit": {
+      "used": "120.5",
+      "limit": "500",
+      "reset_at": 1799478000
+    }
+  },
+  "rate_limit_reached_type": null,
+  "promo": null,
+  "rate_limit_reset_credits": {
+    "available_count": 2,
+    "applicable_available_count": 2
+  }
+}

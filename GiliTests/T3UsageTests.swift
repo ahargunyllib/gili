@@ -41,6 +41,29 @@ struct T3UsageTests {
         #expect(report.models.first?.costUsd == 35)
     }
 
+    @Test func historyRowsCarryEachModelForTheDetails() throws {
+        let data = Self.file(buckets: [
+            Self.bucket("2026-12-12", "opus", cost: 5),
+            Self.bucket("2026-12-12", "haiku", cost: 1),
+            Self.bucket("2026-12-07", "opus", cost: 10),
+            Self.bucket("2026-12-06", "opus", cost: 20),
+        ])
+        let report = T3UsageReport(try T3Usage.parse(data), now: now)
+        let periods: [UsageHistoryRow.Period] = [.today, .thisWeek, .thisMonth]
+        #expect(report.history.map(\.period) == periods)
+        let week = try #require(report.history.first { $0.period == .thisWeek })
+        let weekCost: Double? = 16
+        #expect(week.cost == weekCost)
+        #expect(week.rankedBy == .cost)
+        let top = week.topModels().map(\.model)
+        #expect(top == ["opus", "haiku"])
+        let opus = try #require(week.topModels().first)
+        let opusCost: Double? = 15
+        let opusTokens: Int? = 2 * 1160
+        #expect(opus.cost == opusCost)
+        #expect(opus.tokens == opusTokens)
+    }
+
     @Test func monthSaysSinceWhenTheWindowMissesThe1st() throws {
         // On 31 December, a 30-day window starts on 2 December.
         let lastDay = ISO8601DateFormatter().date(from: "2026-12-31T03:00:00Z")!

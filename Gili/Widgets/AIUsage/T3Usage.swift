@@ -135,6 +135,8 @@ struct T3UsageReport: Equatable {
     var models: [ModelRow]
     /// The last 30 days, oldest first, with zero for days without usage.
     var days: [Day]
+    /// Today, this week and this month, each with its models, for the details view.
+    var history: [UsageHistoryRow]
 
     /// Builds the report for `now`. Weeks start on Monday. Days use the summary's time zone.
     init(_ snapshot: T3Usage.Snapshot, now: Date = .now) {
@@ -183,6 +185,17 @@ struct T3UsageReport: Equatable {
             rows[id] = row
         }
         models = rows.values.sorted { ($0.costUsd, $1.id) > ($1.costUsd, $0.id) }
+
+        let usageDays = snapshot.buckets.map { bucket in
+            UsageDay(day: bucket.day, cost: bucket.costUsd, tokens: bucket.totals.all, models: [
+                ModelUsage(model: bucket.model, cost: bucket.costUsd, tokens: bucket.totals.all, turns: nil),
+            ])
+        }
+        history = [
+            .summing(usageDays, period: .today, from: todayKey, through: todayKey),
+            .summing(usageDays, period: .thisWeek, from: weekStart, through: todayKey),
+            .summing(usageDays, period: .thisMonth, from: monthStart, through: todayKey),
+        ]
 
         var costByDay: [String: Double] = [:]
         for bucket in snapshot.buckets {
