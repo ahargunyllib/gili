@@ -345,10 +345,10 @@ Not picked: Gili's own OAuth or device-code sign-ins, the button that spends a b
   - **Details:** clicking a history row (today, yesterday, 30 days) shows its cost, tokens, and the top 5 models plus Other. It fills the page, inside the island, until **Back**. T3 Code's Today, This week and This month open it too.
 - **More tools.** These cards come from typed keys, so they work without a tool installed: Ollama, Vercel AI Gateway, Capy, Fireworks Nexus and GitHub Copilot organization billing, beside Z.ai and MiniMax from M7. Grok, Amp, Devin and Muse Code join the M7 list of sign-in tools, each built once its tool is signed in on this Mac.
 - **More than one account.** A provider can have several accounts.
-  - **Claude:** each Claude Code config folder has its own Keychain item, and Gili finds them all.
+  - **Claude:** each Claude Code config folder has its own Keychain item, and Gili finds them all by their names. The item's suffix starts the SHA-256 of the folder's path, so Gili finds the folder and names the account from its `.claude.json`.
   - **Codex:** I add another `CODEX_HOME` folder in Settings.
-  - **Typed keys:** I add another key.
-  - **Each card** names its account. Claude and Codex have a **Merge** switch that turns their accounts into one card: percent limits average what's left, money and counts add up, the reset is the soonest one, and pointing at a row lists each account.
+  - **Typed keys:** I add another key for a typed-key tool. OpenRouter and Anthropic keep one key.
+  - **Each card** names its account: a second account's card is "Claude 2", with its email under the name. Claude and Codex have a **Merge** switch that turns their accounts into one card: percent limits average what's left, money and counts add up, the reset is the soonest one, and pointing at a row lists each account.
 - **Privacy mode.** While the screen is shared or recorded, the AI page and the island blur account names, emails and dollar amounts. A switch in Settings, on by default.
 - **Copy as picture.** A card or the priority view can be copied as a PNG, with names left out.
 - **AI limits on the island.** A new idle look: up to two limits I pin (right-click → Show on Island), each a tool icon and its amount, beside the notch while nothing else is live. A pinned limit in Running out also peeks, at low priority.

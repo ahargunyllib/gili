@@ -1,15 +1,28 @@
 import Foundation
 
-/// Codex: reads the sign-in in `~/.codex/auth.json` (read-only) and asks ChatGPT's usage
+/// Codex: reads the sign-in in `~/.codex/auth.json` (read-only), or `auth.json` in another
+/// `CODEX_HOME` folder added in Settings, and asks ChatGPT's usage
 /// endpoint for the plan, the limit windows, Spark's windows, credits, the credit limit and
 /// banked resets. Token history comes from the daily report behind the Codex app's Analytics
 /// view, read at most hourly. Both endpoints are undocumented.
 nonisolated struct CodexPlan: SignInPlanProvider {
     let id = "codex"
     let title = "Codex"
-    let signIn = SignIn.command("codex login")
-    var authURL = URL.homeDirectory.appending(path: ".codex/auth.json")
+    /// Codex's home folder: `~/.codex`, or another `CODEX_HOME`.
+    var home = CodexPlan.defaultHome
     var session: URLSession = .shared
+
+    static let defaultHome = URL.homeDirectory.appending(path: ".codex", directoryHint: .isDirectory)
+
+    var authURL: URL { home.appending(path: "auth.json") }
+    var homeFolder: URL? { home }
+
+    /// `codex login`, with `CODEX_HOME` set for another folder.
+    var signIn: SignIn {
+        home.standardizedFileURL == Self.defaultHome.standardizedFileURL
+            ? .command("codex login")
+            : .command("CODEX_HOME=\(ShellQuote.quote(home.path)) codex login")
+    }
 
     static let endpoint = URL(string: "https://chatgpt.com/backend-api/wham/usage")!
     static let historyEndpoint = URL(string: "https://chatgpt.com/backend-api/wham/analytics/daily-workspace-usage-counts")!
@@ -18,6 +31,32 @@ nonisolated struct CodexPlan: SignInPlanProvider {
 
     func isSetUp() -> Bool {
         FileManager.default.fileExists(atPath: authURL.path)
+    }
+
+    func atHome(_ folder: URL) -> (any PlanProvider)? {
+        var plan = self
+        plan.home = folder
+        return plan
+    }
+
+    /// The email in the sign-in's ID token, read from `auth.json`.
+    func accountName() -> String? {
+        (try? Data(contentsOf: authURL)).flatMap(Self.email)
+    }
+
+    /// The `email` claim of `tokens.id_token`, a JWT. Its payload is plain base64, so this
+    /// only decodes it; nothing is checked or sent.
+    static func email(from data: Data) -> String? {
+        guard let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let token = (object["tokens"] as? [String: Any])?["id_token"] as? String else { return nil }
+        let parts = token.split(separator: ".")
+        guard parts.count >= 2 else { return nil }
+        var payload = parts[1].replacingOccurrences(of: "-", with: "+").replacingOccurrences(of: "_", with: "/")
+        payload += String(repeating: "=", count: (4 - payload.count % 4) % 4)
+        guard let json = Data(base64Encoded: payload),
+              let claims = try? JSONSerialization.jsonObject(with: json) as? [String: Any],
+              let email = claims["email"] as? String, !email.isEmpty else { return nil }
+        return email
     }
 
     /// The access token and account from Codex's sign-in, or nil when there is none.

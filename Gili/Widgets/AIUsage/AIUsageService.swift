@@ -17,14 +17,17 @@ enum UsageCardState<Value: Equatable>: Equatable {
 @Observable
 final class AIUsageService {
     private(set) var t3: UsageCardState<T3UsageReport> = .loading
-    private(set) var claude: UsageCardState<PlanUsage> = .loading
-    /// Why the Claude card shows an older value, like "Rate limited. Next try 10:42."
-    private(set) var claudeNote: String?
+    /// The Claude Code accounts on this Mac, the first account (`~/.claude`) first.
+    private(set) var claudeAccounts: [ClaudeAccount] = [.first]
+    /// Each Claude account's card, by card id: `claude`, `claude@1e91dd84`.
+    private(set) var claudeCards: [String: UsageCardState<PlanUsage>] = [:]
+    /// Why a Claude card shows an older value, like "Rate limited. Next try 10:42."
+    private(set) var claudeNotes: [String: String] = [:]
     private(set) var openRouter: UsageCardState<PlanUsage> = .loading
     private(set) var openRouterNote: String?
     private(set) var anthropic: UsageCardState<PlanUsage> = .loading
     private(set) var anthropicNote: String?
-    /// The coding tools' plan cards, by tool id.
+    /// The coding tools' plan cards, by card id: `codex`, `codex@<folder hash>`, `ollama@2`.
     private(set) var plans: [String: UsageCardState<PlanUsage>] = [:]
     /// Why a plan card shows an older value.
     private(set) var planNotes: [String: String] = [:]
@@ -33,10 +36,22 @@ final class AIUsageService {
     /// Why each card couldn't read last time, by card id. Cleared by its next good read.
     /// A card with no key or no T3 cache isn't set up, so it has no problem.
     private(set) var problems: [String: UsageProblem] = [:]
-    /// The tools set up on this Mac, in card order. Read again when the page opens.
-    private(set) var setUpPlans: [any PlanProvider] = []
-    /// The typed-key tools with every key saved. Only these have a card.
+    /// The tool accounts set up on this Mac, in card order. Read again when the page opens.
+    private(set) var setUpPlans: [PlanAccount] = []
+    /// The typed-key accounts with every key saved, by card id. Only these have a card.
     private(set) var typedKeysSaved: Set<String> = []
+    /// The home folders added for tools that read one, like Codex's `CODEX_HOME`, by tool id.
+    private(set) var homes: [String: [String]] {
+        didSet { storage.encode(homes, for: "homes") }
+    }
+    /// The added accounts of each typed-key tool, by tool id, like `["2", "3"]`.
+    private(set) var keyAccounts: [String: [String]] {
+        didSet { storage.encode(keyAccounts, for: "keyAccounts") }
+    }
+    /// The providers whose accounts show as one merged card, while they have more than one.
+    private(set) var merged: Set<String> {
+        didSet { storage.encode(merged, for: "merged") }
+    }
     /// Hidden cards and limits, the card and limit order, and card names. Saved on every change.
     private(set) var layout: UsageLayout {
         didSet { storage.encode(layout, for: "layout") }
@@ -57,9 +72,13 @@ final class AIUsageService {
     /// When each card last tried its hourly secondary read, like Codex's token history.
     let secondaryReads: SecondaryReads
 
-    /// The plan cards that show: set up, and not hidden. A hidden tool card isn't read.
-    var shownPlans: [any PlanProvider] {
-        setUpPlans.filter { layout.showsCard($0.id) }
+    /// The plan accounts to read: set up, with a card that shows. A hidden tool card isn't
+    /// read. While merged, every account is read for the merged card.
+    var shownPlans: [PlanAccount] {
+        setUpPlans.filter { account in
+            let provider = account.provider.id
+            return layout.showsCard(isMerging(provider) ? Self.mergedCard(provider) : account.id)
+        }
     }
 
     private let storage: WidgetStorage
@@ -80,6 +99,8 @@ final class AIUsageService {
     @ObservationIgnored private var noticeMemory: NoticeMemory
     /// Cards reading right now, so ⌘R and a poll don't ask twice at once.
     private var reading: Set<String> = []
+    /// When each Claude account reads next, by card id.
+    @ObservationIgnored private var claudeDue: [String: Date] = [:]
 
     /// How often the open page reads the plans, and how often notices read them while it's closed.
     static let pageInterval: TimeInterval = 60
@@ -104,7 +125,7 @@ final class AIUsageService {
         secondaryReads = SecondaryReads(storage: storage)
         // The storage keys keep their old names, so a cache saved before #150 is still found.
         if let cached = LegacyUsageCache.load("claudeLimits", from: storage, legacy: LegacyUsageCache.Claude.self) {
-            claude = .ready(cached)
+            claudeCards = [Card.claude: .ready(cached)]
         }
         if let cached = LegacyUsageCache.load("openRouterCredits", from: storage, legacy: OpenRouterCredits.self) {
             openRouter = .ready(cached)
@@ -117,6 +138,9 @@ final class AIUsageService {
             ?? UsageLayout(hiddenCards: Set(storage.decoded([String].self, for: "hiddenPlans") ?? []))
         notices = storage.decoded(PlanNoticeSettings.self, for: "notices") ?? PlanNoticeSettings()
         noticeMemory = storage.decoded(NoticeMemory.self, for: "noticeMemory") ?? NoticeMemory()
+        homes = storage.decoded([String: [String]].self, for: "homes") ?? [:]
+        keyAccounts = storage.decoded([String: [String]].self, for: "keyAccounts") ?? [:]
+        merged = storage.decoded(Set<String>.self, for: "merged") ?? []
         for provider in providers {
             if let cached = LegacyUsageCache.loadPlan("plan.\(provider.id)", provider: provider.id, from: storage) {
                 plans[provider.id] = .ready(cached)
@@ -140,6 +164,7 @@ final class AIUsageService {
         pollers.append(Task { [weak self] in
             while !Task.isCancelled, let self {
                 await Presence.shared.whenHere()
+                await self.findClaudeAccounts()
                 let delay = await self.refreshClaude()
                 await Presence.shared.sleep(for: .seconds(delay))
             }
@@ -168,7 +193,10 @@ final class AIUsageService {
         guard !showsSample else { return }
         refreshT3()
         findSetUpPlans()
-        Task { _ = await refreshClaude(skippingBackoff: true) }
+        Task {
+            await findClaudeAccounts()
+            _ = await refreshClaude(skippingBackoff: true)
+        }
         Task { await refreshOpenRouter(skippingBackoff: true) }
         Task { await refreshAnthropic(skippingBackoff: true) }
         Task {
@@ -184,26 +212,58 @@ final class AIUsageService {
 
     // MARK: Plan cards
 
-    /// Looks again for the coding tools set up on this Mac, and the typed-key tools whose keys are saved.
+    /// Looks again for the tool accounts set up on this Mac: each tool's first account and its
+    /// added home folders when signed in, and the typed-key accounts whose keys are saved.
     func findSetUpPlans() {
-        setUpPlans = providers.filter { $0.keyFields.isEmpty ? $0.isSetUp() : typedKeysSaved.contains($0.id) }
+        setUpPlans = providers.flatMap(accounts(for:)).filter { account in
+            account.provider.keyFields.isEmpty ? account.provider.isSetUp() : typedKeysSaved.contains(account.id)
+        }
+        for account in setUpPlans where account.account != nil && plans[account.id] == nil {
+            if let cached = storage.decoded(PlanUsage.self, for: "plan.\(account.id)") {
+                plans[account.id] = .ready(cached)
+            }
+        }
     }
 
-    /// Checks which typed-key tools have every key saved, then finds the set-up tools again.
+    /// A tool's accounts, set up or not: the first one, then each added home folder or key.
+    /// With more than one, each is named by its sign-in when it says who it is.
+    func accounts(for provider: any PlanProvider) -> [PlanAccount] {
+        var accounts = [PlanAccount(provider: provider, account: nil)]
+        for path in homes[provider.id] ?? [] {
+            let folder = URL(filePath: path, directoryHint: .isDirectory)
+            if let atHome = provider.atHome(folder) {
+                accounts.append(PlanAccount(provider: atHome, account: AccountHash.folder(folder)))
+            }
+        }
+        if !provider.keyFields.isEmpty {
+            accounts += (keyAccounts[provider.id] ?? []).map { PlanAccount(provider: provider, account: $0) }
+        }
+        if accounts.count > 1, provider.readsHomes {
+            for index in accounts.indices {
+                accounts[index].name = accounts[index].provider.accountName()
+            }
+        }
+        return accounts
+    }
+
+    /// Checks which typed-key accounts have every key saved, then finds the set-up tools again.
     func findTypedKeys() async {
         var saved: Set<String> = []
         for provider in providers where !provider.keyFields.isEmpty {
-            if await savedKeys(provider) != nil { saved.insert(provider.id) }
+            for account in accounts(for: provider) where await savedKeys(account) != nil {
+                saved.insert(account.id)
+            }
         }
         typedKeysSaved = saved
         findSetUpPlans()
     }
 
-    /// A typed-key tool's saved values, or nil while any is missing. Sign-in tools need none.
-    private func savedKeys(_ provider: any PlanProvider) async -> PlanKeys? {
+    /// A typed-key account's saved values, by the tool's own field accounts, or nil while any
+    /// is missing. Sign-in tools need none.
+    private func savedKeys(_ account: PlanAccount) async -> PlanKeys? {
         var keys: PlanKeys = [:]
-        for field in provider.keyFields {
-            guard let value = await keyStore.value(field.account), !value.isEmpty else { return nil }
+        for field in account.provider.keyFields {
+            guard let value = await keyStore.value(PlanAccount.keychainAccount(field, account: account.account)), !value.isEmpty else { return nil }
             keys[field.account] = value
         }
         return keys
@@ -214,28 +274,85 @@ final class AIUsageService {
         providers.filter { !$0.keyFields.isEmpty }
     }
 
-    /// True for a card that reads keys I type: OpenRouter, Anthropic and the typed-key tools.
-    func isTypedKey(_ card: String) -> Bool {
-        card == Card.openRouter || card == Card.anthropic || providers.contains { $0.id == card && !$0.keyFields.isEmpty }
+    /// The tools that read a home folder, like Codex, for Settings.
+    var homeProviders: [any PlanProvider] {
+        providers.filter(\.readsHomes)
     }
 
-    /// Saves or removes one of a typed-key tool's keys, then reads its card again.
-    /// A tool missing any key has no card, and nothing to fix.
-    func setKey(_ value: String, field: PlanKeyField, provider id: String) {
-        keyStore.set(value.trimmingCharacters(in: .whitespacesAndNewlines), for: field.account)
-        let card = "plan.\(id)"
-        // A new key reads its own history and plan now, not the last key's.
-        secondaryReads.forget(card)
-        storage.set(nil, for: card)
-        plans[id] = nil
-        planNotes[id] = nil
-        problems[id] = nil
+    /// True for a card that reads keys I type: OpenRouter, Anthropic and the typed-key tools.
+    func isTypedKey(_ card: String) -> Bool {
+        let provider = LimitID.parts(ofCard: card).provider
+        return card == Card.openRouter || card == Card.anthropic || providers.contains { $0.id == provider && !$0.keyFields.isEmpty }
+    }
+
+    /// Saves or removes one of a typed-key account's keys, then reads its card again.
+    /// An account missing any key has no card, and nothing to fix.
+    func setKey(_ value: String, field: PlanKeyField, provider id: String, account: String? = nil) {
+        keyStore.set(value.trimmingCharacters(in: .whitespacesAndNewlines), for: PlanAccount.keychainAccount(field, account: account))
+        let card = LimitID.card(id, account: account)
+        forgetPlan(card)
         Task {
             await findTypedKeys()
-            if let provider = shownPlans.first(where: { $0.id == id }) {
-                await readPlan(provider, now: .now, skippingBackoff: true)
+            if let plan = shownPlans.first(where: { $0.id == card }) {
+                await readPlan(plan, now: .now, skippingBackoff: true)
             }
         }
+    }
+
+    /// Adds another account to a typed-key tool, numbered from 2. Its card shows once its keys are saved.
+    @discardableResult
+    func addKeyAccount(provider id: String) -> String {
+        let taken = (keyAccounts[id] ?? []).compactMap { Int($0) }
+        let account = String(max(taken.max() ?? 1, 1) + 1)
+        keyAccounts[id, default: []].append(account)
+        return account
+    }
+
+    /// Removes an added typed-key account, and deletes its keys from the Keychain.
+    func removeKeyAccount(provider id: String, account: String) {
+        if let provider = providers.first(where: { $0.id == id }) {
+            for field in provider.keyFields {
+                keyStore.set("", for: PlanAccount.keychainAccount(field, account: account))
+            }
+        }
+        keyAccounts[id]?.removeAll { $0 == account }
+        if keyAccounts[id]?.isEmpty == true { keyAccounts[id] = nil }
+        forgetPlan(LimitID.card(id, account: account))
+        Task { await findTypedKeys() }
+    }
+
+    /// Adds another home folder to a tool that reads one, like a second `CODEX_HOME`, then reads it.
+    func addHome(_ folder: URL, provider id: String) {
+        guard let provider = providers.first(where: { $0.id == id }), provider.readsHomes else { return }
+        let path = folder.standardizedFileURL.path
+        let taken = accounts(for: provider).compactMap { $0.provider.homeFolder?.standardizedFileURL.path }
+        guard !taken.contains(path), !(homes[id] ?? []).contains(path) else { return }
+        homes[id, default: []].append(path)
+        findSetUpPlans()
+        let card = LimitID.card(id, account: AccountHash.folder(folder))
+        Task {
+            if let plan = shownPlans.first(where: { $0.id == card }) {
+                await readPlan(plan, now: .now, skippingBackoff: true)
+            }
+        }
+    }
+
+    /// Removes an added home folder. Gili never touches the folder itself.
+    func removeHome(_ path: String, provider id: String) {
+        homes[id]?.removeAll { $0 == path }
+        if homes[id]?.isEmpty == true { homes[id] = nil }
+        forgetPlan(LimitID.card(id, account: AccountHash.folder(URL(filePath: path, directoryHint: .isDirectory))))
+        findSetUpPlans()
+    }
+
+    /// Drops a plan card's reading, so a new key or folder reads its own history and plan.
+    private func forgetPlan(_ card: String) {
+        secondaryReads.forget("plan.\(card)")
+        storage.set(nil, for: "plan.\(card)")
+        plans[card] = nil
+        planNotes[card] = nil
+        problems[card] = nil
+        needsSignIn.remove(card)
     }
 
     /// Reads the plans while the page shows. The page's task cancels it when the page goes.
@@ -265,51 +382,55 @@ final class AIUsageService {
 
     /// Reads each shown plan once, except one waiting after a 429 or, unless `skippingBackoff`, after an error.
     func refreshPlans(now: Date = .now, skippingBackoff: Bool = false) async {
-        for provider in shownPlans {
-            await readPlan(provider, now: now, skippingBackoff: skippingBackoff)
+        for account in shownPlans {
+            await readPlan(account, now: now, skippingBackoff: skippingBackoff)
         }
     }
 
-    /// Reads one plan card, with its saved keys for a typed-key tool.
-    private func readPlan(_ provider: any PlanProvider, now: Date, skippingBackoff: Bool) async {
-        let card = "plan.\(provider.id)"
+    /// Reads one plan account's card, with its saved keys for a typed-key tool. Each account
+    /// has its own backoff, history hour and cache, under its card id.
+    private func readPlan(_ account: PlanAccount, now: Date, skippingBackoff: Bool) async {
+        let provider = account.provider
+        let id = account.id
+        let card = "plan.\(id)"
         if let until = backoff.rateLimitedUntil(card, now: now) {
-            problems[provider.id] = .rateLimited
-            showPlanFailure(provider.id, message: Self.rateLimitMessage(until: until))
+            problems[id] = .rateLimited
+            showPlanFailure(id, message: Self.rateLimitMessage(until: until))
             return
         }
         guard backoff.mayRead(card, now: now, skippingBackoff: skippingBackoff), reading.insert(card).inserted else { return }
         defer { reading.remove(card) }
-        guard let keys = await savedKeys(provider) else {
+        guard let keys = await savedKeys(account) else {
             // A key was removed outside Settings: no key, no card, nothing to fix.
-            typedKeysSaved.remove(provider.id)
+            typedKeysSaved.remove(id)
             findSetUpPlans()
             return
         }
-        if plans[provider.id] == nil { plans[provider.id] = .loading }
+        if plans[id] == nil { plans[id] = .loading }
         do {
-            var usage = try await provider.fetch(keys: keys)
-            let old = plans[provider.id]?.value
-            let extras = await readExtras(provider, keys: keys, last: old, now: now)
+            var usage = try await provider.fetch(keys: keys).tagged(account: account.account)
+            let old = plans[id]?.value
+            let extras = await readExtras(account, keys: keys, last: old, now: now)
             if usage.history.isEmpty, let history = extras.history {
                 usage.history = history
             }
             if usage.plan == nil {
                 usage.plan = extras.plan
             }
-            plans[provider.id] = .ready(usage)
-            planNotes[provider.id] = nil
-            problems[provider.id] = nil
-            needsSignIn.remove(provider.id)
+            planNotes[id] = nil
+            problems[id] = nil
+            needsSignIn.remove(id)
             backoff.succeeded(card)
-            storage.encode(usage, for: "plan.\(provider.id)")
-            popNotices(card: provider.id, old: old, new: usage)
+            storage.encode(usage, for: card)
+            store(usage, provider: provider.id, card: id, old: old, now: now) {
+                plans[id] = .ready(usage)
+            }
         } catch {
             let message: String
             switch error {
             case .signedOut(let text):
                 message = text
-                needsSignIn.insert(provider.id)
+                needsSignIn.insert(id)
                 backoff.noNewWait(card)
             case .keyRefused(let text):
                 message = text
@@ -323,22 +444,36 @@ final class AIUsageService {
                 message = text
                 backoff.failed(card, now: now)
             }
-            problems[provider.id] = UsageProblem(error)
-            showPlanFailure(provider.id, message: message)
+            problems[id] = UsageProblem(error)
+            showPlanFailure(id, message: message)
         }
     }
 
     /// A tool's history rows and plan name: read again when its hour is up, else the last ones.
     /// A failed read keeps the last ones, and never changes the card, its problem or its backoff.
     /// Each is nil when the tool has none and none was read before.
-    private func readExtras(_ provider: any PlanProvider, keys: PlanKeys, last: PlanUsage?, now: Date) async -> (history: [UsageHistoryRow]?, plan: String?) {
-        let card = "plan.\(provider.id)"
+    private func readExtras(_ account: PlanAccount, keys: PlanKeys, last: PlanUsage?, now: Date) async -> (history: [UsageHistoryRow]?, plan: String?) {
+        let card = "plan.\(account.id)"
         let lastHistory = last.flatMap { $0.history.isEmpty ? nil : $0.history }
         guard secondaryReads.isDue(card, now: now) else { return (lastHistory, last?.plan) }
         secondaryReads.record(card, now: now)
-        let history = (try? await provider.fetchHistory(keys: keys, now: now)) ?? lastHistory
-        let plan = (try? await provider.fetchPlan(keys: keys)) ?? last?.plan
+        let history = (try? await account.provider.fetchHistory(keys: keys, now: now)) ?? lastHistory
+        let plan = (try? await account.provider.fetchPlan(keys: keys)) ?? last?.plan
         return (history, plan)
+    }
+
+    /// Saves one account's new reading with `save`, then pops what it calls for: on the
+    /// account's own card, or on the merged card while its provider is merged.
+    private func store(_ usage: PlanUsage, provider: String, card: String, old: PlanUsage?, now: Date, save: () -> Void) {
+        let mergedCard = Self.mergedCard(provider)
+        let merging = isMerging(provider)
+        let before = merging ? reading(of: mergedCard) : nil
+        save()
+        if merging, let after = reading(of: mergedCard) {
+            popNotices(card: mergedCard, old: before, new: after, now: now)
+        } else {
+            popNotices(card: card, old: old, new: usage, now: now)
+        }
     }
 
     private func showPlanFailure(_ id: String, message: String) {
@@ -370,7 +505,8 @@ final class AIUsageService {
         static let claude = ClaudeLimits.provider
         static let openRouter = "openrouter"
         static let anthropic = "anthropic"
-        /// Anthropic comes before OpenRouter, so it sits under Claude.
+        /// Anthropic comes before OpenRouter, so it sits under Claude. More Claude accounts
+        /// follow the first one.
         static let fixed = [t3, claude, anthropic, openRouter]
         /// The small cards, with one dollar figure.
         static let small: Set<String> = [anthropic]
@@ -381,9 +517,24 @@ final class AIUsageService {
         }
     }
 
-    /// Every card, hidden or not: the fixed ones, then each tool set up on this Mac.
+    /// Every card, hidden or not: the fixed ones with each Claude account (or the merged card)
+    /// in Claude's place, then each tool account set up on this Mac (or each tool's merged card).
     var allCards: [String] {
-        Card.fixed + setUpPlans.map(\.id)
+        Card.fixed.flatMap { $0 == Card.claude ? claudeCardIDs : [$0] } + planCardIDs
+    }
+
+    /// The Claude cards: one per account, or the merged one.
+    private var claudeCardIDs: [String] {
+        isMerging(Card.claude) ? [Self.mergedCard(Card.claude)] : claudeAccounts.map(\.card)
+    }
+
+    /// The tool cards in tool order: one per set-up account, or each tool's merged one.
+    private var planCardIDs: [String] {
+        providers.flatMap { provider -> [String] in
+            let accounts = setUpPlans.filter { $0.provider.id == provider.id }
+            guard !accounts.isEmpty else { return [] }
+            return isMerging(provider.id) ? [Self.mergedCard(provider.id)] : accounts.map(\.id)
+        }
     }
 
     /// Every card, hidden or not, in my order. Settings lists these.
@@ -396,15 +547,20 @@ final class AIUsageService {
         layout.shownCards(allCards)
     }
 
-    /// A card's own name.
+    /// A card's own name. A second account is numbered, like "Claude 2"; a merged card has the tool's name.
     func defaultName(of card: String) -> String {
-        switch card {
+        let (provider, account) = LimitID.parts(ofCard: card)
+        let title = switch provider {
         case Card.t3: "T3 Code"
         case Card.claude: "Claude"
         case Card.openRouter: "OpenRouter"
         case Card.anthropic: "Anthropic"
-        default: providers.first { $0.id == card }?.title ?? card
+        default: providers.first { $0.id == provider }?.title ?? provider
         }
+        guard let account, account != LimitID.merged else { return title }
+        if let number = Int(account) { return "\(title) \(number)" }
+        let cards = accountCards(provider)
+        return "\(title) \((cards.firstIndex(of: card) ?? cards.count) + 1)"
     }
 
     /// A card's name: the one I gave it, or its own.
@@ -412,14 +568,115 @@ final class AIUsageService {
         layout.name(of: card, default: defaultName(of: card))
     }
 
+    /// Who an account's card belongs to, like an email, while its tool has more than one
+    /// account; "3 accounts" on a merged card. Nil when there is nothing to tell apart.
+    func accountName(of card: String) -> String? {
+        let (provider, account) = LimitID.parts(ofCard: card)
+        let cards = accountCards(provider)
+        if account == LimitID.merged { return "\(cards.count) accounts" }
+        guard cards.count > 1 else { return nil }
+        if provider == Card.claude { return claudeAccounts.first { $0.card == card }?.name }
+        return setUpPlans.first { $0.id == card }?.name
+    }
+
+    // MARK: Accounts
+
+    /// The id of a provider's merged card: `claude@merged`.
+    static func mergedCard(_ provider: String) -> String {
+        LimitID.card(provider, account: LimitID.merged)
+    }
+
+    /// True for a merged card's id.
+    static func isMergedCard(_ card: String) -> Bool {
+        LimitID.parts(ofCard: card).account == LimitID.merged
+    }
+
+    /// A provider's account cards, merged or not: each Claude account, or each set-up tool account.
+    func accountCards(_ provider: String) -> [String] {
+        provider == Card.claude
+            ? claudeAccounts.map(\.card)
+            : setUpPlans.filter { $0.provider.id == provider }.map(\.id)
+    }
+
+    /// True for a provider whose accounts can merge: Claude and the tools that read a home folder.
+    func canMerge(_ provider: String) -> Bool {
+        provider == Card.claude || providers.contains { $0.id == provider && $0.readsHomes }
+    }
+
+    /// True while a provider's accounts show as one card: Merge is on and it has more than one.
+    func isMerging(_ provider: String) -> Bool {
+        merged.contains(provider) && accountCards(provider).count > 1
+    }
+
+    /// Turns Merge on or off for a provider. The merged card takes the first account's place.
+    func setMerged(_ on: Bool, provider: String) {
+        guard canMerge(provider) else { return }
+        if on {
+            merged.insert(provider)
+            layout.place(Self.mergedCard(provider), at: provider)
+        } else {
+            merged.remove(provider)
+        }
+    }
+
+    /// The merged card's state, from each account's card.
+    func mergedState(_ provider: String) -> UsageCardState<PlanUsage> {
+        AccountMerge.state(accountCards(provider).map { (name(of: $0), state(of: $0)) }, provider: provider)
+    }
+
+    /// The account whose problem a merged card shows: the first that needs me, else the
+    /// first with any problem.
+    private func problemAccount(_ provider: String) -> String? {
+        let cards = accountCards(provider)
+        return cards.first { problems[$0]?.needsAttention == true } ?? cards.first { problems[$0] != nil }
+    }
+
+    /// Why a card couldn't read last time. A merged card shows its accounts' worst.
+    func problem(of card: String) -> UsageProblem? {
+        guard Self.isMergedCard(card) else { return problems[card] }
+        return problemAccount(LimitID.parts(ofCard: card).provider).flatMap { problems[$0] }
+    }
+
+    // MARK: Readings
+
+    /// A limit card's state: a Claude account, OpenRouter, Anthropic, a tool account, or a merged card.
+    func state(of card: String) -> UsageCardState<PlanUsage> {
+        let provider = LimitID.parts(ofCard: card).provider
+        if Self.isMergedCard(card) { return mergedState(provider) }
+        switch card {
+        case Card.openRouter: return openRouter
+        case Card.anthropic: return anthropic
+        default: return provider == Card.claude ? claudeCards[card] ?? .loading : plans[card] ?? .loading
+        }
+    }
+
+    /// Why a limit card shows an older value. A merged card names the account.
+    func note(of card: String) -> String? {
+        let provider = LimitID.parts(ofCard: card).provider
+        if Self.isMergedCard(card) {
+            for account in accountCards(provider) {
+                if let note = note(of: account) { return "\(name(of: account)): \(note)" }
+            }
+            // An account with no value while the others have one.
+            guard mergedState(provider).value != nil else { return nil }
+            for account in accountCards(provider) {
+                if case .unavailable(let message) = state(of: account) { return "\(name(of: account)): \(message)" }
+            }
+            return nil
+        }
+        switch card {
+        case Card.openRouter: return openRouterNote
+        case Card.anthropic: return anthropicNote
+        default: return provider == Card.claude ? claudeNotes[card] : planNotes[card]
+        }
+    }
+
+    /// The first Claude account's card.
+    var claude: UsageCardState<PlanUsage> { state(of: Card.claude) }
+
     /// A card's latest reading, with every limit. T3 Code has none.
     func reading(of card: String) -> PlanUsage? {
-        switch card {
-        case Card.claude: claude.value
-        case Card.openRouter: openRouter.value
-        case Card.anthropic: anthropic.value
-        default: plans[card]?.value
-        }
+        card == Card.t3 ? nil : state(of: card).value
     }
 
     /// A card's history row for a period, for the details view. T3 Code's come from its report.
@@ -431,7 +688,8 @@ final class AIUsageService {
     /// What a card's history rows mean, when its source says.
     func historyNote(of card: String) -> String? {
         if card == Card.openRouter { return Self.openRouterHistoryNote }
-        return providers.first { $0.id == card }?.historyNote
+        let provider = LimitID.parts(ofCard: card).provider
+        return providers.first { $0.id == provider }?.historyNote
     }
 
     /// A card as the page shows it: hidden limits gone, limits in my order.
@@ -454,7 +712,7 @@ final class AIUsageService {
                 id: card,
                 name: name(of: card),
                 limits: shownLimits(of: card),
-                problem: problems[card],
+                problem: problem(of: card),
                 signIn: signIn(of: card),
                 typedKey: isTypedKey(card),
                 message: problemMessage(of: card)
@@ -464,19 +722,12 @@ final class AIUsageService {
 
     /// What a card says about its last failed read: its note, or the message it shows instead of a value.
     func problemMessage(of card: String) -> String? {
-        let state: UsageCardState<PlanUsage>
-        let note: String?
-        switch card {
-        case Card.t3:
+        if card == Card.t3 {
             if case .unavailable(let message) = t3 { return message }
             return nil
-        case Card.claude: (state, note) = (claude, claudeNote)
-        case Card.openRouter: (state, note) = (openRouter, openRouterNote)
-        case Card.anthropic: (state, note) = (anthropic, anthropicNote)
-        default: (state, note) = (plans[card] ?? .loading, planNotes[card])
         }
-        if let note { return note }
-        if case .unavailable(let message) = state { return message }
+        if let note = note(of: card) { return note }
+        if case .unavailable(let message) = state(of: card) { return message }
         return nil
     }
 
@@ -485,12 +736,16 @@ final class AIUsageService {
         PriorityBoard(cards: priorityCards, warningLevel: notices.warningLevel, now: now)
     }
 
-    /// A card's own sign-in: Claude Code's, or a tool's. Nil for T3 Code and the typed-key cards.
+    /// A card's own sign-in: the Claude account's, or the tool account's. A merged card signs
+    /// in the account with the problem. Nil for T3 Code and the typed-key cards.
     func signIn(of card: String) -> SignIn? {
+        let provider = LimitID.parts(ofCard: card).provider
+        if Self.isMergedCard(card) { return problemAccount(provider).flatMap(signIn(of:)) }
         switch card {
-        case Card.claude: ClaudeLimits.signIn
-        case Card.t3, Card.openRouter, Card.anthropic: nil
-        default: providers.first { $0.id == card }?.toolSignIn
+        case Card.t3, Card.openRouter, Card.anthropic: return nil
+        default:
+            if provider == Card.claude { return claudeAccounts.first { $0.card == card }?.signIn }
+            return setUpPlans.first { $0.id == card }?.provider.toolSignIn
         }
     }
 
@@ -531,7 +786,7 @@ final class AIUsageService {
 
     /// Moves a shown limit one place up (-1) or down (+1) in its card.
     func moveLimit(_ id: LimitID, by offset: Int) {
-        layout.moveLimit(id, by: offset, in: reading(of: id.provider)?.limits.map(\.id) ?? [])
+        layout.moveLimit(id, by: offset, in: reading(of: id.card)?.limits.map(\.id) ?? [])
     }
 
     /// Moves a card's limits in Settings' list, hidden ones included.
@@ -566,50 +821,92 @@ final class AIUsageService {
 
     // MARK: Claude plan limits
 
-    /// Asks for the plan limits once, and returns how long to wait before the next try:
-    /// the poll interval, or what is left of a 429 wait. An error wait only skips polls.
-    /// The last good value stays on the card when a try fails.
+    /// Finds the Claude Code accounts on this Mac again, from the Keychain's item names.
+    func findClaudeAccounts() async {
+        guard !showsSample else { return }
+        useClaudeAccounts(await ClaudeAccounts.discover())
+    }
+
+    /// Takes the accounts found, and each new account's last reading from the cache.
+    func useClaudeAccounts(_ accounts: [ClaudeAccount]) {
+        for account in accounts where account.account != nil && claudeCards[account.card] == nil {
+            if let cached = storage.decoded(PlanUsage.self, for: Self.claudeStorageName(account.card)) {
+                claudeCards[account.card] = .ready(cached)
+            }
+        }
+        if accounts != claudeAccounts { claudeAccounts = accounts }
+    }
+
+    /// Where a Claude card's reading is saved: `claudeLimits`, as before #161, then
+    /// `claudeLimits@<account>` for each other account.
+    static func claudeStorageName(_ card: String) -> String {
+        let account = LimitID.parts(ofCard: card).account
+        return account.map { "claudeLimits@\($0)" } ?? "claudeLimits"
+    }
+
+    /// Asks for the plan limits of each account that is due, and returns how long to wait
+    /// before the next one is: each account keeps its own poll time, so a short 429 wait on
+    /// one never makes another read early. ⌘R reads every account now.
     private func refreshClaude(skippingBackoff: Bool = false) async -> TimeInterval {
-        let card = "claude"
+        var delay = ClaudeLimitsPolicy.interval
+        for account in claudeAccounts {
+            if !skippingBackoff, let due = claudeDue[account.card], due > .now {
+                delay = min(delay, due.timeIntervalSinceNow)
+                continue
+            }
+            let wait = await refreshClaude(account, skippingBackoff: skippingBackoff)
+            claudeDue[account.card] = .now.addingTimeInterval(wait)
+            delay = min(delay, wait)
+        }
+        return max(1, delay)
+    }
+
+    /// Asks for one account's plan limits once, and returns how long to wait before the next try:
+    /// the poll interval, or what is left of a 429 wait. An error wait only skips polls.
+    /// The last good value stays on the card when a try fails. Each account is its own
+    /// Anthropic sign-in, so each has its own backoff and 429 wait, under its card id.
+    private func refreshClaude(_ account: ClaudeAccount, skippingBackoff: Bool) async -> TimeInterval {
+        let card = account.card
         if let until = backoff.rateLimitedUntil(card) {
-            problems[Card.claude] = .rateLimited
-            showClaudeFailure(Self.rateLimitMessage(until: until))
+            problems[card] = .rateLimited
+            showClaudeFailure(card, Self.rateLimitMessage(until: until))
             return max(1, until.timeIntervalSinceNow)
         }
         guard backoff.mayRead(card, skippingBackoff: skippingBackoff), reading.insert(card).inserted else {
             return ClaudeLimitsPolicy.interval
         }
         defer { reading.remove(card) }
-        guard let credentials = await ClaudeCredentials.load() else {
-            showClaudeFailure("Sign in to Claude Code to see your plan limits.")
-            problems[Card.claude] = .signedOut
+        guard let credentials = await ClaudeCredentials.load(service: account.service) else {
+            showClaudeFailure(card, "Sign in to Claude Code to see your plan limits.")
+            problems[card] = .signedOut
             backoff.noNewWait(card)
             return ClaudeLimitsPolicy.interval
         }
         do {
-            let usage = try await claudeClient.fetch(credentials)
-            let old = claude.value
-            claude = .ready(usage)
-            claudeNote = nil
-            problems[Card.claude] = nil
+            let usage = try await claudeClient.fetch(credentials).tagged(account: account.account)
+            let old = claudeCards[card]?.value
+            claudeNotes[card] = nil
+            problems[card] = nil
             backoff.succeeded(card)
-            storage.encode(usage, for: "claudeLimits")
-            popNotices(card: Card.claude, old: old, new: usage)
+            storage.encode(usage, for: Self.claudeStorageName(card))
+            store(usage, provider: Card.claude, card: card, old: old, now: .now) {
+                claudeCards[card] = .ready(usage)
+            }
         } catch {
-            problems[Card.claude] = UsageProblem(error)
+            problems[card] = UsageProblem(error)
             switch error {
             case .expired:
-                showClaudeFailure("Claude Code's sign-in expired. Use Claude Code once to renew it.")
+                showClaudeFailure(card, "Claude Code's sign-in expired. Use Claude Code once to renew it.")
                 backoff.noNewWait(card)
             case .offline:
-                showClaudeFailure("Offline or Anthropic didn't answer.")
+                showClaudeFailure(card, "Offline or Anthropic didn't answer.")
                 backoff.noNewWait(card)
             case .rateLimited(let retryAfter):
                 let until = backoff.rateLimited(card, retryAfter: retryAfter, firstDelay: ClaudeLimitsPolicy.interval)
-                showClaudeFailure(Self.rateLimitMessage(until: until))
+                showClaudeFailure(card, Self.rateLimitMessage(until: until))
                 return max(1, until.timeIntervalSinceNow)
             case .failed(let message):
-                showClaudeFailure(message)
+                showClaudeFailure(card, message)
                 backoff.failed(card)
             }
         }
@@ -758,16 +1055,20 @@ final class AIUsageService {
         }
     }
 
-    /// Keeps the last good value with a note, or shows the message when there is none.
-    private func showClaudeFailure(_ message: String) {
-        keepLastValue(&claude, note: &claudeNote, message: message)
+    /// Keeps a Claude card's last good value with a note, or shows the message when there is none.
+    private func showClaudeFailure(_ card: String, _ message: String) {
+        var state = claudeCards[card] ?? .loading
+        var note = claudeNotes[card]
+        keepLastValue(&state, note: &note, message: message)
+        claudeCards[card] = state
+        claudeNotes[card] = note
     }
 }
 
 extension AIUsageService {
-    /// Made-up usage for render mode: a month of T3 Code, the Claude windows with Fable and
-    /// extra usage, and a Codex card with Spark, a credit limit, credits, banked resets and
-    /// token history.
+    /// Made-up usage for render mode: a month of T3 Code, two Claude Code accounts (the first
+    /// with Fable and extra usage, a second on Pro), and a Codex card with Spark, a credit
+    /// limit, credits, banked resets and token history.
     /// Two typed-key cards follow: Z.ai with its windows and banked resets, and MiniMax with a
     /// refused key and its **Type key** button.
     /// The priority groups get one of each: the Claude 5-hour runs out, the Codex weekly is use
@@ -789,7 +1090,18 @@ extension AIUsageService {
             }
         }
         t3 = .ready(T3UsageReport(T3Usage.Snapshot(readAt: .now, timeZone: .current, buckets: buckets)))
-        claude = .ready(PlanUsage(
+        let second = ClaudeAccount(account: "1e91dd84", service: "\(ClaudeCredentials.service)-1e91dd84", name: "work@example.com")
+        claudeAccounts = [ClaudeAccount(account: nil, service: ClaudeCredentials.service, name: "me@example.com"), second]
+        claudeNotes = [:]
+        claudeCards[second.card] = .ready(PlanUsage(
+            plan: "Pro",
+            limits: [
+                PlanLimit(id: LimitID("claude", "five_hour", account: second.account), title: "5-hour session", percent: 23, resetsAt: .now.addingTimeInterval(1.2 * 3600.0), window: 5 * 3600),
+                PlanLimit(id: LimitID("claude", "seven_day", account: second.account), title: "Weekly", percent: 30, resetsAt: .now.addingTimeInterval(2 * 86_400.0), window: 7 * 86_400),
+            ],
+            fetchedAt: .now
+        ))
+        claudeCards[Card.claude] = .ready(PlanUsage(
             plan: "Max 5×",
             limits: [
                 PlanLimit(id: LimitID("claude", "five_hour"), title: "5-hour session", percent: 82, resetsAt: .now.addingTimeInterval(2.5 * 3600.0), window: 5 * 3600),
@@ -833,7 +1145,8 @@ extension AIUsageService {
         anthropic = .ready(AnthropicSpend(monthUsd: 42.18, through: .now, fetchedAt: .now).usage)
         anthropicNote = Self.message(for: .rejected, keyKind: "Admin key")
         problems = [Card.anthropic: .keyRefused, "minimax": .keyRefused]
-        setUpPlans = [CodexPlan(), ZaiPlan(), MiniMaxPlan()]
+        let tools: [any PlanProvider] = [CodexPlan(), ZaiPlan(), MiniMaxPlan()]
+        setUpPlans = tools.map { PlanAccount(provider: $0, account: nil) }
         needsSignIn = []
         plans = ["codex": .ready(PlanUsage(
             plan: "Plus",

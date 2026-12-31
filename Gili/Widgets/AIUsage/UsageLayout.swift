@@ -2,7 +2,8 @@ import Foundation
 
 /// How I arranged the AI page: hidden cards and limits, the card order, the limit order in
 /// each card, and card names. Everything is keyed by the stable card id and `LimitID`, so it
-/// survives a relaunch. A card's id is the provider of its limits, like `claude` or `codex`.
+/// survives a relaunch. A card's id is the card of its limits (`LimitID.card`), like `claude`,
+/// `codex`, or `claude@1e91dd84` for a second account.
 ///
 /// The page, the notices and later the priority groups and the island ask it what shows.
 /// Nothing is ever sorted on its own: saved ids keep their order, and ids it doesn't know
@@ -25,7 +26,7 @@ nonisolated struct UsageLayout: Codable, Equatable, Sendable {
     /// True when a limit or balance shows: neither it nor its card is hidden.
     /// Hidden limits leave the page, the notices, the priority groups and the island.
     func isVisible(_ id: LimitID) -> Bool {
-        showsCard(id.provider) && !hiddenLimits.contains(id)
+        showsCard(id.card) && !hiddenLimits.contains(id)
     }
 
     /// The name I gave a card, or its own name.
@@ -59,6 +60,13 @@ nonisolated struct UsageLayout: Codable, Equatable, Sendable {
     }
 
     // MARK: Changing
+
+    /// Gives a new card the place of another, like a merged card the place of the first
+    /// account's card, unless it has a place already.
+    mutating func place(_ card: String, at other: String) {
+        guard !cardOrder.contains(card), let index = cardOrder.firstIndex(of: other) else { return }
+        cardOrder.insert(card, at: index)
+    }
 
     mutating func setShowsCard(_ shows: Bool, _ card: String) {
         if shows { hiddenCards.remove(card) } else { hiddenCards.insert(card) }
@@ -98,7 +106,7 @@ nonisolated struct UsageLayout: Codable, Equatable, Sendable {
 
     /// Moves a shown limit one place up (-1) or down (+1) among its card's shown limits.
     mutating func moveLimit(_ id: LimitID, by offset: Int, in limits: [LimitID]) {
-        let card = id.provider
+        let card = id.card
         let layout = self
         let moved = Self.stepped(id, by: offset, in: Self.ordered(limits, by: limitOrder[card] ?? []), shown: layout.isVisible)
         limitOrder[card] = Self.saved(moved, keeping: limitOrder[card] ?? [])

@@ -85,7 +85,8 @@ struct AIUsagePage: View {
     private func width(of column: UsageColumn, flexible: Bool) -> CGFloat? {
         switch column.main {
         case Card.t3: flexible ? nil : 330
-        case Card.claude, nil: 236
+        case nil: 236
+        case let card? where LimitID.parts(ofCard: card).provider == Card.claude: 236
         // A card with history rows needs room for its figures side by side: three for a
         // tool, five for OpenRouter.
         case let card? where (service.reading(of: card)?.history.count ?? 0) > 3: 380
@@ -100,8 +101,6 @@ struct AIUsagePage: View {
             switch id {
             case Card.t3:
                 T3Card(card: id, title: name, state: service.t3)
-            case Card.claude:
-                ClaudeCard(card: id, name: name, state: service.shown(service.claude, card: id), note: service.claudeNote)
             case Card.openRouter:
                 PlanCard(
                     card: id,
@@ -119,25 +118,38 @@ struct AIUsagePage: View {
                                 usage.history(.thisMonth)?.cost.map { .spend($0, label: Date.now.formatted(.dateTime.month(.abbreviated))) }
                             })
             default:
-                if let provider = service.setUpPlans.first(where: { $0.id == id }) {
+                let provider = LimitID.parts(ofCard: id).provider
+                if provider == Card.claude {
+                    ClaudeCard(card: id, name: name, account: service.accountName(of: id),
+                               state: service.shown(service.state(of: id), card: id), note: service.note(of: id))
+                } else if AIUsageService.isMergedCard(id) || service.setUpPlans.contains(where: { $0.id == id }) {
                     PlanCard(
                         card: id,
                         name: name,
-                        state: service.shown(service.plans[id] ?? .loading, card: id),
-                        note: service.planNotes[id],
-                        fix: fix(for: provider),
-                        historyNote: provider.historyNote
+                        account: service.accountName(of: id),
+                        state: service.shown(service.state(of: id), card: id),
+                        note: service.note(of: id),
+                        fix: fix(for: id),
+                        historyNote: service.historyNote(of: id)
                     )
                 }
             }
         }
         .contextMenu {
             let shown = service.shownCards
+            let provider = LimitID.parts(ofCard: id).provider
             Button("Rename…") { renaming = id }
             Button("Move Left") { service.moveCard(id, by: -1) }
                 .disabled(shown.first == id)
             Button("Move Right") { service.moveCard(id, by: 1) }
                 .disabled(shown.last == id)
+            if service.canMerge(provider) && service.accountCards(provider).count > 1 {
+                Divider()
+                Toggle("Merge Accounts", isOn: Binding(
+                    get: { service.isMerging(provider) },
+                    set: { service.setMerged($0, provider: provider) }
+                ))
+            }
             Divider()
             Button("Hide \(name)") { service.setShowsCard(false, id) }
         }
@@ -145,13 +157,15 @@ struct AIUsagePage: View {
 }
 
 extension AIUsagePage {
-    /// The button on a tool card that can't read: **Sign in** runs the tool's own login, and
-    /// **Type key** opens Settings when the service refused a typed key.
-    private func fix(for provider: any PlanProvider) -> PlanCard.Fix? {
-        if let signIn = provider.toolSignIn, service.needsSignIn.contains(provider.id) {
+    /// The button on a tool card that can't read: **Sign in** runs the account's own login, and
+    /// **Type key** opens Settings when the service refused a typed key. A merged card fixes
+    /// the first account that needs it.
+    private func fix(for card: String) -> PlanCard.Fix? {
+        let accounts = AIUsageService.isMergedCard(card) ? service.accountCards(LimitID.parts(ofCard: card).provider) : [card]
+        if let account = accounts.first(where: service.needsSignIn.contains), let signIn = service.signIn(of: account) {
             return PlanCard.Fix(title: "Sign in") { SignInRunner.run(signIn) }
         }
-        if service.problems[provider.id] == .keyRefused {
+        if accounts.contains(where: { service.problems[$0] == .keyRefused }) {
             return PlanCard.Fix(title: "Type key") { service.perform(.typeKey) }
         }
         return nil
@@ -170,7 +184,7 @@ private struct LimitMenu: View {
 
     var body: some View {
         if let service {
-            let card = limit.id.provider
+            let card = limit.id.card
             let shown = service.shownLimits(of: card).map(\.id)
             Button("Move Up") { service.moveLimit(limit.id, by: -1) }
                 .disabled(shown.first == limit.id)
@@ -228,6 +242,8 @@ struct PlanCard: View {
     let card: String
     /// The tool's name, or the one I gave the card.
     let name: String
+    /// Who the account is, like an email, when the tool has more than one.
+    var account: String?
     let state: UsageCardState<PlanUsage>
     let note: String?
     /// Set when the card needs me: a sign-in, or a key to type again.
@@ -248,7 +264,7 @@ struct PlanCard: View {
     }
 
     var body: some View {
-        UsageCard(card: card, title: fullTitle, state: state, updated: \.fetchedAt, refresh: refresh) { usage in
+        UsageCard(card: card, title: fullTitle, subtitle: account, state: state, updated: \.fetchedAt, refresh: refresh) { usage in
             // When everything doesn't fit, each reset moves beside its bar, as on the Claude card.
             ViewThatFits(in: .vertical) {
                 content(usage, compact: false)
@@ -309,6 +325,8 @@ struct UsageCard<Value: Equatable, Content: View>: View {
     /// The card's id, for Rename…. Nil for a card that can't be renamed.
     var card: String?
     let title: String
+    /// A line under the title, like the account's email.
+    var subtitle: String?
     let state: UsageCardState<Value>
     var updated: (Value) -> Date?
     var showsUpdated = true
@@ -324,8 +342,17 @@ struct UsageCard<Value: Equatable, Content: View>: View {
                 if let card, let service, renaming.wrappedValue == card {
                     RenameField(card: card, service: service) { renaming.wrappedValue = nil }
                 } else {
-                    Text(title)
-                        .font(.callout.weight(.semibold))
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text(title)
+                            .font(.callout.weight(.semibold))
+                        if let subtitle {
+                            Text(subtitle)
+                                .font(.caption2)
+                                .foregroundStyle(.secondary)
+                                .lineLimit(1)
+                                .truncationMode(.middle)
+                        }
+                    }
                 }
                 Spacer(minLength: 4)
                 if let value = state.value, let date = updated(value) {
@@ -457,6 +484,8 @@ struct ClaudeCard: View {
     let card: String
     /// "Claude", or the name I gave the card.
     let name: String
+    /// Who the account is, like an email, when there is more than one.
+    var account: String?
     let state: UsageCardState<PlanUsage>
     let note: String?
 
@@ -466,7 +495,7 @@ struct ClaudeCard: View {
     }
 
     var body: some View {
-        UsageCard(card: card, title: title, state: state, updated: \.fetchedAt, refresh: ClaudeLimitsPolicy.interval) { usage in
+        UsageCard(card: card, title: title, subtitle: account, state: state, updated: \.fetchedAt, refresh: ClaudeLimitsPolicy.interval) { usage in
             // The card shares its column with the small cards, so it is short. When the
             // per-model line doesn't fit under the rows, each reset moves beside its bar.
             ViewThatFits(in: .vertical) {
@@ -521,7 +550,8 @@ private struct ModelLimit: View {
     private var help: String {
         let reset = limit.resetsAt.map { " " + UsageFormat.resetLine($0, shown: display.reset) + "." } ?? ""
         let pace = Pace(limit: limit)?.projectionText().map { " \($0)." } ?? ""
-        return "\(limit.title): \(limit.amountText(display.amount)).\(reset)\(pace) \(amountHelp(display))."
+        let shares = limit.sharesText(display.amount).map { "\n\($0)" } ?? ""
+        return "\(limit.title): \(limit.amountText(display.amount)).\(reset)\(pace) \(amountHelp(display)).\(shares)"
     }
 
     var body: some View {
@@ -557,8 +587,9 @@ private struct LimitRow: View {
         VStack(alignment: .leading, spacing: 3) {
             HStack(alignment: .firstTextBaseline) {
                 Text(limit.title)
+                    .help(limit.sharesText(display.amount) ?? "")
                 Spacer()
-                SwitchButton(help: amountHelp(display)) {
+                SwitchButton(help: [limit.sharesText(display.amount), amountHelp(display)].compactMap(\.self).joined(separator: "\n")) {
                     display.toggleAmount()
                 } label: {
                     Text(limit.amountText(display.amount))

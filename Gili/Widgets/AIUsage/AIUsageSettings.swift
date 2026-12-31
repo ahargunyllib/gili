@@ -22,6 +22,7 @@ struct AIUsageSettings: View {
             .foregroundStyle(.secondary)
         TypedKeySettings(service: service)
         PlanCardsSettings(service: service)
+        AccountsSettings(service: service)
         NoticesSettings(service: service)
     }
 }
@@ -42,8 +43,23 @@ private struct TypedKeySettings: View {
                     isSecret: field.isSecret
                 ) { service.setKey($0, field: field, provider: provider.id) }
             }
+            // Another account of the same tool, with its own keys and card.
+            ForEach(service.keyAccounts[provider.id] ?? [], id: \.self) { account in
+                let name = service.defaultName(of: LimitID.card(provider.id, account: account))
+                ForEach(provider.keyFields, id: \.account) { field in
+                    SecretKeyField(
+                        title: "\(name) \(field.title.lowercased())",
+                        account: PlanAccount.keychainAccount(field, account: account),
+                        help: field.help,
+                        isSecret: field.isSecret
+                    ) { service.setKey($0, field: field, provider: provider.id, account: account) }
+                }
+                Button("Remove \(name)") { service.removeKeyAccount(provider: provider.id, account: account) }
+            }
+            Button("Add Another \(provider.title) Key") { service.addKeyAccount(provider: provider.id) }
+                .controlSize(.small)
         }
-        Text("Each key is saved in the Keychain and sent only to its own service. Gili only reads with it: it never spends, claims or changes anything. A tool with no key has no card.")
+        Text("Each key is saved in the Keychain and sent only to its own service. Gili only reads with it: it never spends, claims or changes anything. A tool with no key has no card. Another key gets its own card, like \"Ollama 2\".")
             .font(.caption)
             .foregroundStyle(.secondary)
     }
@@ -56,7 +72,7 @@ private struct PlanCardsSettings: View {
     var body: some View {
         let tools = service.setUpPlans
         LabeledContent("Coding tools") {
-            Text(tools.isEmpty ? "None set up on this Mac" : tools.map(\.title).joined(separator: ", "))
+            Text(tools.isEmpty ? "None set up on this Mac" : tools.map { service.defaultName(of: $0.id) }.joined(separator: ", "))
                 .foregroundStyle(.secondary)
         }
         Text("A card shows for each tool signed in on this Mac: \(PlanProviders.all.filter(\.keyFields.isEmpty).map(\.title).joined(separator: ", ")). Gili reads each sign-in and never changes it.")
@@ -64,6 +80,87 @@ private struct PlanCardsSettings: View {
             .foregroundStyle(.secondary)
             .onAppear { service.findSetUpPlans() }
         LayoutSettings(service: service)
+    }
+}
+
+/// More than one account: each Claude Code config folder, each Codex home folder, and the
+/// Merge switch that turns a tool's accounts into one card.
+private struct AccountsSettings: View {
+    let service: AIUsageService
+
+    var body: some View {
+        Text("Accounts")
+            .font(.headline)
+        let claude = AIUsageService.Card.claude
+        ForEach(service.claudeAccounts, id: \.service) { account in
+            LabeledContent(service.defaultName(of: account.card)) {
+                Text(account.name ?? (account.account == nil ? "~/.claude" : account.configDir?.path ?? "Config folder not found"))
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+            }
+        }
+        MergeToggle(service: service, provider: claude, title: "Claude")
+        Text("Each Claude Code config folder (CLAUDE_CONFIG_DIR) has its own sign-in, and each gets a card. Gili finds them by their Keychain item names and reads each sign-in without changing it.")
+            .font(.caption)
+            .foregroundStyle(.secondary)
+            .task { await service.findClaudeAccounts() }
+
+        ForEach(service.homeProviders, id: \.id) { provider in
+            let accounts = service.accounts(for: provider)
+            ForEach(accounts, id: \.id) { account in
+                LabeledContent(service.defaultName(of: account.id)) {
+                    HStack {
+                        Text(account.name ?? account.provider.homeFolder?.path ?? "")
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                            .truncationMode(.middle)
+                        if account.account != nil, let home = account.provider.homeFolder {
+                            Button("Remove") { service.removeHome(home.standardizedFileURL.path, provider: provider.id) }
+                        }
+                    }
+                }
+            }
+            Button("Add \(provider.title) Folder…") { pickHome(for: provider) }
+                .controlSize(.small)
+            MergeToggle(service: service, provider: provider.id, title: provider.title)
+            Text("Add another CODEX_HOME folder to see its account too. Gili reads its auth.json and never changes it.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        }
+    }
+
+    /// Asks for a home folder, hidden folders shown, like `~/.codex-work`.
+    private func pickHome(for provider: any PlanProvider) {
+        let panel = NSOpenPanel()
+        panel.canChooseDirectories = true
+        panel.canChooseFiles = false
+        panel.allowsMultipleSelection = false
+        panel.showsHiddenFiles = true
+        panel.directoryURL = .homeDirectory
+        panel.message = "Pick a \(provider.title) home folder, the one with auth.json."
+        panel.prompt = "Add"
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        service.addHome(url, provider: provider.id)
+    }
+}
+
+/// The Merge switch for one tool. It shows only while the tool has more than one account.
+private struct MergeToggle: View {
+    let service: AIUsageService
+    let provider: String
+    let title: String
+
+    var body: some View {
+        if service.accountCards(provider).count > 1 {
+            Toggle("Merge \(title) accounts into one card", isOn: Binding(
+                get: { service.merged.contains(provider) },
+                set: { service.setMerged($0, provider: provider) }
+            ))
+            Text("Percent limits average what's left, money and counts add up, and the reset is the soonest one. Point at a row to see each account.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        }
     }
 }
 
@@ -111,13 +208,13 @@ private struct LayoutSettings: View {
 
         // Hidden limits the latest reads don't have, so they can still come back.
         let unread = service.layout.hiddenLimits
-            .filter { id in !service.orderedLimits(of: id.provider).contains { $0.id == id } }
+            .filter { id in !service.orderedLimits(of: id.card).contains { $0.id == id } }
             .sorted { $0.description < $1.description }
         if !unread.isEmpty {
             Text("Hidden limits not in the latest read")
                 .font(.headline)
             ForEach(unread, id: \.self) { id in
-                Toggle("\(service.name(of: id.provider)): \(id.key)", isOn: limitBinding(id))
+                Toggle("\(service.name(of: id.card)): \(id.key)", isOn: limitBinding(id))
             }
         }
         Text("Drag a limit to move it in its card. Hidden limits leave the page and never pop. You can also right-click a limit on the page.")

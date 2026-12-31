@@ -9,6 +9,8 @@ import Foundation
 ///   so a relaunch doesn't ask early, and ⌘R never skips it.
 ///
 /// Cards are named by a string: "claude", "openRouter", "anthropic", or "plan.<tool id>".
+/// Another account adds its name, like "claude@1e91dd84" or "plan.codex@<folder hash>",
+/// so each account waits on its own: a 429 on one Anthropic sign-in never stops another.
 final class RefreshBackoff {
     static let firstWait: TimeInterval = 5 * 60
     static let maxWait: TimeInterval = 60 * 60

@@ -45,6 +45,20 @@ nonisolated enum Keychain {
         return trimmed.isEmpty ? nil : trimmed
     }
 
+    /// The service names of every generic password item, read as attributes only. Reading
+    /// attributes never shows a prompt and never touches a password.
+    static func genericPasswordServices() -> [String] {
+        let query: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecReturnAttributes as String: true,
+            kSecMatchLimit as String: kSecMatchLimitAll,
+        ]
+        var result: CFTypeRef?
+        guard SecItemCopyMatching(query as CFDictionary, &result) == errSecSuccess,
+              let items = result as? [[String: Any]] else { return [] }
+        return items.compactMap { $0[kSecAttrService as String] as? String }
+    }
+
     /// One of Gili's own secrets, as text.
     static func giliSecret(_ account: String) -> String? {
         read(service: giliService, account: account).flatMap { String(data: $0, encoding: .utf8) }

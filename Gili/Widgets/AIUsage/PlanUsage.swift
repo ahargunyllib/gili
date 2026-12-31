@@ -14,21 +14,61 @@ nonisolated struct PlanUsage: Codable, Equatable, Sendable {
     func history(_ period: UsageHistoryRow.Period) -> UsageHistoryRow? {
         history.first { $0.period == period }
     }
+
+    /// The same reading with every limit and balance moved to an account, as a provider
+    /// reads them without one. Nil, the first account, keeps the ids as they are.
+    func tagged(account: String?) -> PlanUsage {
+        guard let account else { return self }
+        var usage = self
+        usage.limits = limits.map { limit in
+            var limit = limit
+            limit.id.account = account
+            return limit
+        }
+        usage.balances = balances.map { balance in
+            var balance = balance
+            balance.id.account = account
+            return balance
+        }
+        return usage
+    }
 }
 
 /// A limit's or balance's stable id, written `provider.key`, like `codex.primary_window`.
 /// The key comes from the source, so the id stays the same across reads and relaunches.
-/// Multiple accounts (#161) will put the account between them: `provider@account.key`.
+/// A second account puts its name between them: `provider@account.key`, like
+/// `claude@1e91dd84.five_hour`. The first account has none, so its ids are the ones saved
+/// before accounts (#161). A merged card's account is `merged`.
 nonisolated struct LimitID: Codable, Hashable, Sendable, CustomStringConvertible {
     var provider: String
     var key: String
+    /// Nil for a provider's first account.
+    var account: String?
 
-    init(_ provider: String, _ key: String) {
+    /// The account of a card that merges every account of a provider.
+    static let merged = "merged"
+
+    init(_ provider: String, _ key: String, account: String? = nil) {
         self.provider = provider
         self.key = key
+        self.account = account
     }
 
-    var description: String { "\(provider).\(key)" }
+    /// The card the limit is on: `claude`, or `claude@1e91dd84` for another account.
+    var card: String { Self.card(provider, account: account) }
+
+    var description: String { "\(card).\(key)" }
+
+    /// A card's id: the provider, then `@account` for any account but the first.
+    static func card(_ provider: String, account: String?) -> String {
+        account.map { "\(provider)@\($0)" } ?? provider
+    }
+
+    /// The provider and account of a card id: `claude@merged` is `claude` and `merged`.
+    static func parts(ofCard card: String) -> (provider: String, account: String?) {
+        guard let at = card.firstIndex(of: "@") else { return (card, nil) }
+        return (String(card[..<at]), String(card[card.index(after: at)...]))
+    }
 }
 
 /// What a limit or balance counts.
@@ -68,6 +108,8 @@ nonisolated struct PlanLimit: Codable, Equatable, Identifiable, Sendable {
     var resetsAt: Date?
     /// How long the window is, in seconds, like 5 hours. Nil when the source doesn't say.
     var window: TimeInterval?
+    /// Each account's part, on a merged card. Nil on any other card.
+    var shares: [LimitShare]? = nil
 
     /// A percent limit.
     init(id: LimitID, title: String, percent: Double, resetsAt: Date? = nil, window: TimeInterval? = nil) {
@@ -107,6 +149,14 @@ nonisolated struct PlanLimit: Codable, Equatable, Identifiable, Sendable {
         default: return "\(hours / 24)-day"
         }
     }
+}
+
+/// One account's part of a merged limit: what it used, out of what.
+nonisolated struct LimitShare: Codable, Equatable, Sendable {
+    /// The account's card name, like "Claude 2".
+    var name: String
+    var used: Double
+    var cap: Double?
 }
 
 /// Money or credits left.
@@ -240,6 +290,13 @@ protocol PlanProvider: Sendable {
     nonisolated func fetchPlan(keys: PlanKeys) async throws(PlanFailure) -> String?
     /// What the history rows' numbers mean, when it isn't plain, like "Days are UTC days".
     nonisolated var historyNote: String? { get }
+    /// The same tool reading another home folder, like a second `CODEX_HOME`. Nil for a
+    /// tool that has one sign-in per Mac.
+    nonisolated func atHome(_ folder: URL) -> (any PlanProvider)?
+    /// The home folder this copy reads, for a tool that reads one. Nil for any other tool.
+    nonisolated var homeFolder: URL? { get }
+    /// Who is signed in, like an email, to name the account's card. Nil when it doesn't say.
+    nonisolated func accountName() -> String?
 }
 
 extension PlanProvider {
@@ -247,6 +304,12 @@ extension PlanProvider {
     nonisolated func fetchHistory(keys: PlanKeys, now: Date) async throws(PlanFailure) -> [UsageHistoryRow]? { nil }
     nonisolated func fetchPlan(keys: PlanKeys) async throws(PlanFailure) -> String? { nil }
     nonisolated var historyNote: String? { nil }
+    nonisolated func atHome(_ folder: URL) -> (any PlanProvider)? { nil }
+    nonisolated var homeFolder: URL? { nil }
+    nonisolated func accountName() -> String? { nil }
+
+    /// True for a tool that can read more than one home folder, like Codex.
+    nonisolated var readsHomes: Bool { atHome(URL.homeDirectory) != nil }
 
     /// The tool's own sign-in, or nil for a typed-key tool.
     nonisolated var toolSignIn: SignIn? {
