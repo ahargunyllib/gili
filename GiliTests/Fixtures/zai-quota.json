@@ -1,0 +1,12 @@
+{
+  "code": 200,
+  "msg": "Operation successful",
+  "success": true,
+  "data": {
+    "limits": [
+      { "type": "TIME_LIMIT", "unit": 5, "number": 1, "usage": 1000, "currentValue": 120, "remaining": 880, "percentage": 12, "nextResetTime": 1798761600000 },
+      { "type": "TOKENS_LIMIT", "unit": 6, "number": 1, "percentage": 63, "nextResetTime": 1798070400000 },
+      { "type": "TOKENS_LIMIT", "unit": 3, "number": 5, "percentage": 44, "nextResetTime": 1797773400000 }
+    ]
+  }
+}

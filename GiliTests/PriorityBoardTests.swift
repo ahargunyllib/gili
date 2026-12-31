@@ -258,7 +258,7 @@ struct PriorityBoardTests {
 }
 
 /// A plan card whose reads return what the test sets.
-private nonisolated final class PriorityFakePlan: PlanProvider, Sendable {
+private nonisolated final class PriorityFakePlan: SignInPlanProvider, Sendable {
     let id = "fake"
     let title = "Fake"
     let signIn = SignIn.command("fake login")

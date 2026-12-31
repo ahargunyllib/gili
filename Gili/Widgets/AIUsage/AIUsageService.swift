@@ -35,6 +35,8 @@ final class AIUsageService {
     private(set) var problems: [String: UsageProblem] = [:]
     /// The tools set up on this Mac, in card order. Read again when the page opens.
     private(set) var setUpPlans: [any PlanProvider] = []
+    /// The typed-key tools with every key saved. Only these have a card.
+    private(set) var typedKeysSaved: Set<String> = []
     /// Hidden cards and limits, the card and limit order, and card names. Saved on every change.
     private(set) var layout: UsageLayout {
         didSet { storage.encode(layout, for: "layout") }
@@ -65,6 +67,8 @@ final class AIUsageService {
     private let t3URL: URL
     /// Every coding tool with a plan card. Tests pass their own.
     private let providers: [any PlanProvider]
+    /// Where the typed-key tools' keys are saved. Tests pass their own.
+    private let keyStore: any PlanKeyStore
     /// True in render mode: the made-up numbers stay, and the T3 cache isn't read.
     private var showsSample = false
     private let claudeClient = ClaudeLimitsClient()
@@ -86,12 +90,14 @@ final class AIUsageService {
         island: Island,
         t3URL: URL = T3Usage.cacheURL,
         providers: [any PlanProvider] = PlanProviders.all,
+        keyStore: any PlanKeyStore = KeychainKeyStore(),
         openRouterClient: OpenRouterClient = OpenRouterClient()
     ) {
         self.storage = storage
         self.island = island
         self.t3URL = t3URL
         self.providers = providers
+        self.keyStore = keyStore
         self.openRouterClient = openRouterClient
         display = UsageDisplay(storage: storage)
         backoff = RefreshBackoff(storage: storage)
@@ -123,6 +129,7 @@ final class AIUsageService {
 
     func start() {
         guard pollers.isEmpty else { return }
+        Task { await findTypedKeys() }
         pollers.append(Task { [weak self] in
             while !Task.isCancelled {
                 await Presence.shared.whenHere()
@@ -164,7 +171,10 @@ final class AIUsageService {
         Task { _ = await refreshClaude(skippingBackoff: true) }
         Task { await refreshOpenRouter(skippingBackoff: true) }
         Task { await refreshAnthropic(skippingBackoff: true) }
-        Task { await refreshPlans(skippingBackoff: true) }
+        Task {
+            await findTypedKeys()
+            await refreshPlans(skippingBackoff: true)
+        }
     }
 
     /// The note for a card that a 429 asked to wait.
@@ -174,14 +184,63 @@ final class AIUsageService {
 
     // MARK: Plan cards
 
-    /// Looks again for the coding tools set up on this Mac.
+    /// Looks again for the coding tools set up on this Mac, and the typed-key tools whose keys are saved.
     func findSetUpPlans() {
-        setUpPlans = providers.filter { $0.isSetUp() }
+        setUpPlans = providers.filter { $0.keyFields.isEmpty ? $0.isSetUp() : typedKeysSaved.contains($0.id) }
+    }
+
+    /// Checks which typed-key tools have every key saved, then finds the set-up tools again.
+    func findTypedKeys() async {
+        var saved: Set<String> = []
+        for provider in providers where !provider.keyFields.isEmpty {
+            if await savedKeys(provider) != nil { saved.insert(provider.id) }
+        }
+        typedKeysSaved = saved
+        findSetUpPlans()
+    }
+
+    /// A typed-key tool's saved values, or nil while any is missing. Sign-in tools need none.
+    private func savedKeys(_ provider: any PlanProvider) async -> PlanKeys? {
+        var keys: PlanKeys = [:]
+        for field in provider.keyFields {
+            guard let value = await keyStore.value(field.account), !value.isEmpty else { return nil }
+            keys[field.account] = value
+        }
+        return keys
+    }
+
+    /// The tools read from keys I type, in card order, for Settings.
+    var typedKeyProviders: [any PlanProvider] {
+        providers.filter { !$0.keyFields.isEmpty }
+    }
+
+    /// True for a card that reads keys I type: OpenRouter, Anthropic and the typed-key tools.
+    func isTypedKey(_ card: String) -> Bool {
+        card == Card.openRouter || card == Card.anthropic || providers.contains { $0.id == card && !$0.keyFields.isEmpty }
+    }
+
+    /// Saves or removes one of a typed-key tool's keys, then reads its card again.
+    /// A tool missing any key has no card, and nothing to fix.
+    func setKey(_ value: String, field: PlanKeyField, provider id: String) {
+        keyStore.set(value.trimmingCharacters(in: .whitespacesAndNewlines), for: field.account)
+        let card = "plan.\(id)"
+        // A new key reads its own history and plan now, not the last key's.
+        secondaryReads.forget(card)
+        storage.set(nil, for: card)
+        plans[id] = nil
+        planNotes[id] = nil
+        problems[id] = nil
+        Task {
+            await findTypedKeys()
+            if let provider = shownPlans.first(where: { $0.id == id }) {
+                await readPlan(provider, now: .now, skippingBackoff: true)
+            }
+        }
     }
 
     /// Reads the plans while the page shows. The page's task cancels it when the page goes.
     func readPlansWhileOpen() async {
-        findSetUpPlans()
+        await findTypedKeys()
         while !Task.isCancelled {
             await refreshPlans()
             await Presence.shared.sleep(for: .seconds(Self.pageInterval))
@@ -207,63 +266,79 @@ final class AIUsageService {
     /// Reads each shown plan once, except one waiting after a 429 or, unless `skippingBackoff`, after an error.
     func refreshPlans(now: Date = .now, skippingBackoff: Bool = false) async {
         for provider in shownPlans {
-            let card = "plan.\(provider.id)"
-            if let until = backoff.rateLimitedUntil(card, now: now) {
-                problems[provider.id] = .rateLimited
-                showPlanFailure(provider.id, message: Self.rateLimitMessage(until: until))
-                continue
-            }
-            guard backoff.mayRead(card, now: now, skippingBackoff: skippingBackoff), reading.insert(card).inserted else { continue }
-            defer { reading.remove(card) }
-            if plans[provider.id] == nil { plans[provider.id] = .loading }
-            do {
-                var usage = try await provider.fetch()
-                let old = plans[provider.id]?.value
-                if let history = await readHistory(provider, last: old?.history, now: now) {
-                    usage.history = history
-                }
-                plans[provider.id] = .ready(usage)
-                planNotes[provider.id] = nil
-                problems[provider.id] = nil
-                needsSignIn.remove(provider.id)
-                backoff.succeeded(card)
-                storage.encode(usage, for: "plan.\(provider.id)")
-                popNotices(card: provider.id, old: old, new: usage)
-            } catch {
-                let message: String
-                switch error {
-                case .signedOut(let text):
-                    message = text
-                    needsSignIn.insert(provider.id)
-                    backoff.noNewWait(card)
-                case .rateLimited(let retryAfter):
-                    message = Self.rateLimitMessage(until: backoff.rateLimited(card, retryAfter: retryAfter, now: now))
-                case .offline(let text):
-                    message = text
-                    backoff.noNewWait(card)
-                case .failed(let text):
-                    message = text
-                    backoff.failed(card, now: now)
-                }
-                problems[provider.id] = UsageProblem(error)
-                showPlanFailure(provider.id, message: message)
-            }
+            await readPlan(provider, now: now, skippingBackoff: skippingBackoff)
         }
     }
 
-    /// A tool's history rows: read again when its hour is up, else the last ones. A failed read
-    /// keeps the last rows, and never changes the card, its problem or its backoff.
-    /// Nil when the tool has no history and none was read before.
-    private func readHistory(_ provider: any PlanProvider, last: [UsageHistoryRow]?, now: Date) async -> [UsageHistoryRow]? {
+    /// Reads one plan card, with its saved keys for a typed-key tool.
+    private func readPlan(_ provider: any PlanProvider, now: Date, skippingBackoff: Bool) async {
         let card = "plan.\(provider.id)"
-        let last = last.flatMap { $0.isEmpty ? nil : $0 }
-        guard secondaryReads.isDue(card, now: now) else { return last }
-        secondaryReads.record(card, now: now)
-        do {
-            return try await provider.fetchHistory(now: now) ?? last
-        } catch {
-            return last
+        if let until = backoff.rateLimitedUntil(card, now: now) {
+            problems[provider.id] = .rateLimited
+            showPlanFailure(provider.id, message: Self.rateLimitMessage(until: until))
+            return
         }
+        guard backoff.mayRead(card, now: now, skippingBackoff: skippingBackoff), reading.insert(card).inserted else { return }
+        defer { reading.remove(card) }
+        guard let keys = await savedKeys(provider) else {
+            // A key was removed outside Settings: no key, no card, nothing to fix.
+            typedKeysSaved.remove(provider.id)
+            findSetUpPlans()
+            return
+        }
+        if plans[provider.id] == nil { plans[provider.id] = .loading }
+        do {
+            var usage = try await provider.fetch(keys: keys)
+            let old = plans[provider.id]?.value
+            let extras = await readExtras(provider, keys: keys, last: old, now: now)
+            if usage.history.isEmpty, let history = extras.history {
+                usage.history = history
+            }
+            if usage.plan == nil {
+                usage.plan = extras.plan
+            }
+            plans[provider.id] = .ready(usage)
+            planNotes[provider.id] = nil
+            problems[provider.id] = nil
+            needsSignIn.remove(provider.id)
+            backoff.succeeded(card)
+            storage.encode(usage, for: "plan.\(provider.id)")
+            popNotices(card: provider.id, old: old, new: usage)
+        } catch {
+            let message: String
+            switch error {
+            case .signedOut(let text):
+                message = text
+                needsSignIn.insert(provider.id)
+                backoff.noNewWait(card)
+            case .keyRefused(let text):
+                message = text
+                backoff.noNewWait(card)
+            case .rateLimited(let retryAfter):
+                message = Self.rateLimitMessage(until: backoff.rateLimited(card, retryAfter: retryAfter, now: now))
+            case .offline(let text):
+                message = text
+                backoff.noNewWait(card)
+            case .failed(let text):
+                message = text
+                backoff.failed(card, now: now)
+            }
+            problems[provider.id] = UsageProblem(error)
+            showPlanFailure(provider.id, message: message)
+        }
+    }
+
+    /// A tool's history rows and plan name: read again when its hour is up, else the last ones.
+    /// A failed read keeps the last ones, and never changes the card, its problem or its backoff.
+    /// Each is nil when the tool has none and none was read before.
+    private func readExtras(_ provider: any PlanProvider, keys: PlanKeys, last: PlanUsage?, now: Date) async -> (history: [UsageHistoryRow]?, plan: String?) {
+        let card = "plan.\(provider.id)"
+        let lastHistory = last.flatMap { $0.history.isEmpty ? nil : $0.history }
+        guard secondaryReads.isDue(card, now: now) else { return (lastHistory, last?.plan) }
+        secondaryReads.record(card, now: now)
+        let history = (try? await provider.fetchHistory(keys: keys, now: now)) ?? lastHistory
+        let plan = (try? await provider.fetchPlan(keys: keys)) ?? last?.plan
+        return (history, plan)
     }
 
     private func showPlanFailure(_ id: String, message: String) {
@@ -381,7 +456,7 @@ final class AIUsageService {
                 limits: shownLimits(of: card),
                 problem: problems[card],
                 signIn: signIn(of: card),
-                typedKey: card == Card.openRouter || card == Card.anthropic,
+                typedKey: isTypedKey(card),
                 message: problemMessage(of: card)
             )
         }
@@ -415,7 +490,7 @@ final class AIUsageService {
         switch card {
         case Card.claude: ClaudeLimits.signIn
         case Card.t3, Card.openRouter, Card.anthropic: nil
-        default: providers.first { $0.id == card }?.signIn
+        default: providers.first { $0.id == card }?.toolSignIn
         }
     }
 
@@ -693,8 +768,10 @@ extension AIUsageService {
     /// Made-up usage for render mode: a month of T3 Code, the Claude windows with Fable and
     /// extra usage, and a Codex card with Spark, a credit limit, credits, banked resets and
     /// token history.
+    /// Two typed-key cards follow: Z.ai with its windows and banked resets, and MiniMax with a
+    /// refused key and its **Type key** button.
     /// The priority groups get one of each: the Claude 5-hour runs out, the Codex weekly is use
-    /// it or lose it, the Anthropic key is refused, and the rest is all clear.
+    /// it or lose it, the Anthropic and MiniMax keys are refused, and the rest is all clear.
     func loadSample() {
         showsSample = true
         let calendar = Calendar.current
@@ -755,8 +832,8 @@ extension AIUsageService {
         ))
         anthropic = .ready(AnthropicSpend(monthUsd: 42.18, through: .now, fetchedAt: .now).usage)
         anthropicNote = Self.message(for: .rejected, keyKind: "Admin key")
-        problems = [Card.anthropic: .keyRefused]
-        setUpPlans = [CodexPlan()]
+        problems = [Card.anthropic: .keyRefused, "minimax": .keyRefused]
+        setUpPlans = [CodexPlan(), ZaiPlan(), MiniMaxPlan()]
         needsSignIn = []
         plans = ["codex": .ready(PlanUsage(
             plan: "Plus",
@@ -788,6 +865,18 @@ extension AIUsageService {
             ],
             fetchedAt: .now
         ))]
+        plans["zai"] = .ready(PlanUsage(
+            plan: "GLM Coding Pro",
+            limits: [
+                PlanLimit(id: LimitID("zai", "tokens_18000"), title: "5-hour", percent: 44, resetsAt: .now.addingTimeInterval(1.5 * 3600.0), window: 5 * 3600),
+                PlanLimit(id: LimitID("zai", "tokens_604800"), title: "Weekly", percent: 63, resetsAt: .now.addingTimeInterval(2 * 86_400.0), window: 7 * 86_400),
+                PlanLimit(id: LimitID("zai", "web_searches"), title: "Web searches", unit: .count("searches"), used: 120, cap: 1000,
+                          resetsAt: .now.addingTimeInterval(12 * 86_400.0), window: nil),
+            ],
+            balances: [PlanBalance(id: LimitID("zai", "banked_resets"), amount: 1, unit: .count("banked resets"))],
+            fetchedAt: .now
+        ))
+        plans["minimax"] = .unavailable(PlanHTTP.keyRefused)
     }
 }
 

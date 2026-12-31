@@ -300,7 +300,7 @@ struct CodexExtrasTests {
 }
 
 /// A plan card with a history read, whose results the test sets, and counts.
-private nonisolated final class HistoryPlan: PlanProvider, Sendable {
+private nonisolated final class HistoryPlan: SignInPlanProvider, Sendable {
     private struct State {
         var main: Result<PlanUsage, PlanFailure>
         var history: Result<[UsageHistoryRow]?, PlanFailure>

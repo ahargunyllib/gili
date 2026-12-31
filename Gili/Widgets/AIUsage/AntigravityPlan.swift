@@ -3,7 +3,7 @@ import Foundation
 /// Antigravity: its quotas live in the app's local language server, so the card reads only
 /// while Antigravity runs. It asks the server on this Mac, with the token the app started
 /// it with, and nothing leaves the Mac. The server's API is undocumented.
-nonisolated struct AntigravityPlan: PlanProvider {
+nonisolated struct AntigravityPlan: SignInPlanProvider {
     let id = "antigravity"
     let title = "Antigravity"
     let signIn = SignIn.app(bundleID: "com.google.antigravity")

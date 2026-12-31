@@ -1,0 +1,5 @@
+{
+  "monthly": { "startTime": "2026-12-01T00:00:00Z", "endTime": "2027-01-01T00:00:00Z", "usedPercent": 48.87 },
+  "rollingWindow": { "startTime": "2026-12-20T10:00:00Z", "endTime": "2026-12-20T15:00:00Z", "usedPercent": 2.4 },
+  "overageStatus": "OVERAGE_STATUS_DISABLED"
+}

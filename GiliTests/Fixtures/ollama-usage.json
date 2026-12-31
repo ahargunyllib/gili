@@ -1,0 +1,28 @@
+{
+  "granularity": "day",
+  "range": "30d",
+  "buckets": [
+    {
+      "from": "2026-12-20T00:00:00Z", "until": "2026-12-20T12:00:00Z",
+      "request_count": 10, "usage_usd": 0.42, "input_tokens": 12000, "cached_input_tokens": 4000, "output_tokens": 3000,
+      "groups": [
+        { "model": "gpt-oss:120b", "request_count": 7, "usage_usd": 0.3, "input_tokens": 9000, "output_tokens": 2000 },
+        { "model": "qwen3-coder:480b", "request_count": 3, "usage_usd": 0.12, "input_tokens": 3000, "output_tokens": 1000 }
+      ]
+    },
+    {
+      "from": "2026-12-19T00:00:00Z", "until": "2026-12-20T00:00:00Z",
+      "request_count": 20, "usage_usd": 1.1, "input_tokens": 40000, "cached_input_tokens": 0, "output_tokens": 10000,
+      "groups": [
+        { "model": "gpt-oss:120b", "request_count": 20, "usage_usd": 1.1, "input_tokens": 40000, "output_tokens": 10000 }
+      ]
+    },
+    {
+      "from": "2026-12-05T00:00:00Z", "until": "2026-12-06T00:00:00Z",
+      "request_count": 5, "usage_usd": 0.5, "input_tokens": 8000, "cached_input_tokens": 0, "output_tokens": 2000,
+      "groups": [
+        { "model": "deepseek-v4:671b", "request_count": 5, "usage_usd": 0.5, "input_tokens": 8000, "output_tokens": 2000 }
+      ]
+    }
+  ]
+}

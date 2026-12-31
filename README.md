@@ -45,7 +45,7 @@ Each feature is a widget with its own tab. You choose which tabs show and in wha
 | Notes | | A one-line capture (⌥⌘N) that appends to a Markdown inbox. Removing a note, a shelf file or a copied text shows **Undo** for 5 seconds |
 | Tasks | | A small to-do list: Enter adds a task, done ones sink below, **Clear done**, and the count done today |
 | Clipboard | | The last 30 copied texts, in memory only |
-| AI | Limit notices you turn on in Settings | T3 Code cost, Claude limits, OpenRouter balance, Anthropic spend, and a card per coding tool (Codex, Antigravity) |
+| AI | Limit notices you turn on in Settings | T3 Code cost, Claude limits, OpenRouter balance, Anthropic spend, a card per coding tool (Codex, Antigravity), and cards from keys you type (Ollama, Vercel AI Gateway, Capy, Fireworks Nexus, Copilot org billing, Z.ai, MiniMax) |
 | Agents | "Needs you" when a T3 Code agent waits on you | Running threads, then the ones that finished today |
 | Markets | Pinned symbols (off by default), price alert pops | IDX, US and crypto prices; click one for its chart and numbers |
 | Tools | Progress of a long job, a pop when it's done | Download media (two at a time, the rest wait), PDF tools, image and video convert, OCR, QR, color picker |
@@ -110,7 +110,7 @@ Its tab, its Settings page, and its tab, peek and pop counts in the usage stats 
 
 ## Data and privacy
 
-- **Nothing leaves the Mac** except the calls a widget needs: Spotify album art, Yahoo Finance, Indodax, Anthropic, OpenRouter, LRCLIB lyrics, link titles for notes, and whatever `yt-dlp` fetches. No accounts and no telemetry.
+- **Nothing leaves the Mac** except the calls a widget needs: Spotify album art, Yahoo Finance, Indodax, Anthropic, OpenRouter, each AI tool whose key you type, LRCLIB lyrics, link titles for notes, and whatever `yt-dlp` fetches. No accounts and no telemetry.
 - **Usage stats stay local.** Gili counts which widgets you open and use, so you can turn off the ones that don't earn their place. Settings › Usage shows the counts. You can turn counting off or reset it.
 - **Other apps' data is read, never written:** the T3 Code usage cache and Claude Code's Keychain token.
 - **API keys** go in the Keychain. Everything else is in `~/Library/Application Support/Gili/`, except notes, which go to `~/Documents/Gili/inbox.md`.

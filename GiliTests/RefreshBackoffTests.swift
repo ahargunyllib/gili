@@ -147,7 +147,7 @@ struct RefreshBackoffTests {
 }
 
 /// A plan card whose reads return what the test sets, and count.
-private nonisolated final class FakePlan: PlanProvider, Sendable {
+private nonisolated final class FakePlan: SignInPlanProvider, Sendable {
     private struct State {
         var result: Result<PlanUsage, PlanFailure>
         var fetches = 0
