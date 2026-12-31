@@ -93,3 +93,33 @@ final class RefreshBackoff {
         storage.encode(rateLimits, for: Self.storageName)
     }
 }
+
+/// When each card last tried its secondary read, like Codex's token history.
+///
+/// A secondary read runs at most hourly, only after a good main read. Each try counts,
+/// good or not, so a failing endpoint is asked once an hour and never more. ⌘R doesn't skip
+/// the hour. The times are saved, so a relaunch doesn't ask again early.
+final class SecondaryReads {
+    static let interval: TimeInterval = 60 * 60
+
+    private let storage: WidgetStorage
+    private static let storageName = "secondaryReads"
+    private var tried: [String: Date]
+
+    init(storage: WidgetStorage) {
+        self.storage = storage
+        tried = storage.decoded([String: Date].self, for: Self.storageName) ?? [:]
+    }
+
+    /// True when the card hasn't tried in the last hour. A try in the future (a clock that
+    /// went back) counts as due.
+    func isDue(_ card: String, now: Date = .now) -> Bool {
+        guard let last = tried[card], last <= now else { return true }
+        return now.timeIntervalSince(last) >= Self.interval
+    }
+
+    func record(_ card: String, now: Date = .now) {
+        tried[card] = now
+        storage.encode(tried, for: Self.storageName)
+    }
+}

@@ -52,6 +52,8 @@ final class AIUsageService {
     let display: UsageDisplay
     /// When each card may read again, after an error or a 429.
     let backoff: RefreshBackoff
+    /// When each card last tried its hourly secondary read, like Codex's token history.
+    let secondaryReads: SecondaryReads
 
     /// The plan cards that show: set up, and not hidden. A hidden tool card isn't read.
     var shownPlans: [any PlanProvider] {
@@ -86,6 +88,7 @@ final class AIUsageService {
         self.providers = providers
         display = UsageDisplay(storage: storage)
         backoff = RefreshBackoff(storage: storage)
+        secondaryReads = SecondaryReads(storage: storage)
         // The storage keys keep their old names, so a cache saved before #150 is still found.
         if let cached = LegacyUsageCache.load("claudeLimits", from: storage, legacy: LegacyUsageCache.Claude.self) {
             claude = .ready(cached)
@@ -207,8 +210,11 @@ final class AIUsageService {
             defer { reading.remove(card) }
             if plans[provider.id] == nil { plans[provider.id] = .loading }
             do {
-                let usage = try await provider.fetch()
+                var usage = try await provider.fetch()
                 let old = plans[provider.id]?.value
+                if let history = await readHistory(provider, last: old?.history, now: now) {
+                    usage.history = history
+                }
                 plans[provider.id] = .ready(usage)
                 planNotes[provider.id] = nil
                 problems[provider.id] = nil
@@ -235,6 +241,21 @@ final class AIUsageService {
                 problems[provider.id] = UsageProblem(error)
                 showPlanFailure(provider.id, message: message)
             }
+        }
+    }
+
+    /// A tool's history rows: read again when its hour is up, else the last ones. A failed read
+    /// keeps the last rows, and never changes the card, its problem or its backoff.
+    /// Nil when the tool has no history and none was read before.
+    private func readHistory(_ provider: any PlanProvider, last: [UsageHistoryRow]?, now: Date) async -> [UsageHistoryRow]? {
+        let card = "plan.\(provider.id)"
+        let last = last.flatMap { $0.isEmpty ? nil : $0 }
+        guard secondaryReads.isDue(card, now: now) else { return last }
+        secondaryReads.record(card, now: now)
+        do {
+            return try await provider.fetchHistory(now: now) ?? last
+        } catch {
+            return last
         }
     }
 
@@ -311,6 +332,17 @@ final class AIUsageService {
         case Card.anthropic: anthropic.value
         default: plans[card]?.value
         }
+    }
+
+    /// A card's history row for a period, for the details view. T3 Code's come from its report.
+    func historyRow(of card: String, _ period: UsageHistoryRow.Period) -> UsageHistoryRow? {
+        if card == Card.t3 { return t3.value?.history.first { $0.period == period } }
+        return reading(of: card)?.history(period)
+    }
+
+    /// What a card's history rows mean, when its source says.
+    func historyNote(of card: String) -> String? {
+        providers.first { $0.id == card }?.historyNote
     }
 
     /// A card as the page shows it: hidden limits gone, limits in my order.
@@ -616,7 +648,8 @@ final class AIUsageService {
 
 extension AIUsageService {
     /// Made-up usage for render mode: a month of T3 Code, the Claude windows with Fable and
-    /// extra usage, and a Codex card.
+    /// extra usage, and a Codex card with Spark, a credit limit, credits, banked resets and
+    /// token history.
     /// The priority groups get one of each: the Claude 5-hour runs out, the Codex weekly is use
     /// it or lose it, the Anthropic key is refused, and the rest is all clear.
     func loadSample() {
@@ -658,6 +691,28 @@ extension AIUsageService {
             limits: [
                 PlanLimit(id: LimitID("codex", "primary_window"), title: "5-hour", percent: 21, resetsAt: .now.addingTimeInterval(3 * 3600.0), window: 5 * 3600),
                 PlanLimit(id: LimitID("codex", "secondary_window"), title: "Weekly", percent: 30, resetsAt: .now.addingTimeInterval(20 * 3600.0), window: 7 * 86_400),
+                PlanLimit(id: LimitID("codex", "spark_primary_window"), title: "Spark 5-hour", percent: 12, resetsAt: .now.addingTimeInterval(4 * 3600.0), window: 5 * 3600),
+                PlanLimit(id: LimitID("codex", "spark_secondary_window"), title: "Spark weekly", percent: 41, resetsAt: .now.addingTimeInterval(4 * 86_400.0), window: 7 * 86_400),
+                PlanLimit(id: LimitID("codex", "credit_limit"), title: "Credit limit", unit: .count("credits"), used: 120, cap: 500, resetsAt: .now.addingTimeInterval(9 * 86_400.0), window: nil),
+            ],
+            balances: [
+                PlanBalance(id: LimitID("codex", "credits"), amount: 380, unit: .count("credits")),
+                PlanBalance(id: LimitID("codex", "banked_resets"), amount: 2, unit: .count("banked resets")),
+            ],
+            history: [
+                UsageHistoryRow(period: .today, tokens: 1_240_000, models: [
+                    ModelUsage(model: "gpt-6-codex", turns: 41), ModelUsage(model: "gpt-6-codex-spark", turns: 12),
+                ]),
+                UsageHistoryRow(period: .yesterday, tokens: 3_420_000, models: [
+                    ModelUsage(model: "gpt-6-codex", turns: 96), ModelUsage(model: "gpt-6-codex-spark", turns: 30),
+                    ModelUsage(model: "gpt-6-mini", turns: 8),
+                ]),
+                UsageHistoryRow(period: .last30Days, tokens: 48_900_000, models: [
+                    ModelUsage(model: "gpt-6-codex", turns: 1_310), ModelUsage(model: "gpt-6-codex-spark", turns: 402),
+                    ModelUsage(model: "gpt-6-mini", turns: 188), ModelUsage(model: "gpt-6", turns: 75),
+                    ModelUsage(model: "gpt-5.5-codex", turns: 41), ModelUsage(model: "o5-mini", turns: 22),
+                    ModelUsage(model: "gpt-5.5", turns: 9),
+                ]),
             ],
             fetchedAt: .now
         ))]

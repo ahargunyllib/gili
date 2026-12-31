@@ -135,10 +135,22 @@ nonisolated struct PlanBalance: Codable, Equatable, Identifiable, Sendable {
     }
 }
 
-/// Spend and tokens over one period. The slot exists on every card; most sources fill it later in M11.
+/// Spend and tokens over one period, like today or the last 30 days. Clicking one shows
+/// its details: cost, tokens and the top models.
 nonisolated struct UsageHistoryRow: Codable, Equatable, Identifiable, Sendable {
     enum Period: String, Codable, Sendable {
         case today, yesterday, thisWeek, thisMonth, last30Days
+
+        /// "Today", "Yesterday", "This week", "This month" or "30 days".
+        var title: String {
+            switch self {
+            case .today: "Today"
+            case .yesterday: "Yesterday"
+            case .thisWeek: "This week"
+            case .thisMonth: "This month"
+            case .last30Days: "30 days"
+            }
+        }
     }
 
     var period: Period
@@ -147,8 +159,23 @@ nonisolated struct UsageHistoryRow: Codable, Equatable, Identifiable, Sendable {
     var tokens: Int?
     /// The end of the newest data the row covers, like the last full day in a cost report.
     var through: Date?
+    /// What each model used in the period. Nil when the source doesn't break it down.
+    var models: [ModelUsage]? = nil
 
     var id: Period { period }
+}
+
+/// One model's share of a history row. Each source fills what it knows: T3 Code gives cost
+/// and tokens, Codex gives turns.
+nonisolated struct ModelUsage: Codable, Equatable, Identifiable, Sendable {
+    var model: String
+    /// US dollars.
+    var cost: Double?
+    var tokens: Int?
+    /// Requests the model answered, like Codex turns.
+    var turns: Int?
+
+    var id: String { model }
 }
 
 nonisolated enum PlanFailure: Error, Equatable {
@@ -176,6 +203,16 @@ protocol PlanProvider: Sendable {
     /// True when the tool is set up on this Mac. Tools that aren't get no card.
     nonisolated func isSetUp() -> Bool
     nonisolated func fetch() async throws(PlanFailure) -> PlanUsage
+    /// History rows, from a second endpoint. The service asks at most hourly, only after a
+    /// good `fetch()`, and a failure here never touches the card. Nil when the tool has none.
+    nonisolated func fetchHistory(now: Date) async throws(PlanFailure) -> [UsageHistoryRow]?
+    /// What the history rows' numbers mean, when it isn't plain, like "Days are UTC days".
+    nonisolated var historyNote: String? { get }
+}
+
+extension PlanProvider {
+    nonisolated func fetchHistory(now: Date) async throws(PlanFailure) -> [UsageHistoryRow]? { nil }
+    nonisolated var historyNote: String? { nil }
 }
 
 /// Every coding tool with a plan card, in card order.
