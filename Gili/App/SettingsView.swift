@@ -61,7 +61,7 @@ struct SettingsView: View {
         case .tabs:
             TabsSettings(host: host)
         case .appearance:
-            AppearanceSettings(settings: settings, island: island)
+            AppearanceSettings(settings: settings, island: island, host: host)
         case .behavior:
             BehaviorSettings(settings: settings, host: host, shortcut: islandShortcut)
         case .usage:

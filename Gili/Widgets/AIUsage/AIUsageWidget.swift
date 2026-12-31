@@ -24,6 +24,13 @@ final class AIUsageWidget: GiliWidget {
     func start() async { service.start() }
     func stop() { service.stop() }
 
+    /// A limit pinned to the island peeks while it is Running out, below Now Playing.
+    var peekPriority: Int { PeekPriority.aiRunningOut }
+    var peek: PeekContent? { service.runningOutPeek }
+
+    /// The AI limits idle look: the pinned limits, or nil with none pinned.
+    var islandLimits: PeekContent? { isEnabled ? service.islandLimits : nil }
+
     var keyCommands: [KeyCommand] {
         let service = service
         return [KeyCommand(.command("r"), "Refresh every card") { service.refreshNow() }]

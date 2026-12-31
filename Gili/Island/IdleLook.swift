@@ -11,6 +11,8 @@ enum IdleLook: String, CaseIterable, Identifiable {
     case eyes
     /// The date and time on the left, the volume and battery on the right.
     case status
+    /// Up to two AI limits I pinned on the AI page, one on each side of the notch.
+    case aiLimits
 
     var id: Self { self }
 
@@ -20,15 +22,23 @@ enum IdleLook: String, CaseIterable, Identifiable {
         case .clock: "Clock"
         case .eyes: "Eyes"
         case .status: "Status"
+        case .aiLimits: "AI limits"
         }
     }
 
     /// The look as a peek at the lowest priority, so anything live wins. Nil for the plain notch.
-    func candidate(geometry: @escaping () -> NotchGeometry?) -> PeekCandidate? {
+    /// `aiLimits` gives the pinned AI limits; with none pinned the island stays the plain notch.
+    func candidate(
+        geometry: @escaping () -> NotchGeometry?,
+        aiLimits: () -> PeekContent? = { nil }
+    ) -> PeekCandidate? {
         let content: PeekContent
         switch self {
         case .plain:
             return nil
+        case .aiLimits:
+            guard let pinned = aiLimits() else { return nil }
+            content = pinned
         case .clock:
             content = PeekContent { IdleTime() } trailing: { IdleBatteryRing() }
         case .eyes:

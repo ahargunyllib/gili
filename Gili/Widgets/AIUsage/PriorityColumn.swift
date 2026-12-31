@@ -159,11 +159,14 @@ extension PriorityBoard.Group {
 }
 
 /// One limit: a small ring with its pace tick, the card and limit, and the amount.
+/// Right-click pins it to the island.
 private struct PriorityRow: View {
     let entry: PriorityBoard.Entry
     let group: PriorityBoard.Group
     let now: Date
     @Environment(UsageDisplay.self) private var display
+    @Environment(AIUsageService.self) private var service: AIUsageService?
+    @Environment(\.drawsPicture) private var drawsPicture
 
     /// "12% left · Out in 1h 8m", "62% left · Resets in 5h", or the amount alone.
     private var detail: String {
@@ -198,6 +201,12 @@ private struct PriorityRow: View {
                         .minimumScaleFactor(0.8)
                         .privateValue(entry.limit.isPrivate)
                 }
+            }
+        }
+        .contentShape(Rectangle())
+        .contextMenu {
+            if let service, !drawsPicture {
+                IslandPinButton(limit: entry.limit, service: service)
             }
         }
     }

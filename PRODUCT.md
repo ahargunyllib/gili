@@ -45,8 +45,9 @@ Build only the simple, normal path. If an edge case shows up, note it in the bac
 4. A meeting that starts within 10 minutes
 5. A prayer countdown, within 15 minutes of the next prayer
 6. Now Playing
-7. Pinned market symbols, only when that peek is turned on
-8. Nothing: the island stays closed
+7. A pinned AI limit that is Running out (M11)
+8. Pinned market symbols, only when that peek is turned on
+9. Nothing: the island stays closed, or shows the idle look (M8)
 
 ## Architecture
 
@@ -263,6 +264,7 @@ Not picked: themes, Phone drop and paired phones, Now Playing from any app (it s
   - **Clock:** the time, with a battery ring.
   - **Eyes:** a pair of eyes peeks out beside the camera on the pointer's side and follows the pointer. When the pointer crosses over, they duck behind the notch and come out on the other side.
   - **Status:** beside the notch, the date and time on the left, and the volume and battery on the right.
+  - **AI limits** (M11): the AI limits I pinned, beside the notch. See AI usage depth.
 - **Lyrics between lines.** During an intro or an instrumental break, the peek shows the title and artist instead of an empty line. The page shows "• • •", which folds away when the first line starts.
 - **Undo.** Removing a shelf file, a clipboard item, a note or a task shows **Undo** for 5 seconds.
 
@@ -352,6 +354,11 @@ Not picked: Gili's own OAuth or device-code sign-ins, the button that spends a b
 - **Privacy mode.** While the screen is shared or recorded, the AI page and the island blur account names, emails and dollar amounts. A switch in Settings, on by default.
 - **Copy as picture.** A card or the priority view can be copied as a PNG, with names left out.
 - **AI limits on the island.** A new idle look: up to two limits I pin (right-click → Show on Island), each a tool icon and its amount, beside the notch while nothing else is live. A pinned limit in Running out also peeks, at low priority.
+  - **Pins:** right-clicking a limit on a card or in the priority groups gives **Show on Island** or **Remove from Island**. Pinning a third replaces the oldest, and the menu names the one it replaces. A hidden limit can't be pinned, and a pinned one leaves the island while it's hidden.
+  - **Look:** the first pin sits left of the notch and the second right of it, each a plain SF Symbol for its tool and the amount as the page shows it, used or left ("18%"). A Running out amount is orange. With nothing pinned, the island stays the plain notch, and Settings › Appearance says how to pin.
+  - **Peek:** while any pin is Running out, both pins peek, just below Now Playing. It can be turned off in Settings › Behavior like any peek.
+  - **Reads:** a pinned tool card is read every 10 minutes while the island is closed, as the notices do, and not while I'm away. Claude, OpenRouter and Anthropic keep their own polls.
+  - **Privacy mode:** a money pin blurs while the screen is shared; a percent stays.
 - **Done when:** every card shows its limits as used or left with pace, the priority groups match the cards, a hidden limit never pops, and two Claude Code accounts show as two cards or one merged card.
 
 ## Data and privacy
