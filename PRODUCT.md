@@ -319,6 +319,7 @@ Not picked: Gili's own OAuth or device-code sign-ins, the button that spends a b
   - **Claude 429:** the wait the service asks for is saved, so a relaunch doesn't ask again early.
 - **Pace.** Each limit with a reset has a pace tick: where usage would be now if it were spread evenly over the window. Pointing at a bar shows the projection, like "At this pace: runs out in 1h 8m" or "Ends near 62%".
   - **Burning fast:** the projection says the limit runs out before its reset.
+  - **No pace:** a limit gets no tick when its source doesn't give the window's length (like Antigravity), or once it's used up. The first 5% of a window is too early to project, so it is never burning fast.
 - **Priority.** The top of the page sorts every visible limit into one group:
   - **Running out:** at or under the warning level, or burning fast with "Out in 1h 8m".
   - **Use it or lose it:** the reset is under 24 hours away, more than half is left, and the window is longer than a day. Dollar caps never count.

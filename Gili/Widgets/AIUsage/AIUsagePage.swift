@@ -283,7 +283,8 @@ private struct ModelLimit: View {
     /// The hover text: the full amount, the reset, and what a click does.
     private var help: String {
         let reset = limit.resetsAt.map { " " + UsageFormat.resetLine($0, shown: display.reset) + "." } ?? ""
-        return "\(limit.title): \(limit.amountText(display.amount)).\(reset) \(amountHelp(display))."
+        let pace = Pace(limit: limit)?.projectionText().map { " \($0)." } ?? ""
+        return "\(limit.title): \(limit.amountText(display.amount)).\(reset)\(pace) \(amountHelp(display))."
     }
 
     var body: some View {
@@ -326,21 +327,45 @@ private struct LimitRow: View {
             // A limit with no cap has nothing to fill, so it shows no bar.
             // The bar fills what the amount shows; its color always follows what is used.
             if let percent = limit.percent, let fill = limit.barPercent(display.amount) {
-                GeometryReader { proxy in
-                    Capsule()
-                        .fill(.white.opacity(0.15))
-                        .overlay(alignment: .leading) {
-                            Capsule()
-                                .fill(limitTint(percent))
-                                .frame(width: max(4, proxy.size.width * fill / 100))
-                        }
+                // The tick and the projection move with the clock.
+                TimelineView(.everyMinute) { context in
+                    let pace = Pace(limit: limit, now: context.date)
+                    GeometryReader { proxy in
+                        Capsule()
+                            .fill(.white.opacity(0.15))
+                            .overlay(alignment: .leading) {
+                                Capsule()
+                                    .fill(limitTint(percent))
+                                    .frame(width: max(4, proxy.size.width * fill / 100))
+                            }
+                            .overlay(alignment: .leading) {
+                                if let pace {
+                                    PaceTick(percent: pace.tick(display.amount), width: proxy.size.width)
+                                }
+                            }
+                    }
+                    .frame(height: 5)
+                    .contentShape(Rectangle())
+                    .help(pace?.help(display.amount, now: context.date) ?? "")
                 }
-                .frame(height: 5)
             }
             if let resetsAt = limit.resetsAt {
                 ResetText(date: resetsAt)
             }
         }
+    }
+}
+
+/// The pace tick: a thin mark where the bar would be now at an even pace through the window.
+private struct PaceTick: View {
+    let percent: Double
+    let width: CGFloat
+
+    var body: some View {
+        Capsule()
+            .fill(.white.opacity(0.85))
+            .frame(width: 1.5, height: 9)
+            .offset(x: min(max(width * percent / 100 - 0.75, 0), width - 1.5))
     }
 }
 
