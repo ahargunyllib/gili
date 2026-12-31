@@ -301,6 +301,54 @@ Not picked: themes, Phone drop and paired phones, Now Playing from any app (it s
 - **Lyrics offset.** A Music setting that shifts the synced lyrics earlier or later, in milliseconds.
 - **Scroll to change tab.** Scrolling over the open island's top row moves to the previous or next tab.
 
+## AI usage depth (M11)
+
+On 2026-12-31 I compared the AI page with OpenUsage 0.8.3 (robinebers/openusage) and picked everything that fits Gili. I asked for it before M10, which stays someday. Gili builds its own version; OpenUsage is a reference, never code to copy.
+
+The P1 and M7 rules still hold. Every source is read-only: Gili reads each tool's own sign-in, or a key I type, and never refreshes or rewrites a sign-in. Gili has no sign-in flows of its own, and it never spends anything on a service.
+
+Not picked: Gili's own OAuth or device-code sign-ins, the button that spends a banked reset, the command-line tool, the menu bar strip, the CLIProxyAPI hub, proxy settings, telemetry, auto-update and translations.
+
+- **One limit model.** The Claude card and every tool card share one shape: limits (percent, money or count, each with a reset), balances and history rows. Everything below works the same on every card.
+- **Display.**
+  - **Used or left:** every amount shows what is used or what is left. Left is the default. Clicking any amount switches every card.
+  - **Reset times:** a countdown (`45m`, `4h 12m`, `2d 5h`) or the exact time, following Gili's 12- or 24-hour setting. Clicking any reset switches every card.
+  - **Stale:** a clock icon on a card whose last good read is older than two refreshes.
+- **Refresh.** ⌘R on the page reads every card again now, skipping backoff but not a 429. A refresh missed while away runs when I'm back.
+  - **Backoff:** an error waits 5 minutes, doubling up to 1 hour. Offline adds no wait, so the card simply tries at the next refresh.
+  - **Claude 429:** the wait the service asks for is saved, so a relaunch doesn't ask again early.
+- **Pace.** Each limit with a reset has a pace tick: where usage would be now if it were spread evenly over the window. Pointing at a bar shows the projection, like "At this pace: runs out in 1h 8m" or "Ends near 62%".
+  - **Burning fast:** the projection says the limit runs out before its reset.
+- **Priority.** The top of the page sorts every visible limit into one group:
+  - **Running out:** at or under the warning level, or burning fast with "Out in 1h 8m".
+  - **Use it or lose it:** the reset is under 24 hours away, more than half is left, and the window is longer than a day. Dollar caps never count.
+  - **Needs attention:** the card can't read, with a **Fix** button (sign in, or type the key again).
+  - **Used up**, then **All clear**, folded.
+  - **Each limit** shows as a small ring with its pace tick.
+- **Notices.** All off by default. Each one pops once per reset window, and a single drop that crosses two levels pops only the lower one. These replace "nearly used up":
+  - **Warning:** at a level I set, 20–70% left (default 30%).
+  - **Critical:** at a level I set, 5–25% left (default 10%), at least 5 points under the warning.
+  - **Burning fast:** pops again only after the pace falls back to 90%.
+  - **Use it or lose it.**
+  - **Kept as they are:** ran out, back after its reset, and balance under $1.
+  - **Hidden limits** never pop.
+- **Hide, reorder and rename.** Right-clicking a limit or card gives Hide, and Rename for a card. Settings lists the hidden ones, with a switch to bring each back. Cards and the limits in a card can be dragged into a new order. New ones go at the bottom; nothing is sorted on its own. Hidden limits leave the page, the priority groups, the notices and the island.
+- **More from each source.** All of these use the same sign-in or key the card already reads.
+  - **Claude:** Fable weekly, Extra usage (spend against the monthly limit), and banked limit resets with their expiry dates, shown only. Ultra has no 5-hour row.
+  - **Codex:** Spark 5-hour and weekly, credits, the credit limit, banked resets (shown only), and tokens for today, yesterday and the last 30 days.
+  - **OpenRouter:** spend today, yesterday, this week, this month and the 30 days before, plus the key's limit, the budget and free requests left today.
+  - **Details:** clicking a history row (today, yesterday, 30 days) shows its cost, tokens, and the top 5 models plus Other.
+- **More tools.** These cards come from typed keys, so they work without a tool installed: Ollama, Vercel AI Gateway, Capy, Fireworks Nexus and GitHub Copilot organization billing, beside Z.ai and MiniMax from M7. Grok, Amp, Devin and Muse Code join the M7 list of sign-in tools, each built once its tool is signed in on this Mac.
+- **More than one account.** A provider can have several accounts.
+  - **Claude:** each Claude Code config folder has its own Keychain item, and Gili finds them all.
+  - **Codex:** I add another `CODEX_HOME` folder in Settings.
+  - **Typed keys:** I add another key.
+  - **Each card** names its account. Claude and Codex have a **Merge** switch that turns their accounts into one card: percent limits average what's left, money and counts add up, the reset is the soonest one, and pointing at a row lists each account.
+- **Privacy mode.** While the screen is shared or recorded, the AI page and the island blur account names, emails and dollar amounts. A switch in Settings, on by default.
+- **Copy as picture.** A card or the priority view can be copied as a PNG, with names left out.
+- **AI limits on the island.** A new idle look: up to two limits I pin (right-click → Show on Island), each a tool icon and its amount, beside the notch while nothing else is live. A pinned limit in Running out also peeks, at low priority.
+- **Done when:** every card shows its limits as used or left with pace, the priority groups match the cards, a hidden limit never pops, and two Claude Code accounts show as two cards or one merged card.
+
 ## Data and privacy
 - **No telemetry, no accounts.** Nothing about how I use Gili leaves the Mac.
 - **Local usage stats:** Gili counts how I use it, so I can see which widgets earn their place and turn the rest off. It counts island opens and time open; per widget, tab opens, time on its tab, time in peek, pops, pop buttons pressed and named feature uses (play/pause, +1 glass, a tool run…). It's one JSON file in `~/Library/Application Support/Gili/usage/`, kept for 400 days. Settings › Usage shows it by range (today, 7 days, 30 days, all time), most used first. Once it has counted for 7 days, widgets I didn't open or use in the range get a Turn Off button. Each widget's page shows its own 30 days. Counting can be turned off, and Reset deletes it all.
@@ -351,6 +399,7 @@ Not picked: themes, Phone drop and paired phones, Now Playing from any app (it s
 9. **M8 Idle and small comforts:** idle looks, lyrics between lines, undo.
 10. **M9 Pages:** five weeks on Calendar, Tasks, downloader queue.
 11. **M10 Someday:** meeting notes, romanized lyrics, Caffeine, script reader, prayer extras, focus extras, shelf extras, lyrics offset, scroll to change tab.
+12. **M11 AI usage depth:** one limit model, display choices, refresh and backoff, pace, priority, new notices, hide and reorder, more from each source, typed-key tools, more than one account, privacy mode, copy as picture, AI limits on the island. Built before M10.
 
 Use it for a few days after each milestone before starting the next.
 
