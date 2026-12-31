@@ -37,8 +37,23 @@ nonisolated enum LimitUnit: Codable, Equatable, Sendable {
     case percent
     /// US dollars.
     case dollars
+    /// Money in another currency, by its ISO code, like "EUR". US dollars are always `dollars`.
+    case money(String)
     /// A count of something, named in the plural, like "credits" or "requests".
     case count(String)
+
+    /// Money in any currency, US dollars included.
+    var isMoney: Bool {
+        switch self {
+        case .dollars, .money: true
+        case .percent, .count: false
+        }
+    }
+
+    /// Dollars for "USD", else money in that currency.
+    static func currency(_ code: String) -> LimitUnit {
+        code.uppercased() == "USD" ? .dollars : .money(code.uppercased())
+    }
 }
 
 /// One limit, like Codex's weekly window: how much is used, out of what, and when it resets.
@@ -73,7 +88,7 @@ nonisolated struct PlanLimit: Codable, Equatable, Identifiable, Sendable {
     var percent: Double? {
         switch unit {
         case .percent: used
-        case .dollars, .count: cap.flatMap { $0 > 0 ? used / $0 * 100 : nil }
+        case .dollars, .money, .count: cap.flatMap { $0 > 0 ? used / $0 * 100 : nil }
         }
     }
 
@@ -113,6 +128,7 @@ nonisolated struct PlanBalance: Codable, Equatable, Identifiable, Sendable {
     var label: String {
         switch unit {
         case .dollars: PlanBalance.dollars(amount)
+        case .money(let code): amount.formatted(.currency(code: code).locale(Locale(identifier: "en_US")))
         case .count(let noun): "\(amount.formatted(.number.precision(.fractionLength(0...1)))) \(noun)"
         case .percent: "\(Int(amount.rounded()))%"
         }

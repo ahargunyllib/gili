@@ -77,9 +77,9 @@ extension PlanLimit {
         switch unit {
         case .percent:
             return "\(Int(value.rounded()))% \(suffix)"
-        case .dollars:
-            let figure = UsageFormat.usd(value)
-            return cap.map { "\(figure) of \(UsageFormat.usd($0)) \(suffix)" } ?? "\(figure) \(suffix)"
+        case .dollars, .money:
+            let figure = UsageFormat.money(value, unit)
+            return cap.map { "\(figure) of \(UsageFormat.money($0, unit)) \(suffix)" } ?? "\(figure) \(suffix)"
         case .count(let noun):
             let figure = UsageFormat.count(value)
             return cap.map { "\(figure) of \(UsageFormat.count($0)) \(noun) \(suffix)" } ?? "\(figure) \(noun) \(suffix)"
@@ -91,7 +91,7 @@ extension PlanLimit {
         let value = amount(choice)
         switch unit {
         case .percent: return "\(Int(value.rounded()))%"
-        case .dollars: return UsageFormat.usd(value)
+        case .dollars, .money: return UsageFormat.money(value, unit)
         case .count: return UsageFormat.count(value)
         }
     }
@@ -115,7 +115,7 @@ extension PlanBalance {
     /// The figure alone, in the balance's unit: "$12.65" or "12.5 credits".
     func figure(_ value: Double) -> String {
         switch unit {
-        case .dollars: UsageFormat.usd(value)
+        case .dollars, .money: UsageFormat.money(value, unit)
         case .count(let noun): "\(UsageFormat.count(value)) \(noun)"
         case .percent: "\(Int(value.rounded()))%"
         }
@@ -168,6 +168,12 @@ extension UsageFormat {
         case .exact:
             return "Resets \(reset(date, now: now, locale: locale, clock: clock))"
         }
+    }
+
+    /// "$12.34" for dollars, "€12.34" for euros: money in its own currency.
+    static func money(_ value: Double, _ unit: LimitUnit) -> String {
+        guard case .money(let code) = unit else { return usd(value) }
+        return value.formatted(.currency(code: code).locale(Locale(identifier: "en_US")).precision(.fractionLength(value >= 1000 ? 0 : 2)))
     }
 
     /// 12, 12.5 or 1,200: a count with at most one decimal.

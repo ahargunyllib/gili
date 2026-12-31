@@ -240,9 +240,9 @@ nonisolated enum PlanNotice: Equatable, Sendable {
     }
 
     /// True when the reset is under 24 hours away, more than half is left, and the window is
-    /// longer than a day. Dollar caps never count.
+    /// longer than a day. Money caps never count, in any currency.
     static func isUseItOrLoseIt(_ limit: PlanLimit, now: Date = .now) -> Bool {
-        guard limit.unit != .dollars, let percent = limit.percent, let resetsAt = limit.resetsAt, let window = limit.window else { return false }
+        guard !limit.unit.isMoney, let percent = limit.percent, let resetsAt = limit.resetsAt, let window = limit.window else { return false }
         let untilReset = resetsAt.timeIntervalSince(now)
         return window > loseItWithin && untilReset > 0 && untilReset < loseItWithin && 100 - percent > loseItLeft
     }

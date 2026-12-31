@@ -615,7 +615,8 @@ final class AIUsageService {
 }
 
 extension AIUsageService {
-    /// Made-up usage for render mode: a month of T3 Code, the Claude windows and a Codex card.
+    /// Made-up usage for render mode: a month of T3 Code, the Claude windows with Fable and
+    /// extra usage, and a Codex card.
     /// The priority groups get one of each: the Claude 5-hour runs out, the Codex weekly is use
     /// it or lose it, the Anthropic key is refused, and the rest is all clear.
     func loadSample() {
@@ -640,6 +641,8 @@ extension AIUsageService {
             limits: [
                 PlanLimit(id: LimitID("claude", "five_hour"), title: "5-hour session", percent: 82, resetsAt: .now.addingTimeInterval(2.5 * 3600.0), window: 5 * 3600),
                 PlanLimit(id: LimitID("claude", "seven_day"), title: "Weekly", percent: 48, resetsAt: .now.addingTimeInterval(3 * 86_400.0), window: 7 * 86_400),
+                PlanLimit(id: LimitID("claude", "fable"), title: "Weekly Fable", percent: 35, resetsAt: .now.addingTimeInterval(3 * 86_400.0), window: 7 * 86_400),
+                PlanLimit(id: LimitID("claude", ClaudeLimits.extraKey), title: "Extra usage", unit: .dollars, used: 12.34, cap: 50, resetsAt: nil, window: nil),
             ],
             fetchedAt: .now
         ))
