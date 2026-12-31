@@ -23,6 +23,11 @@ final class AIUsageWidget: GiliWidget {
     func start() async { service.start() }
     func stop() { service.stop() }
 
+    var keyCommands: [KeyCommand] {
+        let service = service
+        return [KeyCommand(.command("r"), "Refresh every card") { service.refreshNow() }]
+    }
+
     func page() -> some View { AIUsagePage(service: service) }
     func settings() -> some View { AIUsageSettings(service: service) }
 }

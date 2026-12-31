@@ -34,6 +34,8 @@ nonisolated enum APIFailure: Error, Equatable {
     /// 401 or 403: the key is wrong, revoked, or the wrong kind.
     case rejected
     case rateLimited
+    /// No answer: offline, or the service is down. No added wait.
+    case offline
     case failed(String)
 }
 
@@ -62,7 +64,7 @@ nonisolated enum APIRequest {
             let (data, response) = try await session.data(for: request)
             return (data, (response as? HTTPURLResponse)?.statusCode ?? 0)
         } catch {
-            throw .failed("Offline, or the service didn't answer.")
+            throw .offline
         }
     }
 

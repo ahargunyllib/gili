@@ -45,9 +45,15 @@ struct IslandKeysTests {
         #expect(command(kVK_ANSI_Slash, .shift, "?", editing: true) == nil)
     }
 
+    @Test func otherCommandKeysGoToThePage() {
+        // The window lets ⌘C and ⌘V on to the app when the page has no key for them.
+        #expect(command(kVK_ANSI_R, .command, "r") == .page(.command("r")))
+        #expect(command(kVK_ANSI_C, .command, "c") == .page(.command("c")))
+        #expect(command(kVK_ANSI_V, .command, "v", editing: true) == .page(.command("v")))
+        #expect(KeyCommand.Key.command("r").label == "⌘R")
+    }
+
     @Test func otherShortcutsPassThrough() {
-        #expect(command(kVK_ANSI_C, .command, "c") == nil)
-        #expect(command(kVK_ANSI_V, .command, "v", editing: true) == nil)
         #expect(command(kVK_ANSI_N, [.command, .option], "n") == nil)
         #expect(command(kVK_ANSI_Comma, .command, ",") == .settings)
     }
