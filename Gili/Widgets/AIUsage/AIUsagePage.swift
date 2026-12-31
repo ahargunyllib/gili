@@ -239,7 +239,7 @@ extension EnvironmentValues {
     @Entry var renamingCard: Binding<String?> = .constant(nil)
 }
 
-/// Right-click on a limit: move it in its card, or hide it.
+/// Right-click on a limit: move it in its card, pin it to the island, or hide it.
 private struct LimitMenu: View {
     let limit: PlanLimit
     @Environment(AIUsageService.self) private var service: AIUsageService?
@@ -252,6 +252,8 @@ private struct LimitMenu: View {
                 .disabled(shown.first == limit.id)
             Button("Move Down") { service.moveLimit(limit.id, by: 1) }
                 .disabled(shown.last == limit.id)
+            Divider()
+            IslandPinButton(limit: limit, service: service)
             Divider()
             Button("Hide \(limit.title)") { service.setShowsLimit(false, limit.id) }
         }

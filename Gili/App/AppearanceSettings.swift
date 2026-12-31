@@ -4,6 +4,7 @@ import SwiftUI
 struct AppearanceSettings: View {
     @Bindable var settings: AppSettings
     let island: Island
+    let host: WidgetHost
     @State private var previewTask: Task<Void, Never>?
 
     var body: some View {
@@ -46,6 +47,11 @@ struct AppearanceSettings: View {
                 Picker("When idle", selection: $settings.idleLook) {
                     ForEach(IdleLook.allCases) { Text($0.label).tag($0) }
                 }
+                if settings.idleLook == .aiLimits, let hint = aiLimitsHint {
+                    Text(hint)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
             }
 
             Section {
@@ -61,6 +67,15 @@ struct AppearanceSettings: View {
             }
         }
         .navigationTitle("Appearance")
+    }
+
+    /// What the AI limits look needs before it shows anything, or nil when it's ready.
+    private var aiLimitsHint: String? {
+        guard let ai = host.widget(id: AIUsageWidget.widgetID) as? AIUsageWidget, ai.isEnabled else {
+            return "Turn on the AI widget to show its limits on the island."
+        }
+        guard ai.service.pins.shown(in: ai.service.layout).isEmpty else { return nil }
+        return "Nothing is pinned, so the island stays a plain notch. On the AI page, right-click a limit and choose Show on Island. Up to two show, one on each side of the notch."
     }
 
     private func preview() {

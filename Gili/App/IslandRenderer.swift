@@ -2,8 +2,8 @@ import AppKit
 import SwiftUI
 
 /// Render mode: `Gili --render <folder>` draws every island state into PNG files, then quits.
-/// The states are closed, each peek, each idle look, a pop and each page, then the AI page and an AI
-/// pop as a screen share sees them, with names and money blurred. A card and the priority column
+/// The states are closed, each peek, each idle look, a pop and each page, then the AI page, an AI
+/// pop and the AI limits idle look as a screen share sees them, with names and money blurred. A card and the priority column
 /// are drawn as copy as picture puts them on the pasteboard, plain and private. Widgets show
 /// made-up data from `loadSample()`, and settings come from an empty set, so nothing personal is drawn.
 struct IslandRenderer {
@@ -30,6 +30,7 @@ struct IslandRenderer {
             written.append("\(name).png")
         }
 
+        let ai = host.widgets.lazy.compactMap { $0 as? AIUsageWidget }.first
         let peeks = host.peekCandidates
         island.widgetPeeks = { [] }
         try draw("closed")
@@ -38,7 +39,7 @@ struct IslandRenderer {
             try draw("peek-\(peek.widgetID ?? "task")")
         }
         for look in IdleLook.allCases {
-            guard let idle = look.candidate(geometry: { Self.geometry }) else { continue }
+            guard let idle = look.candidate(geometry: { Self.geometry }, aiLimits: { ai?.islandLimits }) else { continue }
             island.widgetPeeks = { [idle] }
             try draw("idle-\(look.rawValue)")
         }
@@ -55,7 +56,6 @@ struct IslandRenderer {
         island.close()
 
         // Copy as picture: a card and the priority column, as they land on the pasteboard.
-        let ai = host.widgets.lazy.compactMap { $0 as? AIUsageWidget }.first
         func drawPictures(_ suffix: String) throws {
             guard let ai else { return }
             let page = AIUsagePage(service: ai.service)
@@ -78,6 +78,15 @@ struct IslandRenderer {
             try draw("page-\(AIUsageWidget.widgetID)-private")
             try drawPictures("-private")
             island.close()
+        }
+        // The AI limits idle look with a money pin: the dollars blur, the percent stays.
+        if let ai {
+            ai.service.pin(LimitID("claude", ClaudeLimits.extraKey))
+            if let idle = IdleLook.aiLimits.candidate(geometry: { Self.geometry }, aiLimits: { ai.islandLimits }) {
+                island.widgetPeeks = { [idle] }
+                try draw("idle-\(IdleLook.aiLimits.rawValue)-private")
+                island.widgetPeeks = { [] }
+            }
         }
         island.pop(Self.privatePop)
         try draw("pop-private")

@@ -21,6 +21,8 @@ enum PeekPriority {
     static let meetingSoon = 230
     static let prayerCountdown = 200
     static let nowPlaying = 100
+    /// A limit pinned to the island that is Running out. Below Now Playing, above markets.
+    static let aiRunningOut = 75
     /// Pinned market symbols, only when turned on. Below everything in PRODUCT.md's list.
     static let markets = 50
     /// The idle look from Settings › Appearance. Anything live wins over it.
@@ -129,6 +131,12 @@ final class Island {
     /// Tabs whose pages blur names and money while the screen is shared, like the AI page with
     /// privacy mode on. The widget keeps this up to date with its setting.
     @ObservationIgnored var privateTabs: Set<String> = [] {
+        didSet { watchCapture() }
+    }
+
+    /// True while the closed island may show money, like a pinned AI limit in dollars with
+    /// privacy mode on. The widget keeps this up to date, so the screen is checked then too.
+    @ObservationIgnored var privatePeek = false {
         didSet { watchCapture() }
     }
 
@@ -304,10 +312,11 @@ final class Island {
 
     // MARK: Screen capture
 
-    /// True while something private shows: the open island on a private tab, or a pop with a
-    /// private detail.
+    /// True while something private shows: the open island on a private tab, a pop with a
+    /// private detail, or the closed island with a private peek.
     var showsPrivate: Bool {
         (isOpen && selectedTab.map(privateTabs.contains) == true) || currentPop?.detailIsPrivate == true
+            || (!isOpen && privatePeek)
     }
 
     /// Checks the screen now and every 2 seconds while something private shows, and stops

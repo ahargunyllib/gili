@@ -54,7 +54,17 @@ final class AIUsageService {
     }
     /// Hidden cards and limits, the card and limit order, and card names. Saved on every change.
     private(set) var layout: UsageLayout {
-        didSet { storage.encode(layout, for: "layout") }
+        didSet {
+            storage.encode(layout, for: "layout")
+            islandPinsChanged()
+        }
+    }
+    /// The limits I pinned to the island, oldest first. Saved on every change.
+    private(set) var pins: IslandPins {
+        didSet {
+            storage.encode(pins, for: "islandPins")
+            islandPinsChanged()
+        }
     }
     /// The notices for every limit card. All off by default. Its warning and critical levels
     /// are the levels the priority groups use too.
@@ -71,6 +81,7 @@ final class AIUsageService {
         didSet {
             storage.set(privacyMode, for: "privacyMode")
             watchCapture()
+            updatePrivatePeek()
         }
     }
 
@@ -156,6 +167,7 @@ final class AIUsageService {
         keyAccounts = storage.decoded([String: [String]].self, for: "keyAccounts") ?? [:]
         merged = storage.decoded(Set<String>.self, for: "merged") ?? []
         privacyMode = storage.bool("privacyMode", default: true)
+        pins = storage.decoded(IslandPins.self, for: "islandPins") ?? IslandPins()
         for provider in providers {
             if let cached = LegacyUsageCache.loadPlan("plan.\(provider.id)", provider: provider.id, from: storage) {
                 plans[provider.id] = .ready(cached)
@@ -163,6 +175,7 @@ final class AIUsageService {
         }
         findSetUpPlans()
         watchCapture()
+        updatePrivatePeek()
     }
 
     /// The island checks for a screen share while the AI page shows, only with privacy mode on.
@@ -390,11 +403,17 @@ final class AIUsageService {
         }
     }
 
-    /// While a notice is on, the plans are read every 10 minutes, page open or not.
+    /// True when the plans are read every 10 minutes, page open or not: a notice is on, or a
+    /// tool card's limit is pinned to the island. Claude keeps its own poll either way.
+    var readsInBackground: Bool {
+        notices.anyOn || pins.needsBackgroundReads(layout: layout)
+    }
+
+    /// While the plans read in the background, they are read every 10 minutes, page open or not.
     private func restartNoticePoller() {
         noticePoller?.cancel()
         noticePoller = nil
-        guard notices.anyOn, !pollers.isEmpty else { return }
+        guard readsInBackground, !pollers.isEmpty else { return }
         noticePoller = Task { [weak self] in
             while !Task.isCancelled {
                 await Presence.shared.sleep(for: .seconds(Self.noticeInterval))
@@ -522,6 +541,60 @@ final class AIUsageService {
             pop.detailIsPrivate = pop.detailIsPrivate && privacyMode
             island.pop(pop)
         }
+    }
+
+    // MARK: Island
+
+    /// True when a limit is pinned to the island.
+    func isPinned(_ id: LimitID) -> Bool { pins.contains(id) }
+
+    /// True when a limit can be pinned: it isn't hidden.
+    func canPin(_ id: LimitID) -> Bool { IslandPins.canPin(id, layout: layout) }
+
+    /// Pins a limit to the island. With both places taken, it replaces the oldest.
+    func pin(_ id: LimitID) { pins.pin(id, layout: layout) }
+
+    func unpin(_ id: LimitID) { pins.unpin(id) }
+
+    /// The name of the pin that pinning `id` would replace, like "Claude 5-hour session".
+    func pinReplaced(by id: LimitID) -> String? {
+        guard canPin(id), let old = pins.replaced(by: id, layout: layout) else { return nil }
+        let title = reading(of: old.card)?.limits.first { $0.id == old }?.title ?? old.key
+        return "\(name(of: old.card)) \(title)"
+    }
+
+    /// The pins that show on the island, with their latest readings.
+    func pinnedLimits(now: Date = .now) -> [PinnedLimit] {
+        IslandPins.limits(pins.shown(in: layout), reading: reading(of:), warningLevel: notices.warningLevel, now: now)
+    }
+
+    /// The AI limits idle look: every pin, or nil with nothing pinned.
+    var islandLimits: PeekContent? {
+        IslandLimitsView.content(pinnedLimits(), amount: display.amount, blurs: blursPrivate)
+    }
+
+    /// The peek: the pins, while one of them is Running out.
+    var runningOutPeek: PeekContent? {
+        let limits = pinnedLimits()
+        guard IslandPins.peeks(limits) else { return nil }
+        return IslandLimitsView.content(limits, amount: display.amount, blurs: blursPrivate)
+    }
+
+    /// Pins or hidden limits changed: read in the background only while it's needed, and
+    /// watch for a screen share while a pin may show money.
+    private func islandPinsChanged() {
+        if readsInBackground != (noticePoller != nil) { restartNoticePoller() }
+        updatePrivatePeek()
+    }
+
+    /// The closed island may show money while privacy mode is on and a shown pin is money, or
+    /// has no reading yet to tell. A limit keeps its unit, so this is checked only on a change.
+    private func updatePrivatePeek() {
+        let money = pins.shown(in: layout).contains { id in
+            guard let limit = reading(of: id.card)?.limits.first(where: { $0.id == id }) else { return true }
+            return limit.isPrivate
+        }
+        island.privatePeek = privacyMode && money
     }
 
     // MARK: Layout
@@ -1116,6 +1189,7 @@ extension AIUsageService {
     /// refused key and its **Type key** button.
     /// The priority groups get one of each: the Claude 5-hour runs out, the Codex weekly is use
     /// it or lose it, the Anthropic and MiniMax keys are refused, and the rest is all clear.
+    /// The Claude 5-hour and the Codex weekly are pinned to the island.
     func loadSample() {
         showsSample = true
         let calendar = Calendar.current
@@ -1233,6 +1307,8 @@ extension AIUsageService {
             fetchedAt: .now
         ))
         plans["minimax"] = .unavailable(PlanHTTP.keyRefused)
+        // Two limits on the island: the Claude 5-hour runs out, so it peeks too.
+        pins = IslandPins([LimitID("claude", "five_hour"), LimitID("codex", "secondary_window")])
     }
 }
 
