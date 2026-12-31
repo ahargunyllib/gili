@@ -15,7 +15,8 @@ struct ClaudeLimitsTests {
         #expect(limits[0].percent == 42)
         #expect(limits[0].unit == .percent)
         #expect(limits[0].resetsAt == ISO8601DateFormatter().date(from: "2026-12-12T07:00:00Z")?.addingTimeInterval(0.123456))
-        #expect(limits.map(\.window) == [5 * 3600.0, 7 * 86400.0])
+        let windows: [TimeInterval?] = [18_000, 604_800]
+        #expect(limits.map(\.window) == windows)
         #expect(limits[1].title == "Weekly")
     }
 
@@ -88,7 +89,8 @@ struct ClaudeLimitsTests {
         #expect(usage.limits.map(\.id.description) == ["claude.five_hour", "claude.seven_day_opus"])
         #expect(usage.limits.map(\.percent) == [34, 9])
         #expect(usage.limits[0].resetsAt == Date(timeIntervalSinceReferenceDate: 800_000_000))
-        #expect(usage.limits.map(\.window) == [5 * 3600.0, 7 * 86400.0])
+        let windows: [TimeInterval?] = [18_000, 604_800]
+        #expect(usage.limits.map(\.window) == windows)
         #expect(usage.fetchedAt == Date(timeIntervalSinceReferenceDate: 800_000_000))
     }
 }
