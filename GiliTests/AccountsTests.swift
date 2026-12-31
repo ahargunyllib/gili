@@ -341,6 +341,12 @@ struct AccountsTests {
         #expect(!ZaiPlan().readsHomes)
     }
 
+    @Test func aFolderHashOfOnlyDigitsIsNotATypedKeyNumber() throws {
+        let service = AIUsageService(storage: try storage(), island: Island(), t3URL: URL(filePath: "/nonexistent"), providers: [])
+        #expect(service.defaultName(of: "home@81950861") == "home 1")
+        #expect(service.defaultName(of: "home@2") == "home 2")
+    }
+
     @Test func codexNamesTheAccountFromItsIDToken() {
         // {"email":"work@example.com"}, base64url without padding.
         let auth = #"{"tokens":{"access_token":"t","id_token":"e30.eyJlbWFpbCI6IndvcmtAZXhhbXBsZS5jb20ifQ.sig"}}"#

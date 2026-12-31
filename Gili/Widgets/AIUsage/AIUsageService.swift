@@ -558,7 +558,8 @@ final class AIUsageService {
         default: providers.first { $0.id == provider }?.title ?? provider
         }
         guard let account, account != LimitID.merged else { return title }
-        if let number = Int(account) { return "\(title) \(number)" }
+        // A typed key's number is short; a folder's 8-digit hash can be all digits too.
+        if account.count < 8, let number = Int(account) { return "\(title) \(number)" }
         let cards = accountCards(provider)
         return "\(title) \((cards.firstIndex(of: card) ?? cards.count) + 1)"
     }
