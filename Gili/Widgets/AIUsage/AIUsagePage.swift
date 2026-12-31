@@ -1,8 +1,9 @@
 import SwiftUI
 
 /// The AI tab: the priority groups first, then a column per card, in my order. T3 Code is
-/// the wide one, and the small OpenRouter and Anthropic cards share a row under the limit
-/// card before them. With priority groups or tool cards, the row scrolls sideways.
+/// the wide one, and the small Anthropic card sits under the limit card before it, unless
+/// that card is too full to share its column. With priority groups or tool cards, the row
+/// scrolls sideways.
 /// Right-click a card or a limit to move, rename or hide it.
 ///
 /// The priority groups are a leading column, not a strip on top: the island is short, and
@@ -18,7 +19,7 @@ struct AIUsagePage: View {
     private typealias Card = AIUsageService.Card
 
     var body: some View {
-        let columns = UsageColumn.columns(service.shownCards, small: Card.small) { $0 != Card.t3 }
+        let columns = UsageColumn.columns(service.shownCards, small: Card.small, sharesColumn: Card.sharesColumn)
         // The board's groups only change with the readings, so it can be built once here;
         // the column builds it again every minute for the pace.
         let showsPriority = !service.priority().isEmpty
@@ -85,7 +86,9 @@ struct AIUsagePage: View {
         switch column.main {
         case Card.t3: flexible ? nil : 330
         case Card.claude, nil: 236
-        // A tool card with history rows needs room for three figures side by side.
+        // A card with history rows needs room for its figures side by side: three for a
+        // tool, five for OpenRouter.
+        case let card? where (service.reading(of: card)?.history.count ?? 0) > 3: 380
         case let card? where service.reading(of: card)?.history.isEmpty == false: 236
         default: 200
         }
@@ -100,8 +103,15 @@ struct AIUsagePage: View {
             case Card.claude:
                 ClaudeCard(card: id, name: name, state: service.shown(service.claude, card: id), note: service.claudeNote)
             case Card.openRouter:
-                BalanceCard(card: id, title: name, state: service.shown(service.openRouter, card: id), note: service.openRouterNote,
-                            figure: { $0.balances.first.map(BalanceCard.Figure.balance) })
+                PlanCard(
+                    card: id,
+                    name: name,
+                    state: service.shown(service.openRouter, card: id),
+                    note: service.openRouterNote,
+                    signIn: nil,
+                    historyNote: AIUsageService.openRouterHistoryNote,
+                    refresh: AIUsageService.keyedInterval
+                )
             case Card.anthropic:
                 // Spend has no cap, so it shows as spend, never used or left.
                 BalanceCard(card: id, title: name, state: service.shown(service.anthropic, card: id), note: service.anthropicNote,
@@ -198,8 +208,8 @@ private struct RenameField: View {
 
 // MARK: Coding tool plans
 
-/// One coding tool's plan: its first two limits as bars with their resets, the rest as short
-/// lines, then credits or balance left, and history rows to click for details.
+/// One coding tool's plan, or OpenRouter: its first two limits as bars with their resets, the
+/// rest as short lines, then credits or balance left, and history rows to click for details.
 struct PlanCard: View {
     let card: String
     /// The tool's name, or the one I gave the card.
@@ -209,6 +219,8 @@ struct PlanCard: View {
     /// Set when the tool needs a sign-in. The button runs the tool's own login.
     let signIn: (() -> Void)?
     var historyNote: String?
+    /// How often the card reads, for the stale clock.
+    var refresh: TimeInterval = AIUsageService.pageInterval
 
     private var fullTitle: String {
         guard let plan = state.value?.plan else { return name }
@@ -216,7 +228,7 @@ struct PlanCard: View {
     }
 
     var body: some View {
-        UsageCard(card: card, title: fullTitle, state: state, updated: \.fetchedAt, refresh: AIUsageService.pageInterval) { usage in
+        UsageCard(card: card, title: fullTitle, state: state, updated: \.fetchedAt, refresh: refresh) { usage in
             // When everything doesn't fit, each reset moves beside its bar, as on the Claude card.
             ViewThatFits(in: .vertical) {
                 content(usage, compact: false)
@@ -242,7 +254,7 @@ struct PlanCard: View {
             ForEach(usage.limits.dropFirst(2)) { limit in
                 ModelLimit(limit: limit, wide: true)
             }
-            if usage.limits.isEmpty {
+            if usage.limits.isEmpty && usage.balances.isEmpty && usage.history.isEmpty {
                 Text("No limits to show")
                     .font(.caption)
                     .foregroundStyle(.secondary)
@@ -670,7 +682,7 @@ func amountHelp(_ display: UsageDisplay) -> String {
 
 // MARK: Balances
 
-/// A small card with one dollar figure, for OpenRouter and Anthropic.
+/// A small card with one dollar figure, for Anthropic.
 private struct BalanceCard: View {
     /// What the card shows: a balance, which can switch to used, or spend, which can't.
     enum Figure {

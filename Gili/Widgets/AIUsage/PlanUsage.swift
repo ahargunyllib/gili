@@ -138,7 +138,8 @@ nonisolated struct PlanBalance: Codable, Equatable, Identifiable, Sendable {
 /// Spend and tokens over one period, like today or the last 30 days. Clicking one shows
 /// its details: cost, tokens and the top models.
 nonisolated struct UsageHistoryRow: Codable, Equatable, Identifiable, Sendable {
-    enum Period: String, Codable, Sendable {
+    /// In the order the cards show them.
+    enum Period: String, CaseIterable, Codable, Sendable {
         case today, yesterday, thisWeek, thisMonth, last30Days
 
         /// "Today", "Yesterday", "This week", "This month" or "30 days".

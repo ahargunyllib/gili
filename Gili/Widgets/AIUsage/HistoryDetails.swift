@@ -37,6 +37,7 @@ struct HistoryStrip: View {
                             .font(.caption2)
                             .foregroundStyle(.secondary)
                             .lineLimit(1)
+                            .minimumScaleFactor(0.8)
                     }
                     .padding(.horizontal, 6)
                     .padding(.vertical, 2)
