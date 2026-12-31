@@ -16,6 +16,18 @@ struct AnthropicSpendTests {
         #expect(spend.through == ISO8601DateFormatter().date(from: "2026-12-03T00:00:00Z"))
     }
 
+    @Test func mapsToThisMonthsHistoryRow() throws {
+        let spend = AnthropicSpend(monthUsd: 12, through: Date(timeIntervalSince1970: 3), fetchedAt: Date(timeIntervalSince1970: 7))
+        let usage = spend.usage
+        #expect(usage.history == [UsageHistoryRow(period: .thisMonth, cost: 12, through: Date(timeIntervalSince1970: 3))])
+        #expect(usage.history(.thisMonth)?.cost == 12)
+        #expect(usage.history(.today) == nil)
+        // Spend has no cap and no reset, so it is no limit, and it never pops.
+        #expect(usage.limits.isEmpty)
+        #expect(usage.balances.isEmpty)
+        #expect(usage.fetchedAt == Date(timeIntervalSince1970: 7))
+    }
+
     @Test func emptyMonthIsZero() throws {
         let spend = try #require(AnthropicSpend.parse(Data(#"{"data":[],"has_more":false}"#.utf8), fetchedAt: .now))
         #expect(spend.monthUsd == 0)

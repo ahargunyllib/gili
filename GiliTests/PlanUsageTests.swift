@@ -17,14 +17,24 @@ struct PlanUsageTests {
         #expect(usage.limits.map(\.percent) == [18, 42.5])
         #expect(usage.limits[0].resetsAt == Date(timeIntervalSince1970: 1799303334))
         #expect(usage.limits[1].resetsAt == now.addingTimeInterval(86400))
-        #expect(usage.balance == PlanBalance(amount: 12.5, isDollars: false))
+        #expect(usage.balances == [PlanBalance(id: LimitID("codex", "credits"), amount: 12.5, unit: .count("credits"))])
+        #expect(usage.balances.first?.label.hasSuffix(" credits") == true)
+    }
+
+    @Test func codexLimitsHaveStableIdsAndWindows() throws {
+        let json = #"{"rate_limit":{"primary_window":{"used_percent":18,"limit_window_seconds":18000},"secondary_window":{"used_percent":40,"limit_window_seconds":604800}}}"#
+        let usage = try CodexPlan.parse(Data(json.utf8))
+        #expect(usage.limits.map(\.id.description) == ["codex.primary_window", "codex.secondary_window"])
+        #expect(usage.limits.map(\.window) == [18000, 604800])
+        #expect(usage.limits.allSatisfy { $0.unit == .percent && $0.cap == nil })
+        #expect(usage.history.isEmpty)
     }
 
     @Test func codexWithoutCreditsOrSecondWindow() throws {
         let json = #"{"plan_type":"free","rate_limit":{"primary_window":{"used_percent":3,"limit_window_seconds":2592000,"reset_at":1}},"credits":{"has_credits":false,"balance":null}}"#
         let usage = try CodexPlan.parse(Data(json.utf8))
         #expect(usage.limits.map(\.title) == ["Monthly"])
-        #expect(usage.balance == nil)
+        #expect(usage.balances.isEmpty)
     }
 
     @Test func readsCodexCredentials() {
@@ -69,16 +79,50 @@ struct PlanUsageTests {
         #expect(usage.limits.map(\.title) == ["Gemini 3 Pro"])
         #expect(usage.limits.first?.percent == 75)
         #expect(usage.limits.first?.resetsAt != nil)
+        #expect(usage.limits.first?.id.description == "antigravity.Gemini 3 Pro")
+        #expect(usage.limits.first?.window == nil)
+    }
+
+    // MARK: Shared model
+
+    @Test func percentIsUsedOverCap() {
+        let id = LimitID("x", "y")
+        #expect(PlanLimit(id: id, title: "A", percent: 42.5).percent == 42.5)
+        #expect(PlanLimit(id: id, title: "Extra", unit: .dollars, used: 25, cap: 100, resetsAt: nil, window: nil).percent == 25)
+        #expect(PlanLimit(id: id, title: "Spend", unit: .dollars, used: 25, cap: nil, resetsAt: nil, window: nil).percent == nil)
+        #expect(PlanLimit(id: id, title: "Credits", unit: .count("credits"), used: 3, cap: 0, resetsAt: nil, window: nil).percent == nil)
+    }
+
+    @Test func limitIdsReadProviderDotKey() {
+        #expect(LimitID("claude", "five_hour").description == "claude.five_hour")
+        #expect(LimitID("claude", "five_hour") == LimitID("claude", "five_hour"))
+        #expect(LimitID("claude", "five_hour") != LimitID("codex", "five_hour"))
+    }
+
+    @Test func usageSurvivesSaving() throws {
+        let usage = PlanUsage(
+            plan: "Plus",
+            limits: [PlanLimit(id: LimitID("codex", "primary_window"), title: "5-hour", percent: 18, resetsAt: Date(timeIntervalSince1970: 5), window: 18000)],
+            balances: [PlanBalance(id: LimitID("codex", "credits"), amount: 2, unit: .count("credits"))],
+            history: [UsageHistoryRow(period: .thisMonth, cost: 4.5, tokens: 1200)],
+            fetchedAt: Date(timeIntervalSince1970: 10)
+        )
+        let again = try JSONDecoder().decode(PlanUsage.self, from: JSONEncoder().encode(usage))
+        #expect(again == usage)
     }
 
     // MARK: Notices
 
     private func limit(_ percent: Double, id: String = "week") -> PlanLimit {
-        PlanLimit(id: id, title: "Weekly", percent: percent)
+        PlanLimit(id: LimitID("tool", id), title: "Weekly", percent: percent)
+    }
+
+    private func read(_ limits: [PlanLimit] = [], _ balances: [PlanBalance] = []) -> PlanUsage {
+        PlanUsage(plan: nil, limits: limits, balances: balances, fetchedAt: .now)
     }
 
     @Test func noticesAreOffByDefault() {
-        let notices = PlanNotice.notices(from: ([limit(70)], nil), to: ([limit(100)], nil), settings: PlanNoticeSettings())
+        let notices = PlanNotice.notices(from: read([limit(70)]), to: read([limit(100)]), settings: PlanNoticeSettings())
         #expect(notices.isEmpty)
     }
 
@@ -86,9 +130,9 @@ struct PlanUsageTests {
         var settings = PlanNoticeSettings()
         settings.nearlyUsed = true
         settings.threshold = 80
-        #expect(PlanNotice.notices(from: ([limit(79)], nil), to: ([limit(81)], nil), settings: settings) == [.nearlyUsed(limit: "Weekly", percent: 81)])
-        #expect(PlanNotice.notices(from: ([limit(81)], nil), to: ([limit(85)], nil), settings: settings).isEmpty)
-        #expect(PlanNotice.notices(from: nil, to: ([limit(90)], nil), settings: settings).isEmpty)
+        #expect(PlanNotice.notices(from: read([limit(79)]), to: read([limit(81)]), settings: settings) == [.nearlyUsed(limit: "Weekly", percent: 81)])
+        #expect(PlanNotice.notices(from: read([limit(81)]), to: read([limit(85)]), settings: settings).isEmpty)
+        #expect(PlanNotice.notices(from: nil, to: read([limit(90)]), settings: settings).isEmpty)
     }
 
     @Test func ranOutAndBack() {
@@ -97,18 +141,32 @@ struct PlanUsageTests {
         settings.ranOut = true
         settings.backAfterReset = true
         // Running out wins over "nearly used" on a jump past both lines.
-        #expect(PlanNotice.notices(from: ([limit(50)], nil), to: ([limit(100)], nil), settings: settings) == [.ranOut(limit: "Weekly")])
-        #expect(PlanNotice.notices(from: ([limit(100)], nil), to: ([limit(0)], nil), settings: settings) == [.back(limit: "Weekly")])
+        #expect(PlanNotice.notices(from: read([limit(50)]), to: read([limit(100)]), settings: settings) == [.ranOut(limit: "Weekly")])
+        #expect(PlanNotice.notices(from: read([limit(100)]), to: read([limit(0)]), settings: settings) == [.back(limit: "Weekly")])
     }
 
     @Test func lowBalanceOnlyForDollars() {
         var settings = PlanNoticeSettings()
         settings.lowBalance = true
-        let dollars = { PlanBalance(amount: $0, isDollars: true) }
-        #expect(PlanNotice.notices(from: ([], dollars(1.5)), to: ([], dollars(0.8)), settings: settings) == [.lowBalance(amount: 0.8)])
-        #expect(PlanNotice.notices(from: ([], dollars(0.8)), to: ([], dollars(0.5)), settings: settings).isEmpty)
-        let credits = PlanBalance(amount: 0.5, isDollars: false)
-        #expect(PlanNotice.notices(from: ([], PlanBalance(amount: 3, isDollars: false)), to: ([], credits), settings: settings).isEmpty)
+        let dollars = { PlanBalance(id: LimitID("openrouter", "balance"), amount: $0, unit: .dollars) }
+        #expect(PlanNotice.notices(from: read([], [dollars(1.5)]), to: read([], [dollars(0.8)]), settings: settings) == [.lowBalance(amount: 0.8)])
+        #expect(PlanNotice.notices(from: read([], [dollars(0.8)]), to: read([], [dollars(0.5)]), settings: settings).isEmpty)
+        let credits = { PlanBalance(id: LimitID("codex", "credits"), amount: $0, unit: .count("credits")) }
+        #expect(PlanNotice.notices(from: read([], [credits(3)]), to: read([], [credits(0.5)]), settings: settings).isEmpty)
+    }
+
+    @Test func limitsWithoutAPercentNeverPop() {
+        var settings = PlanNoticeSettings()
+        settings.ranOut = true
+        let spend = { PlanLimit(id: LimitID("x", "spend"), title: "Spend", unit: .dollars, used: $0, cap: nil, resetsAt: nil, window: nil) }
+        #expect(PlanNotice.notices(from: read([spend(50)]), to: read([spend(500)]), settings: settings).isEmpty)
+    }
+
+    @Test func noticesMatchLimitsById() {
+        var settings = PlanNoticeSettings()
+        settings.ranOut = true
+        // A limit the old read didn't have never pops, even at 100%.
+        #expect(PlanNotice.notices(from: read([limit(50, id: "a")]), to: read([limit(100, id: "b")]), settings: settings).isEmpty)
     }
 
     @Test func noticeSettingsAreSaved() throws {

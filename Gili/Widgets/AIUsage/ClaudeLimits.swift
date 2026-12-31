@@ -5,45 +5,29 @@ import Foundation
 /// Gili reads Claude Code's OAuth token from the Keychain item `Claude Code-credentials`,
 /// through `/usr/bin/security` so there is no prompt, and asks `GET https://api.anthropic.com/api/oauth/usage` for the usage windows.
 /// The endpoint is undocumented. Gili never refreshes or rewrites the token.
-nonisolated struct ClaudeLimits: Codable, Equatable, Sendable {
-    struct Window: Codable, Equatable, Identifiable, Sendable {
-        /// The API's key, like `five_hour` or `seven_day`.
-        var id: String
-        var title: String
-        /// From 0 to 100.
-        var percent: Double
-        var resetsAt: Date?
+nonisolated enum ClaudeLimits {
+    /// The provider part of every Claude limit id, like `claude.five_hour`.
+    static let provider = "claude"
 
-        /// "Opus" for "Weekly Opus": the per-model windows share a line.
-        var shortTitle: String {
-            title.hasPrefix("Weekly ") ? String(title.dropFirst("Weekly ".count)) : title
-        }
-    }
-
-    var windows: [Window]
-    /// The plan, like "Max 20×", read from Claude Code's credentials. Nil when unknown.
-    var plan: String?
-    var fetchedAt: Date
-
-    /// The windows Gili shows, in order, with their titles.
-    static let knownWindows: [(key: String, title: String)] = [
-        ("five_hour", "5-hour session"),
-        ("seven_day", "Weekly"),
-        ("seven_day_opus", "Weekly Opus"),
-        ("seven_day_sonnet", "Weekly Sonnet"),
+    /// The windows Gili shows, in order, with their titles and lengths.
+    static let knownWindows: [(key: String, title: String, window: TimeInterval)] = [
+        ("five_hour", "5-hour session", 5 * 3600),
+        ("seven_day", "Weekly", 7 * 86400),
+        ("seven_day_opus", "Weekly Opus", 7 * 86400),
+        ("seven_day_sonnet", "Weekly Sonnet", 7 * 86400),
     ]
 
-    /// Parses the usage response. Windows that are missing or null are left out.
+    /// Parses the usage response into percent limits. Windows that are missing or null are left out.
     /// `utilization` is a percentage from 0 to 100.
-    static func parseWindows(_ data: Data) -> [Window]? {
+    static func parseLimits(_ data: Data) -> [PlanLimit]? {
         guard let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return nil }
-        let windows = knownWindows.compactMap { key, title -> Window? in
+        let limits = knownWindows.compactMap { key, title, window -> PlanLimit? in
             guard let block = object[key] as? [String: Any],
                   let utilization = (block["utilization"] as? NSNumber)?.doubleValue else { return nil }
             let resetsAt = (block["resets_at"] as? String).flatMap(parseDate)
-            return Window(id: key, title: title, percent: max(0, utilization), resetsAt: resetsAt)
+            return PlanLimit(id: LimitID(provider, key), title: title, percent: max(0, utilization), resetsAt: resetsAt, window: window)
         }
-        return windows.isEmpty ? nil : windows
+        return limits.isEmpty ? nil : limits
     }
 
     static func parseDate(_ text: String) -> Date? {
@@ -104,7 +88,7 @@ nonisolated struct ClaudeLimitsClient: Sendable {
 
     var session: URLSession = .shared
 
-    func fetch(_ credentials: ClaudeCredentials, now: Date = .now) async throws(Failure) -> ClaudeLimits {
+    func fetch(_ credentials: ClaudeCredentials, now: Date = .now) async throws(Failure) -> PlanUsage {
         if let expiresAt = credentials.expiresAt, expiresAt <= now { throw .expired }
         var request = URLRequest(url: URL(string: "https://api.anthropic.com/api/oauth/usage")!)
         request.setValue("Bearer \(credentials.accessToken)", forHTTPHeaderField: "Authorization")
@@ -122,8 +106,8 @@ nonisolated struct ClaudeLimitsClient: Sendable {
         let status = (response as? HTTPURLResponse)?.statusCode ?? 0
         switch status {
         case 200:
-            guard let windows = ClaudeLimits.parseWindows(data) else { throw .failed("The usage format changed.") }
-            return ClaudeLimits(windows: windows, plan: credentials.plan, fetchedAt: now)
+            guard let limits = ClaudeLimits.parseLimits(data) else { throw .failed("The usage format changed.") }
+            return PlanUsage(plan: credentials.plan, limits: limits, fetchedAt: now)
         case 401, 403:
             throw .expired
         case 429:

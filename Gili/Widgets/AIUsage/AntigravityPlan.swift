@@ -73,13 +73,13 @@ nonisolated struct AntigravityPlan: PlanProvider {
                   let quota = model["quotaInfo"] as? [String: Any] else { return nil }
             let remaining = PlanHTTP.number(quota["remainingFraction"]) ?? 0
             return PlanLimit(
-                id: label,
+                id: LimitID("antigravity", label),
                 title: label,
                 percent: min(max((1 - remaining) * 100, 0), 100),
                 resetsAt: (quota["resetTime"] as? String).flatMap(iso.date(from:))
             )
         }
-        return PlanUsage(plan: plan, limits: limits, balance: nil, fetchedAt: now)
+        return PlanUsage(plan: plan, limits: limits, fetchedAt: now)
     }
 }
 

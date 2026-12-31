@@ -16,6 +16,16 @@ nonisolated struct OpenRouterCredits: Codable, Equatable, Sendable {
               let usage = (body["total_usage"] as? NSNumber)?.doubleValue else { return nil }
         return OpenRouterCredits(totalCredits: credits, totalUsage: usage, fetchedAt: fetchedAt)
     }
+
+    /// The card's reading: one dollar balance, `openrouter.balance`.
+    var usage: PlanUsage {
+        PlanUsage(
+            plan: nil,
+            limits: [],
+            balances: [PlanBalance(id: LimitID("openrouter", "balance"), amount: balance, unit: .dollars)],
+            fetchedAt: fetchedAt
+        )
+    }
 }
 
 /// Why a keyed API card has no fresh value.
@@ -34,14 +44,14 @@ nonisolated struct OpenRouterClient: Sendable {
 
     var session: URLSession = .shared
 
-    func fetch(key: String, now: Date = .now) async throws(APIFailure) -> OpenRouterCredits {
+    func fetch(key: String, now: Date = .now) async throws(APIFailure) -> PlanUsage {
         var request = URLRequest(url: URL(string: "https://openrouter.ai/api/v1/credits")!)
         request.setValue("Bearer \(key)", forHTTPHeaderField: "Authorization")
         request.timeoutInterval = 20
         let (data, status) = try await APIRequest.send(request, session: session)
         guard status == 200 else { throw APIRequest.failure(status: status, service: "OpenRouter") }
         guard let credits = OpenRouterCredits.parse(data, fetchedAt: now) else { throw .failed("The OpenRouter format changed.") }
-        return credits
+        return credits.usage
     }
 }
 

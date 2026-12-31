@@ -42,9 +42,9 @@ struct AIUsagePage: View {
                 ClaudeCard(state: service.claude, note: service.claudeNote)
                 HStack(spacing: 10) {
                     BalanceCard(title: "OpenRouter", label: "left", state: service.openRouter, note: service.openRouterNote,
-                                updated: \.fetchedAt, amount: \.balance)
+                                amount: { $0.balances.first?.amount })
                     BalanceCard(title: "Anthropic", label: Date.now.formatted(.dateTime.month(.abbreviated)), state: service.anthropic, note: service.anthropicNote,
-                                updated: \.fetchedAt, amount: \.monthUsd)
+                                amount: { $0.history(.thisMonth)?.cost })
                 }
                 .frame(height: 84)
             }
@@ -73,14 +73,14 @@ struct PlanCard: View {
         UsageCard(title: fullTitle, state: state, updated: \.fetchedAt) { usage in
             VStack(alignment: .leading, spacing: 7) {
                 ForEach(usage.limits.prefix(3)) { limit in
-                    LimitRow(window: ClaudeLimits.Window(id: limit.id, title: limit.title, percent: limit.percent, resetsAt: limit.resetsAt))
+                    LimitRow(limit: limit)
                 }
                 if usage.limits.isEmpty {
                     Text("No limits to show")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
-                if let balance = usage.balance {
+                ForEach(usage.balances) { balance in
                     Text("\(balance.label) left")
                         .font(.caption.monospacedDigit())
                 }
@@ -221,7 +221,7 @@ private struct Sparkline: View {
 // MARK: Claude plan limits
 
 struct ClaudeCard: View {
-    let state: UsageCardState<ClaudeLimits>
+    let state: UsageCardState<PlanUsage>
     let note: String?
 
     private var title: String {
@@ -230,17 +230,17 @@ struct ClaudeCard: View {
     }
 
     var body: some View {
-        UsageCard(title: title, state: state, updated: \.fetchedAt) { limits in
+        UsageCard(title: title, state: state, updated: \.fetchedAt) { usage in
             VStack(alignment: .leading, spacing: 7) {
-                ForEach(limits.windows.prefix(2)) { window in
-                    LimitRow(window: window)
+                ForEach(usage.limits.prefix(2)) { limit in
+                    LimitRow(limit: limit)
                 }
                 // The per-model weekly windows, on one line to fit the card. Hover for resets.
-                let models = limits.windows.dropFirst(2)
+                let models = usage.limits.dropFirst(2)
                 if !models.isEmpty {
                     HStack(spacing: 10) {
-                        ForEach(models) { window in
-                            ModelLimit(window: window)
+                        ForEach(models) { limit in
+                            ModelLimit(limit: limit)
                         }
                     }
                 }
@@ -264,52 +264,67 @@ private func limitTint(_ percent: Double) -> Color {
     }
 }
 
+/// How much of a limit is used, as shown: "34%", "$3.20 of $10" or "12 credits".
+private func usedText(_ limit: PlanLimit) -> String {
+    switch limit.unit {
+    case .percent:
+        return "\(Int(limit.used.rounded()))%"
+    case .dollars:
+        let used = UsageFormat.usd(limit.used)
+        return limit.cap.map { "\(used) of \(UsageFormat.usd($0))" } ?? used
+    case .count(let noun):
+        let used = limit.used.formatted(.number.precision(.fractionLength(0...1)))
+        return limit.cap.map { "\(used) of \($0.formatted(.number.precision(.fractionLength(0...1)))) \(noun)" } ?? "\(used) \(noun)"
+    }
+}
+
 /// One per-model weekly window, like "● Opus 34%".
 private struct ModelLimit: View {
-    let window: ClaudeLimits.Window
+    let limit: PlanLimit
 
     var body: some View {
         HStack(spacing: 4) {
             Circle()
-                .fill(limitTint(window.percent))
+                .fill(limitTint(limit.percent ?? 0))
                 .frame(width: 6, height: 6)
-            Text(window.shortTitle)
+            Text(limit.shortTitle)
                 .foregroundStyle(.secondary)
-            Text("\(Int(window.percent.rounded()))%")
+            Text(usedText(limit))
                 .monospacedDigit()
                 .fontWeight(.semibold)
         }
         .font(.caption2)
-        .help(window.resetsAt.map { "\(window.title) resets \(UsageFormat.reset($0))" } ?? window.title)
+        .help(limit.resetsAt.map { "\(limit.title) resets \(UsageFormat.reset($0))" } ?? limit.title)
     }
 }
 
 private struct LimitRow: View {
-    let window: ClaudeLimits.Window
-
-    private var tint: Color { limitTint(window.percent) }
+    let limit: PlanLimit
 
     var body: some View {
         VStack(alignment: .leading, spacing: 3) {
             HStack(alignment: .firstTextBaseline) {
-                Text(window.title)
+                Text(limit.title)
                 Spacer()
-                Text("\(Int(window.percent.rounded()))%")
+                Text(usedText(limit))
                     .monospacedDigit()
                     .fontWeight(.semibold)
             }
             .font(.caption)
-            GeometryReader { proxy in
-                Capsule()
-                    .fill(.white.opacity(0.15))
-                    .overlay(alignment: .leading) {
-                        Capsule()
-                            .fill(tint)
-                            .frame(width: max(4, proxy.size.width * min(window.percent, 100) / 100))
-                    }
+            // A limit with no cap has nothing to fill, so it shows no bar.
+            if let percent = limit.percent {
+                GeometryReader { proxy in
+                    Capsule()
+                        .fill(.white.opacity(0.15))
+                        .overlay(alignment: .leading) {
+                            Capsule()
+                                .fill(limitTint(percent))
+                                .frame(width: max(4, proxy.size.width * min(percent, 100) / 100))
+                        }
+                }
+                .frame(height: 5)
             }
-            .frame(height: 5)
-            if let resetsAt = window.resetsAt {
+            if let resetsAt = limit.resetsAt {
                 Text("Resets \(UsageFormat.reset(resetsAt))")
                     .font(.caption2)
                     .foregroundStyle(.secondary)
@@ -321,29 +336,27 @@ private struct LimitRow: View {
 // MARK: Balances
 
 /// A small card with one dollar figure, for OpenRouter and Anthropic.
-private struct BalanceCard<Value: Equatable>: View {
+private struct BalanceCard: View {
     let title: String
     let label: String
-    let state: UsageCardState<Value>
+    let state: UsageCardState<PlanUsage>
     let note: String?
-    let updated: (Value) -> Date?
-    let amount: (Value) -> Double
+    /// The figure, picked from the card's reading.
+    let amount: (PlanUsage) -> Double?
 
     var body: some View {
         UsageCard(title: title, state: state, updated: { _ in nil }) { value in
             VStack(alignment: .leading, spacing: 1) {
-                Text(UsageFormat.usd(amount(value)))
+                Text(amount(value).map(UsageFormat.usd) ?? "–")
                     .font(.system(size: 18, weight: .semibold, design: .rounded).monospacedDigit())
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
                 Group {
                     if let note {
                         Text(note).foregroundStyle(.orange)
-                    } else if let date = updated(value) {
-                        Text("\(label) · \(date, format: .relative(presentation: .numeric, unitsStyle: .narrow))")
-                            .foregroundStyle(.secondary)
                     } else {
-                        Text(label).foregroundStyle(.secondary)
+                        Text("\(label) · \(value.fetchedAt, format: .relative(presentation: .numeric, unitsStyle: .narrow))")
+                            .foregroundStyle(.secondary)
                     }
                 }
                 .font(.caption2)

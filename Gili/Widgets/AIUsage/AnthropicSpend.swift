@@ -30,6 +30,17 @@ nonisolated struct AnthropicSpend: Codable, Equatable, Sendable {
         return AnthropicSpend(monthUsd: cents / 100, through: through, fetchedAt: fetchedAt)
     }
 
+    /// The card's reading: no limits, and this month's spend as a history row. The spend has no
+    /// cap and no reset, so it isn't a limit, and it never pops a notice.
+    var usage: PlanUsage {
+        PlanUsage(
+            plan: nil,
+            limits: [],
+            history: [UsageHistoryRow(period: .thisMonth, cost: monthUsd, through: through)],
+            fetchedAt: fetchedAt
+        )
+    }
+
     /// 00:00 UTC on the 1st of the month that `now` is in, in UTC.
     static func monthStart(for now: Date) -> Date {
         var calendar = Calendar(identifier: .gregorian)
@@ -59,10 +70,10 @@ nonisolated struct AnthropicSpendClient: Sendable {
         return request
     }
 
-    func fetch(key: String, now: Date = .now) async throws(APIFailure) -> AnthropicSpend {
+    func fetch(key: String, now: Date = .now) async throws(APIFailure) -> PlanUsage {
         let (data, status) = try await APIRequest.send(Self.request(key: key, now: now), session: session)
         guard status == 200 else { throw APIRequest.failure(status: status, service: "Anthropic") }
         guard let spend = AnthropicSpend.parse(data, fetchedAt: now) else { throw .failed("The Anthropic format changed.") }
-        return spend
+        return spend.usage
     }
 }

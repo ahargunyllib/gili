@@ -10,16 +10,18 @@ struct ClaudeLimitsTests {
          "seven_day_opus":null,
          "extra_usage":{"is_enabled":false}}
         """.utf8)
-        let windows = try #require(ClaudeLimits.parseWindows(data))
-        #expect(windows.map(\.id) == ["five_hour", "seven_day"])
-        #expect(windows[0].percent == 42)
-        #expect(windows[0].resetsAt == ISO8601DateFormatter().date(from: "2026-12-12T07:00:00Z")?.addingTimeInterval(0.123456))
-        #expect(windows[1].title == "Weekly")
+        let limits = try #require(ClaudeLimits.parseLimits(data))
+        #expect(limits.map(\.id.description) == ["claude.five_hour", "claude.seven_day"])
+        #expect(limits[0].percent == 42)
+        #expect(limits[0].unit == .percent)
+        #expect(limits[0].resetsAt == ISO8601DateFormatter().date(from: "2026-12-12T07:00:00Z")?.addingTimeInterval(0.123456))
+        #expect(limits.map(\.window) == [5 * 3600.0, 7 * 86400.0])
+        #expect(limits[1].title == "Weekly")
     }
 
     @Test func unknownShapeIsNil() {
-        #expect(ClaudeLimits.parseWindows(Data(#"{"something":"else"}"#.utf8)) == nil)
-        #expect(ClaudeLimits.parseWindows(Data("not json".utf8)) == nil)
+        #expect(ClaudeLimits.parseLimits(Data(#"{"something":"else"}"#.utf8)) == nil)
+        #expect(ClaudeLimits.parseLimits(Data("not json".utf8)) == nil)
     }
 
     @Test func readsCredentialsAndPlan() throws {
@@ -71,7 +73,22 @@ struct ClaudeLimitsTests {
     }
 
     @Test func perModelWindowsHaveShortTitles() {
-        #expect(ClaudeLimits.Window(id: "seven_day_opus", title: "Weekly Opus", percent: 1).shortTitle == "Opus")
-        #expect(ClaudeLimits.Window(id: "five_hour", title: "5-hour session", percent: 1).shortTitle == "5-hour session")
+        #expect(PlanLimit(id: LimitID("claude", "seven_day_opus"), title: "Weekly Opus", percent: 1).shortTitle == "Opus")
+        #expect(PlanLimit(id: LimitID("claude", "five_hour"), title: "5-hour session", percent: 1).shortTitle == "5-hour session")
+    }
+
+    @Test func oldCacheStillLoads() throws {
+        // The shape saved before the shared model: the card keeps its value on the first launch after the update.
+        let defaults = try #require(UserDefaults(suiteName: "gili-claude-\(UUID().uuidString)"))
+        let old = #"{"windows":[{"id":"five_hour","title":"5-hour session","percent":34,"resetsAt":800000000},{"id":"seven_day_opus","title":"Weekly Opus","percent":9}],"plan":"Max 5×","fetchedAt":800000000}"#
+        defaults.set(Data(old.utf8), forKey: "aiusage.claudeLimits")
+        let service = AIUsageService(storage: WidgetStorage(widgetID: "aiusage", defaults: defaults), island: Island(), t3URL: URL(filePath: "/nonexistent"))
+        let usage = try #require(service.claude.value)
+        #expect(usage.plan == "Max 5×")
+        #expect(usage.limits.map(\.id.description) == ["claude.five_hour", "claude.seven_day_opus"])
+        #expect(usage.limits.map(\.percent) == [34, 9])
+        #expect(usage.limits[0].resetsAt == Date(timeIntervalSinceReferenceDate: 800_000_000))
+        #expect(usage.limits.map(\.window) == [5 * 3600.0, 7 * 86400.0])
+        #expect(usage.fetchedAt == Date(timeIntervalSinceReferenceDate: 800_000_000))
     }
 }

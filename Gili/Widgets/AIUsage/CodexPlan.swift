@@ -54,19 +54,20 @@ nonisolated struct CodexPlan: PlanProvider {
                 resetsAt = now.addingTimeInterval(after)
             }
             limits.append(PlanLimit(
-                id: key,
+                id: LimitID("codex", key),
                 title: seconds.map(PlanLimit.title(forWindow:)) ?? (key == "primary_window" ? "Session" : "Weekly"),
                 percent: percent,
-                resetsAt: resetsAt
+                resetsAt: resetsAt,
+                window: seconds
             ))
         }
-        var balance: PlanBalance?
+        var balances: [PlanBalance] = []
         if let credits = object["credits"] as? [String: Any], credits["has_credits"] as? Bool == true,
            let amount = PlanHTTP.number(credits["balance"]) {
-            balance = PlanBalance(amount: amount, isDollars: false)
+            balances.append(PlanBalance(id: LimitID("codex", "credits"), amount: amount, unit: .count("credits")))
         }
         let plan = (object["plan_type"] as? String).map { $0.prefix(1).uppercased() + $0.dropFirst() }
-        return PlanUsage(plan: plan, limits: limits, balance: balance, fetchedAt: now)
+        return PlanUsage(plan: plan, limits: limits, balances: balances, fetchedAt: now)
     }
 }
 
