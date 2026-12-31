@@ -50,6 +50,7 @@ struct AIUsagePage: View {
         }
         .environment(service.display)
         .environment(service)
+        .environment(\.blursPrivate, service.blursPrivate)
         .environment(\.renamingCard, $renaming)
         .environment(\.historyDetails, $details)
         .onAppear { service.refreshT3() }
@@ -351,6 +352,7 @@ struct UsageCard<Value: Equatable, Content: View>: View {
                                 .foregroundStyle(.secondary)
                                 .lineLimit(1)
                                 .truncationMode(.middle)
+                                .privateValue()
                         }
                     }
                 }
@@ -422,6 +424,7 @@ private struct T3Card: View {
                                 .foregroundStyle(.secondary)
                             Text(UsageFormat.usd(row.costUsd))
                                 .frame(minWidth: 64, alignment: .trailing)
+                                .privateValue()
                         }
                         .font(.caption.monospacedDigit())
                     }
@@ -431,7 +434,7 @@ private struct T3Card: View {
     }
 }
 
-/// A big figure with its label. Click it to see its history row's details.
+/// A big dollar figure with its label. Click it to see its history row's details.
 private struct Figure: View {
     let label: String
     let value: String
@@ -447,6 +450,7 @@ private struct Figure: View {
                     .font(.system(size: 18, weight: .semibold, design: .rounded).monospacedDigit())
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
+                    .privateValue()
                 Text(label)
                     .font(.caption2)
                     .foregroundStyle(.secondary)
@@ -545,11 +549,14 @@ private struct ModelLimit: View {
     let limit: PlanLimit
     var wide = false
     @Environment(UsageDisplay.self) private var display
+    @Environment(\.blursPrivate) private var blurs
 
-    /// The hover text: the full amount, the reset, and what a click does.
+    /// The hover text: the full amount, the reset, and what a click does. While money blurs,
+    /// it leaves out the amounts.
     private var help: String {
         let reset = limit.resetsAt.map { " " + UsageFormat.resetLine($0, shown: display.reset) + "." } ?? ""
         let pace = Pace(limit: limit)?.projectionText().map { " \($0)." } ?? ""
+        if blurs && limit.isPrivate { return "\(limit.title).\(reset)\(pace)" }
         let shares = limit.sharesText(display.amount).map { "\n\($0)" } ?? ""
         return "\(limit.title): \(limit.amountText(display.amount)).\(reset)\(pace) \(amountHelp(display)).\(shares)"
     }
@@ -570,6 +577,7 @@ private struct ModelLimit: View {
                 Text(wide ? limit.amountText(display.amount) : limit.shortAmountText(display.amount))
                     .monospacedDigit()
                     .fontWeight(.semibold)
+                    .privateValue(limit.isPrivate)
             }
             .font(.caption2)
         }
@@ -582,19 +590,26 @@ private struct LimitRow: View {
     /// Puts the reset beside the bar instead of under it, for a short card.
     var compact = false
     @Environment(UsageDisplay.self) private var display
+    @Environment(\.blursPrivate) private var blurs
+
+    /// Each account's amount on a merged limit, left out while money blurs.
+    private var shares: String? {
+        blurs && limit.isPrivate ? nil : limit.sharesText(display.amount)
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 3) {
             HStack(alignment: .firstTextBaseline) {
                 Text(limit.title)
-                    .help(limit.sharesText(display.amount) ?? "")
+                    .help(shares ?? "")
                 Spacer()
-                SwitchButton(help: [limit.sharesText(display.amount), amountHelp(display)].compactMap(\.self).joined(separator: "\n")) {
+                SwitchButton(help: [shares, amountHelp(display)].compactMap(\.self).joined(separator: "\n")) {
                     display.toggleAmount()
                 } label: {
                     Text(limit.amountText(display.amount))
                         .monospacedDigit()
                         .fontWeight(.semibold)
+                        .privateValue(limit.isPrivate)
                 }
             }
             .font(.caption)
@@ -687,6 +702,7 @@ private struct BalanceLine: View {
     var body: some View {
         let text = Text((balance.title.map { "\($0): " } ?? "") + balance.amountText(display.amount))
             .font(.caption.monospacedDigit())
+            .privateValue(balance.isPrivate)
         if balance.total != nil {
             SwitchButton(help: amountHelp(display)) { display.toggleAmount() } label: { text }
         } else {
@@ -752,11 +768,15 @@ private struct BalanceCard: View {
     var body: some View {
         UsageCard(card: card, title: title, state: state, updated: \.fetchedAt, showsUpdated: false, refresh: AIUsageService.keyedInterval) { value in
             let (amount, caption, balance) = parts(figure(value))
+            // Spend is always money. A balance's caption shows money once it reads "of $20 used".
+            let isPrivate = balance?.isPrivate ?? true
+            let captionIsPrivate = isPrivate && balance.map { $0.shows(display.amount) == .used && $0.total != nil } == true
             VStack(alignment: .leading, spacing: 1) {
                 let big = Text(amount)
                     .font(.system(size: 18, weight: .semibold, design: .rounded).monospacedDigit())
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
+                    .privateValue(isPrivate)
                 if balance?.total != nil {
                     SwitchButton(help: amountHelp(display)) { display.toggleAmount() } label: { big }
                 } else {
@@ -768,6 +788,7 @@ private struct BalanceCard: View {
                     } else {
                         Text("\(caption) · \(value.fetchedAt, format: .relative(presentation: .numeric, unitsStyle: .narrow))")
                             .foregroundStyle(.secondary)
+                            .privateValue(captionIsPrivate)
                     }
                 }
                 .font(.caption2)

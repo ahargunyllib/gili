@@ -33,6 +33,7 @@ struct HistoryStrip: View {
                             .font(.caption.weight(.semibold).monospacedDigit())
                             .lineLimit(1)
                             .minimumScaleFactor(0.7)
+                            .privateValue(row.figureIsPrivate)
                         Text(row.period.title)
                             .font(.caption2)
                             .foregroundStyle(.secondary)
@@ -93,7 +94,7 @@ struct HistoryDetailsView: View {
             if let row {
                 HStack(alignment: .top, spacing: 24) {
                     if let cost = row.cost {
-                        figure(UsageFormat.usd(cost), "Cost")
+                        figure(UsageFormat.usd(cost), "Cost", isPrivate: true)
                     }
                     if let tokens = row.tokens {
                         figure(UsageFormat.tokens(tokens), "Tokens")
@@ -114,10 +115,11 @@ struct HistoryDetailsView: View {
         .background(Color.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 12))
     }
 
-    private func figure(_ value: String, _ caption: String) -> some View {
+    private func figure(_ value: String, _ caption: String, isPrivate: Bool = false) -> some View {
         VStack(alignment: .leading, spacing: 1) {
             Text(value)
                 .font(.system(size: 18, weight: .semibold, design: .rounded).monospacedDigit())
+                .privateValue(isPrivate)
             Text(caption)
                 .font(.caption2)
                 .foregroundStyle(.secondary)
@@ -162,6 +164,7 @@ struct HistoryDetailsView: View {
                         if hasCost {
                             Text(model.cost.map(UsageFormat.usd) ?? "–")
                                 .gridColumnAlignment(.trailing)
+                                .privateValue(model.cost != nil)
                         }
                     }
                     .font(.caption.monospacedDigit())

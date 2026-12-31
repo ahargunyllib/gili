@@ -75,6 +75,9 @@ struct Pop: Identifiable {
     /// True when the sender plays its own sound, like the prayer pop. Then the pop sound
     /// from Settings › General stays quiet.
     var hasOwnSound = false
+    /// True when the detail shows money or an account's name. It blurs while the screen is
+    /// shared or recorded.
+    var detailIsPrivate = false
 }
 
 /// One button inside a pop. Pressing it runs `perform` and closes the pop.
@@ -113,9 +116,26 @@ final class Island {
     /// True while the open island shows its list of keys instead of the page.
     var showsKeyList = false
     /// The open panel's selected tab: a widget id.
-    var selectedTab: String?
+    var selectedTab: String? {
+        didSet { watchCapture() }
+    }
     private(set) var currentPop: Pop?
     private(set) var tasks: [RunningTask] = []
+    /// True while the screen is shared or recorded. It is checked only while it matters: the
+    /// island is open on a tab in `privateTabs`, or a pop with a private detail shows. Then it
+    /// is checked right away and every 2 seconds, so names and money blur before they draw.
+    private(set) var isScreenCaptured = false
+
+    /// Tabs whose pages blur names and money while the screen is shared, like the AI page with
+    /// privacy mode on. The widget keeps this up to date with its setting.
+    @ObservationIgnored var privateTabs: Set<String> = [] {
+        didSet { watchCapture() }
+    }
+
+    /// What tells whether the screen is captured. Tests and render mode swap it.
+    @ObservationIgnored var captureProbe: any ScreenCaptureProbe = WindowServerCaptureProbe() {
+        didSet { watchCapture() }
+    }
 
     /// Opens the Settings window, on a widget's page when given its id. The app sets this.
     @ObservationIgnored var showSettings: (String?) -> Void = { _ in }
@@ -168,6 +188,9 @@ final class Island {
 
     private var queue: [Pop] = []
     private var popTimer: Task<Void, Never>?
+    @ObservationIgnored private var captureCheck: Task<Void, Never>?
+
+    static let captureInterval: Duration = .seconds(2)
 
     var mode: IslandMode {
         if isOpen { return .open }
@@ -196,6 +219,7 @@ final class Island {
         wantsKeyboard = keyboard || (isOpen && wantsKeyboard)
         openedFromKeyboard = keyboard || (isOpen && openedFromKeyboard)
         isOpen = true
+        watchCapture()
     }
 
     /// Gives the open island the keyboard, after a click on it.
@@ -209,6 +233,7 @@ final class Island {
         wantsKeyboard = false
         openedFromKeyboard = false
         showsKeyList = false
+        watchCapture()
     }
 
     // MARK: Pops
@@ -222,6 +247,7 @@ final class Island {
                 replacement.id = current.id
                 currentPop = replacement
                 startPopTimer(for: replacement)
+                watchCapture()
                 return
             }
             if let index = queue.firstIndex(where: { $0.key == key }) {
@@ -248,6 +274,7 @@ final class Island {
     }
 
     private func showNextPop() {
+        defer { watchCapture() }
         guard !queue.isEmpty else {
             currentPop = nil
             return
@@ -273,6 +300,38 @@ final class Island {
         popTimer = nil
         currentPop = nil
         showNextPop()
+    }
+
+    // MARK: Screen capture
+
+    /// True while something private shows: the open island on a private tab, or a pop with a
+    /// private detail.
+    var showsPrivate: Bool {
+        (isOpen && selectedTab.map(privateTabs.contains) == true) || currentPop?.detailIsPrivate == true
+    }
+
+    /// Checks the screen now and every 2 seconds while something private shows, and stops
+    /// when nothing does. Called whenever what shows changes.
+    private func watchCapture() {
+        guard showsPrivate else {
+            captureCheck?.cancel()
+            captureCheck = nil
+            return
+        }
+        checkCapture()
+        guard captureCheck == nil else { return }
+        captureCheck = Task { [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(for: Self.captureInterval)
+                guard !Task.isCancelled else { return }
+                self?.checkCapture()
+            }
+        }
+    }
+
+    private func checkCapture() {
+        let captured = captureProbe.isScreenCaptured()
+        if captured != isScreenCaptured { isScreenCaptured = captured }
     }
 
     // MARK: Running tasks
