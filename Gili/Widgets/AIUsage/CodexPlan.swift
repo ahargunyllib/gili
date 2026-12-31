@@ -79,7 +79,7 @@ nonisolated enum PlanHTTP {
         do {
             (data, response) = try await session.data(for: request)
         } catch {
-            throw .failed("Offline")
+            throw .offline("Offline")
         }
         let http = response as? HTTPURLResponse
         switch http?.statusCode ?? 0 {

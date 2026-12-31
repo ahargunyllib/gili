@@ -12,6 +12,8 @@ struct KeyCommand {
         case down
         /// A letter, digit or sign, in lower case.
         case character(Character)
+        /// ⌘ with a letter, digit or sign, in lower case, like ⌘R.
+        case command(Character)
 
         /// How the key shows in the list of keys.
         var label: String {
@@ -22,6 +24,7 @@ struct KeyCommand {
             case .up: "↑"
             case .down: "↓"
             case .character(let character): String(character).uppercased()
+            case .command(let character): "⌘" + String(character).uppercased()
             }
         }
     }
@@ -58,6 +61,7 @@ enum IslandCommand: Equatable {
 
     /// The command for a key press, or nil to let the page have it. While a text field
     /// is editing, only keys with ⌘ or ⌃, and Escape, belong to the island.
+    /// Any other ⌘ key goes to the page's keys, and on to the app when the page has none for it.
     static func of(keyCode: Int, flags: NSEvent.ModifierFlags, characters: String?, editingText: Bool) -> IslandCommand? {
         let flags = flags.intersection([.command, .control, .option, .shift])
         if keyCode == kVK_Escape { return .close }
@@ -73,7 +77,9 @@ enum IslandCommand: Equatable {
             case kVK_ANSI_9: return .lastTab
             case kVK_ANSI_Comma: return .settings
             case kVK_ANSI_W: return .close
-            default: return nil
+            default:
+                guard let character = characters?.first, !character.isWhitespace else { return nil }
+                return .page(.command(Character(character.lowercased())))
             }
         case [], [.shift]:
             guard !editingText else { return nil }

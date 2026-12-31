@@ -140,6 +140,8 @@ nonisolated enum PlanFailure: Error, Equatable {
     case signedOut(String)
     /// 429, with how long the service asks to wait.
     case rateLimited(retryAfter: TimeInterval?)
+    /// Offline, or a local app that isn't running. No added wait: the card tries at the next refresh.
+    case offline(String)
     case failed(String)
 }
 

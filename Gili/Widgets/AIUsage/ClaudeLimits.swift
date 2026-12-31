@@ -81,6 +81,8 @@ nonisolated struct ClaudeCredentials: Equatable, Sendable {
 nonisolated struct ClaudeLimitsClient: Sendable {
     enum Failure: Error, Equatable {
         case expired
+        /// No answer: offline, or the service is down. The card tries again at the next poll, with no added wait.
+        case offline
         /// 429. Wait at least this long before asking again.
         case rateLimited(retryAfter: TimeInterval?)
         case failed(String)
@@ -101,7 +103,7 @@ nonisolated struct ClaudeLimitsClient: Sendable {
         do {
             (data, response) = try await session.data(for: request)
         } catch {
-            throw .failed("Offline or Anthropic didn't answer.")
+            throw .offline
         }
         let status = (response as? HTTPURLResponse)?.statusCode ?? 0
         switch status {

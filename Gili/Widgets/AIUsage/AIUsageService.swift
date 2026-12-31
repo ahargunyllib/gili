@@ -44,6 +44,8 @@ final class AIUsageService {
 
     /// Used or left, and countdown or exact reset, for every card.
     let display: UsageDisplay
+    /// When each card may read again, after an error or a 429.
+    let backoff: RefreshBackoff
 
     /// The plan cards that show: set up, and not hidden.
     var shownPlans: [any PlanProvider] {
@@ -53,27 +55,29 @@ final class AIUsageService {
     private let storage: WidgetStorage
     private let island: Island
     private let t3URL: URL
+    /// Every coding tool with a plan card. Tests pass their own.
+    private let providers: [any PlanProvider]
     /// True in render mode: the made-up numbers stay, and the T3 cache isn't read.
     private var showsSample = false
     private let claudeClient = ClaudeLimitsClient()
     private let openRouterClient = OpenRouterClient()
     private let anthropicClient = AnthropicSpendClient()
     private var pollers: [Task<Void, Never>] = []
-    private var claudeDelay = ClaudeLimitsPolicy.interval
     private var noticePoller: Task<Void, Never>?
-    /// No plan read before these times, after a 429.
-    private var planWaits: [String: Date] = [:]
-    private var planDelays: [String: TimeInterval] = [:]
+    /// Cards reading right now, so ⌘R and a poll don't ask twice at once.
+    private var reading: Set<String> = []
 
     /// How often the open page reads the plans, and how often notices read them while it's closed.
     static let pageInterval: TimeInterval = 60
     static let noticeInterval: TimeInterval = 10 * 60
 
-    init(storage: WidgetStorage, island: Island, t3URL: URL = T3Usage.cacheURL) {
+    init(storage: WidgetStorage, island: Island, t3URL: URL = T3Usage.cacheURL, providers: [any PlanProvider] = PlanProviders.all) {
         self.storage = storage
         self.island = island
         self.t3URL = t3URL
+        self.providers = providers
         display = UsageDisplay(storage: storage)
+        backoff = RefreshBackoff(storage: storage)
         // The storage keys keep their old names, so a cache saved before #150 is still found.
         if let cached = LegacyUsageCache.load("claudeLimits", from: storage, legacy: LegacyUsageCache.Claude.self) {
             claude = .ready(cached)
@@ -86,7 +90,7 @@ final class AIUsageService {
         }
         hiddenPlans = Set(storage.decoded([String].self, for: "hiddenPlans") ?? [])
         notices = storage.decoded(PlanNoticeSettings.self, for: "notices") ?? PlanNoticeSettings()
-        for provider in PlanProviders.all {
+        for provider in providers {
             if let cached = LegacyUsageCache.loadPlan("plan.\(provider.id)", provider: provider.id, from: storage) {
                 plans[provider.id] = .ready(cached)
             }
@@ -130,11 +134,28 @@ final class AIUsageService {
         noticePoller = nil
     }
 
+    /// ⌘R: reads every card again now. It skips the error waits, never a 429.
+    /// The poll times stay as they are.
+    func refreshNow() {
+        guard !showsSample else { return }
+        refreshT3()
+        findSetUpPlans()
+        Task { _ = await refreshClaude(skippingBackoff: true) }
+        Task { await refreshOpenRouter(skippingBackoff: true) }
+        Task { await refreshAnthropic(skippingBackoff: true) }
+        Task { await refreshPlans(skippingBackoff: true) }
+    }
+
+    /// The note for a card that a 429 asked to wait.
+    static func rateLimitMessage(until: Date) -> String {
+        "Rate limited. Next try \(TimeFormat.shared.string(until))."
+    }
+
     // MARK: Plan cards
 
     /// Looks again for the coding tools set up on this Mac.
     func findSetUpPlans() {
-        setUpPlans = PlanProviders.all.filter { $0.isSetUp() }
+        setUpPlans = providers.filter { $0.isSetUp() }
     }
 
     func setShowsPlan(_ shows: Bool, id: String) {
@@ -167,10 +188,16 @@ final class AIUsageService {
         }
     }
 
-    /// Reads each shown plan once, except one that a 429 asked to wait.
-    func refreshPlans(now: Date = .now) async {
+    /// Reads each shown plan once, except one waiting after a 429 or, unless `skippingBackoff`, after an error.
+    func refreshPlans(now: Date = .now, skippingBackoff: Bool = false) async {
         for provider in shownPlans {
-            if let wait = planWaits[provider.id], wait > now { continue }
+            let card = "plan.\(provider.id)"
+            if let until = backoff.rateLimitedUntil(card, now: now) {
+                showPlanFailure(provider.id, message: Self.rateLimitMessage(until: until))
+                continue
+            }
+            guard backoff.mayRead(card, now: now, skippingBackoff: skippingBackoff), reading.insert(card).inserted else { continue }
+            defer { reading.remove(card) }
             if plans[provider.id] == nil { plans[provider.id] = .loading }
             do {
                 let usage = try await provider.fetch()
@@ -178,31 +205,36 @@ final class AIUsageService {
                 plans[provider.id] = .ready(usage)
                 planNotes[provider.id] = nil
                 needsSignIn.remove(provider.id)
-                planDelays[provider.id] = nil
+                backoff.succeeded(card)
                 storage.encode(usage, for: "plan.\(provider.id)")
                 popNotices(tool: provider.title, old: old, new: usage)
             } catch {
-                var message: String
+                let message: String
                 switch error {
                 case .signedOut(let text):
                     message = text
                     needsSignIn.insert(provider.id)
+                    backoff.noNewWait(card)
                 case .rateLimited(let retryAfter):
-                    let delay = ClaudeLimitsPolicy.backoff(after: planDelays[provider.id] ?? 0, retryAfter: retryAfter)
-                    planDelays[provider.id] = delay
-                    let next = now.addingTimeInterval(delay)
-                    planWaits[provider.id] = next
-                    message = "Rate limited. Next try \(TimeFormat.shared.string(next))."
+                    message = Self.rateLimitMessage(until: backoff.rateLimited(card, retryAfter: retryAfter, now: now))
+                case .offline(let text):
+                    message = text
+                    backoff.noNewWait(card)
                 case .failed(let text):
                     message = text
+                    backoff.failed(card, now: now)
                 }
-                var state = plans[provider.id] ?? .loading
-                var note = planNotes[provider.id]
-                keepLastValue(&state, note: &note, message: message)
-                plans[provider.id] = state
-                planNotes[provider.id] = note
+                showPlanFailure(provider.id, message: message)
             }
         }
+    }
+
+    private func showPlanFailure(_ id: String, message: String) {
+        var state = plans[id] ?? .loading
+        var note = planNotes[id]
+        keepLastValue(&state, note: &note, message: message)
+        plans[id] = state
+        planNotes[id] = note
     }
 
     private func popNotices(tool: String, old: PlanUsage?, new: PlanUsage) {
@@ -230,11 +262,22 @@ final class AIUsageService {
 
     // MARK: Claude plan limits
 
-    /// Asks for the plan limits once, and returns how long to wait before the next try.
+    /// Asks for the plan limits once, and returns how long to wait before the next try:
+    /// the poll interval, or what is left of a 429 wait. An error wait only skips polls.
     /// The last good value stays on the card when a try fails.
-    private func refreshClaude() async -> TimeInterval {
+    private func refreshClaude(skippingBackoff: Bool = false) async -> TimeInterval {
+        let card = "claude"
+        if let until = backoff.rateLimitedUntil(card) {
+            showClaudeFailure(Self.rateLimitMessage(until: until))
+            return max(1, until.timeIntervalSinceNow)
+        }
+        guard backoff.mayRead(card, skippingBackoff: skippingBackoff), reading.insert(card).inserted else {
+            return ClaudeLimitsPolicy.interval
+        }
+        defer { reading.remove(card) }
         guard let credentials = await ClaudeCredentials.load() else {
             showClaudeFailure("Sign in to Claude Code to see your plan limits.")
+            backoff.noNewWait(card)
             return ClaudeLimitsPolicy.interval
         }
         do {
@@ -242,24 +285,27 @@ final class AIUsageService {
             let old = claude.value
             claude = .ready(usage)
             claudeNote = nil
+            backoff.succeeded(card)
             storage.encode(usage, for: "claudeLimits")
             popNotices(tool: "Claude", old: old, new: usage)
-            claudeDelay = ClaudeLimitsPolicy.interval
         } catch {
             switch error {
             case .expired:
                 showClaudeFailure("Claude Code's sign-in expired. Use Claude Code once to renew it.")
+                backoff.noNewWait(card)
+            case .offline:
+                showClaudeFailure("Offline or Anthropic didn't answer.")
+                backoff.noNewWait(card)
             case .rateLimited(let retryAfter):
-                claudeDelay = ClaudeLimitsPolicy.backoff(after: claudeDelay, retryAfter: retryAfter)
-                let next = Date.now.addingTimeInterval(claudeDelay)
-                showClaudeFailure("Rate limited. Next try \(TimeFormat.shared.string(next)).")
-                return claudeDelay
+                let until = backoff.rateLimited(card, retryAfter: retryAfter, firstDelay: ClaudeLimitsPolicy.interval)
+                showClaudeFailure(Self.rateLimitMessage(until: until))
+                return max(1, until.timeIntervalSinceNow)
             case .failed(let message):
                 showClaudeFailure(message)
+                backoff.failed(card)
             }
-            claudeDelay = ClaudeLimitsPolicy.interval
         }
-        return claudeDelay
+        return ClaudeLimitsPolicy.interval
     }
 
     // MARK: OpenRouter
@@ -267,21 +313,29 @@ final class AIUsageService {
     /// Balances change slowly, so the keyed cards ask every 5 minutes.
     static let keyedInterval: TimeInterval = 5 * 60
 
-    func refreshOpenRouter() async {
+    func refreshOpenRouter(skippingBackoff: Bool = false) async {
+        let card = "openRouter"
         guard let key = await Keychain.loadGiliSecret(OpenRouterClient.keyAccount) else {
             openRouter = .unavailable("Add a management key in Settings.")
             openRouterNote = nil
             return
         }
+        if let until = backoff.rateLimitedUntil(card) {
+            keepLastValue(&openRouter, note: &openRouterNote, message: Self.rateLimitMessage(until: until))
+            return
+        }
+        guard backoff.mayRead(card, skippingBackoff: skippingBackoff), reading.insert(card).inserted else { return }
+        defer { reading.remove(card) }
         do {
             let usage = try await openRouterClient.fetch(key: key)
             let old = openRouter.value
             openRouter = .ready(usage)
             popNotices(tool: "OpenRouter", old: old, new: usage)
             openRouterNote = nil
+            backoff.succeeded(card)
             storage.encode(usage, for: "openRouterCredits")
         } catch {
-            keepLastValue(&openRouter, note: &openRouterNote, message: Self.message(for: error, keyKind: "management key"))
+            keepLastValue(&openRouter, note: &openRouterNote, message: record(error, card: card, keyKind: "management key"))
         }
     }
 
@@ -290,24 +344,32 @@ final class AIUsageService {
         Keychain.setGiliSecret(key.trimmingCharacters(in: .whitespacesAndNewlines), for: OpenRouterClient.keyAccount)
         if key.isEmpty { storage.set(nil, for: "openRouterCredits") }
         openRouter = .loading
-        Task { await refreshOpenRouter() }
+        Task { await refreshOpenRouter(skippingBackoff: true) }
     }
 
     // MARK: Anthropic
 
-    func refreshAnthropic() async {
+    func refreshAnthropic(skippingBackoff: Bool = false) async {
+        let card = "anthropic"
         guard let key = await Keychain.loadGiliSecret(AnthropicSpendClient.keyAccount) else {
             anthropic = .unavailable("Add an Admin key in Settings.")
             anthropicNote = nil
             return
         }
+        if let until = backoff.rateLimitedUntil(card) {
+            keepLastValue(&anthropic, note: &anthropicNote, message: Self.rateLimitMessage(until: until))
+            return
+        }
+        guard backoff.mayRead(card, skippingBackoff: skippingBackoff), reading.insert(card).inserted else { return }
+        defer { reading.remove(card) }
         do {
             let usage = try await anthropicClient.fetch(key: key)
             anthropic = .ready(usage)
             anthropicNote = nil
+            backoff.succeeded(card)
             storage.encode(usage, for: "anthropicSpend")
         } catch {
-            keepLastValue(&anthropic, note: &anthropicNote, message: Self.message(for: error, keyKind: "Admin key (sk-ant-admin…)"))
+            keepLastValue(&anthropic, note: &anthropicNote, message: record(error, card: card, keyKind: "Admin key (sk-ant-admin…)"))
         }
     }
 
@@ -316,7 +378,7 @@ final class AIUsageService {
         Keychain.setGiliSecret(key.trimmingCharacters(in: .whitespacesAndNewlines), for: AnthropicSpendClient.keyAccount)
         if key.isEmpty { storage.set(nil, for: "anthropicSpend") }
         anthropic = .loading
-        Task { await refreshAnthropic() }
+        Task { await refreshAnthropic(skippingBackoff: true) }
     }
 
     static func message(for failure: APIFailure, keyKind: String) -> String {
@@ -324,8 +386,22 @@ final class AIUsageService {
         case .noKey: "Add a \(keyKind) in Settings."
         case .rejected: "The key was refused. It must be a \(keyKind)."
         case .rateLimited: "Rate limited. Trying again later."
+        case .offline: "Offline, or the service didn't answer."
         case .failed(let message): message
         }
+    }
+
+    /// Sets a keyed card's wait for a failure, and returns the card's note.
+    private func record(_ failure: APIFailure, card: String, keyKind: String) -> String {
+        switch failure {
+        case .rateLimited:
+            return Self.rateLimitMessage(until: backoff.rateLimited(card, retryAfter: nil))
+        case .failed:
+            backoff.failed(card)
+        case .noKey, .rejected, .offline:
+            backoff.noNewWait(card)
+        }
+        return Self.message(for: failure, keyKind: keyKind)
     }
 
     /// Keeps a card's last good value with a note, or shows the message when there is none.

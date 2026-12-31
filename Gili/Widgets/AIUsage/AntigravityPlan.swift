@@ -40,7 +40,7 @@ nonisolated struct AntigravityPlan: PlanProvider {
     func fetch() async throws(PlanFailure) -> PlanUsage {
         let processes = await Self.output("/bin/ps", ["-axo", "pid=,command="])
         guard let server = Self.server(fromProcessList: processes) else {
-            throw .failed("Open Antigravity to read its limits.")
+            throw .offline("Open Antigravity to read its limits.")
         }
         let lsof = await Self.output("/usr/sbin/lsof", ["-nP", "-a", "-iTCP", "-sTCP:LISTEN", "-p", "\(server.pid)"])
         let session = URLSession(configuration: .ephemeral, delegate: LocalhostTrust(), delegateQueue: nil)
