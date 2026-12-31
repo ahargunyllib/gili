@@ -29,6 +29,7 @@ struct AIUsagePage: View {
                 .scrollIndicators(.never)
             }
         }
+        .environment(service.display)
         .onAppear { service.refreshT3() }
         .task { await service.readPlansWhileOpen() }
     }
@@ -41,10 +42,13 @@ struct AIUsagePage: View {
             VStack(spacing: 10) {
                 ClaudeCard(state: service.claude, note: service.claudeNote)
                 HStack(spacing: 10) {
-                    BalanceCard(title: "OpenRouter", label: "left", state: service.openRouter, note: service.openRouterNote,
-                                amount: { $0.balances.first?.amount })
-                    BalanceCard(title: "Anthropic", label: Date.now.formatted(.dateTime.month(.abbreviated)), state: service.anthropic, note: service.anthropicNote,
-                                amount: { $0.history(.thisMonth)?.cost })
+                    BalanceCard(title: "OpenRouter", state: service.openRouter, note: service.openRouterNote,
+                                figure: { $0.balances.first.map(BalanceCard.Figure.balance) })
+                    // Spend has no cap, so it shows as spend, never used or left.
+                    BalanceCard(title: "Anthropic", state: service.anthropic, note: service.anthropicNote,
+                                figure: { usage in
+                                    usage.history(.thisMonth)?.cost.map { .spend($0, label: Date.now.formatted(.dateTime.month(.abbreviated))) }
+                                })
                 }
                 .frame(height: 84)
             }
@@ -70,7 +74,7 @@ struct PlanCard: View {
     }
 
     var body: some View {
-        UsageCard(title: fullTitle, state: state, updated: \.fetchedAt) { usage in
+        UsageCard(title: fullTitle, state: state, updated: \.fetchedAt, refresh: AIUsageService.pageInterval) { usage in
             VStack(alignment: .leading, spacing: 7) {
                 ForEach(usage.limits.prefix(3)) { limit in
                     LimitRow(limit: limit)
@@ -81,8 +85,7 @@ struct PlanCard: View {
                         .foregroundStyle(.secondary)
                 }
                 ForEach(usage.balances) { balance in
-                    Text("\(balance.label) left")
-                        .font(.caption.monospacedDigit())
+                    BalanceLine(balance: balance)
                 }
                 if let note {
                     Text(note)
@@ -105,10 +108,13 @@ struct PlanCard: View {
 // MARK: Card chrome
 
 /// The frame every source card shares: a title, a "last updated" time, and the content.
+/// With a refresh interval, a clock marks a last good read older than two refreshes.
 struct UsageCard<Value: Equatable, Content: View>: View {
     let title: String
     let state: UsageCardState<Value>
     var updated: (Value) -> Date?
+    var showsUpdated = true
+    var refresh: TimeInterval?
     @ViewBuilder var content: (Value) -> Content
 
     var body: some View {
@@ -118,10 +124,15 @@ struct UsageCard<Value: Equatable, Content: View>: View {
                     .font(.callout.weight(.semibold))
                 Spacer(minLength: 4)
                 if let value = state.value, let date = updated(value) {
-                    Text(date, format: .relative(presentation: .named))
-                        .font(.caption2)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
+                    if let refresh {
+                        StaleClock(readAt: date, refresh: refresh)
+                    }
+                    if showsUpdated {
+                        Text(date, format: .relative(presentation: .named))
+                            .font(.caption2)
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                    }
                 }
             }
             switch state {
@@ -230,7 +241,7 @@ struct ClaudeCard: View {
     }
 
     var body: some View {
-        UsageCard(title: title, state: state, updated: \.fetchedAt) { usage in
+        UsageCard(title: title, state: state, updated: \.fetchedAt, refresh: ClaudeLimitsPolicy.interval) { usage in
             VStack(alignment: .leading, spacing: 7) {
                 ForEach(usage.limits.prefix(2)) { limit in
                     LimitRow(limit: limit)
@@ -264,68 +275,86 @@ private func limitTint(_ percent: Double) -> Color {
     }
 }
 
-/// How much of a limit is used, as shown: "34%", "$3.20 of $10" or "12 credits".
-private func usedText(_ limit: PlanLimit) -> String {
-    switch limit.unit {
-    case .percent:
-        return "\(Int(limit.used.rounded()))%"
-    case .dollars:
-        let used = UsageFormat.usd(limit.used)
-        return limit.cap.map { "\(used) of \(UsageFormat.usd($0))" } ?? used
-    case .count(let noun):
-        let used = limit.used.formatted(.number.precision(.fractionLength(0...1)))
-        return limit.cap.map { "\(used) of \($0.formatted(.number.precision(.fractionLength(0...1)))) \(noun)" } ?? "\(used) \(noun)"
-    }
-}
-
-/// One per-model weekly window, like "● Opus 34%".
+/// One per-model weekly window, like "● Opus 66%". Click to switch used or left.
 private struct ModelLimit: View {
     let limit: PlanLimit
+    @Environment(UsageDisplay.self) private var display
+
+    /// The hover text: the full amount, the reset, and what a click does.
+    private var help: String {
+        let reset = limit.resetsAt.map { " " + UsageFormat.resetLine($0, shown: display.reset) + "." } ?? ""
+        return "\(limit.title): \(limit.amountText(display.amount)).\(reset) \(amountHelp(display))."
+    }
 
     var body: some View {
-        HStack(spacing: 4) {
-            Circle()
-                .fill(limitTint(limit.percent ?? 0))
-                .frame(width: 6, height: 6)
-            Text(limit.shortTitle)
-                .foregroundStyle(.secondary)
-            Text(usedText(limit))
-                .monospacedDigit()
-                .fontWeight(.semibold)
+        SwitchButton(help: help) {
+            display.toggleAmount()
+        } label: {
+            HStack(spacing: 4) {
+                Circle()
+                    .fill(limitTint(limit.percent ?? 0))
+                    .frame(width: 6, height: 6)
+                Text(limit.shortTitle)
+                    .foregroundStyle(.secondary)
+                Text(limit.shortAmountText(display.amount))
+                    .monospacedDigit()
+                    .fontWeight(.semibold)
+            }
+            .font(.caption2)
         }
-        .font(.caption2)
-        .help(limit.resetsAt.map { "\(limit.title) resets \(UsageFormat.reset($0))" } ?? limit.title)
     }
 }
 
 private struct LimitRow: View {
     let limit: PlanLimit
+    @Environment(UsageDisplay.self) private var display
 
     var body: some View {
         VStack(alignment: .leading, spacing: 3) {
             HStack(alignment: .firstTextBaseline) {
                 Text(limit.title)
                 Spacer()
-                Text(usedText(limit))
-                    .monospacedDigit()
-                    .fontWeight(.semibold)
+                SwitchButton(help: amountHelp(display)) {
+                    display.toggleAmount()
+                } label: {
+                    Text(limit.amountText(display.amount))
+                        .monospacedDigit()
+                        .fontWeight(.semibold)
+                }
             }
             .font(.caption)
             // A limit with no cap has nothing to fill, so it shows no bar.
-            if let percent = limit.percent {
+            // The bar fills what the amount shows; its color always follows what is used.
+            if let percent = limit.percent, let fill = limit.barPercent(display.amount) {
                 GeometryReader { proxy in
                     Capsule()
                         .fill(.white.opacity(0.15))
                         .overlay(alignment: .leading) {
                             Capsule()
                                 .fill(limitTint(percent))
-                                .frame(width: max(4, proxy.size.width * min(percent, 100) / 100))
+                                .frame(width: max(4, proxy.size.width * fill / 100))
                         }
                 }
                 .frame(height: 5)
             }
             if let resetsAt = limit.resetsAt {
-                Text("Resets \(UsageFormat.reset(resetsAt))")
+                ResetText(date: resetsAt)
+            }
+        }
+    }
+}
+
+/// A limit's reset, as a countdown or the exact time. Click to switch every card.
+private struct ResetText: View {
+    let date: Date
+    @Environment(UsageDisplay.self) private var display
+
+    var body: some View {
+        TimelineView(.everyMinute) { context in
+            SwitchButton(help: display.reset == .countdown ? "Click to show the exact time, on every card" : "Click to show a countdown, on every card") {
+                display.toggleReset()
+            } label: {
+                Text(UsageFormat.resetLine(date, shown: display.reset, now: context.date))
                     .font(.caption2)
                     .foregroundStyle(.secondary)
             }
@@ -333,35 +362,110 @@ private struct LimitRow: View {
     }
 }
 
+/// A balance on a tool card, like "12.5 credits left". It switches only when it knows its total.
+private struct BalanceLine: View {
+    let balance: PlanBalance
+    @Environment(UsageDisplay.self) private var display
+
+    var body: some View {
+        let text = Text(balance.amountText(display.amount))
+            .font(.caption.monospacedDigit())
+        if balance.total != nil {
+            SwitchButton(help: amountHelp(display)) { display.toggleAmount() } label: { text }
+        } else {
+            text
+        }
+    }
+}
+
+/// Shows a clock while the last good read is older than two refreshes.
+private struct StaleClock: View {
+    let readAt: Date
+    let refresh: TimeInterval
+
+    var body: some View {
+        TimelineView(.everyMinute) { context in
+            if PlanUsage.isStale(readAt: readAt, refresh: refresh, now: context.date) {
+                Image(systemName: "clock")
+                    .font(.caption2)
+                    .foregroundStyle(.orange)
+                    .help("Last good read \(UsageFormat.reset(readAt, now: context.date)). Gili couldn't read it since.")
+            }
+        }
+    }
+}
+
+/// A plain button around a figure, for the used-or-left and reset switches.
+private struct SwitchButton<Label: View>: View {
+    let help: String
+    let action: () -> Void
+    @ViewBuilder let label: Label
+
+    var body: some View {
+        Button(action: action) {
+            label.contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .help(help)
+    }
+}
+
+private func amountHelp(_ display: UsageDisplay) -> String {
+    display.amount == .left ? "Click to show what's used, on every card" : "Click to show what's left, on every card"
+}
+
 // MARK: Balances
 
 /// A small card with one dollar figure, for OpenRouter and Anthropic.
 private struct BalanceCard: View {
+    /// What the card shows: a balance, which can switch to used, or spend, which can't.
+    enum Figure {
+        case balance(PlanBalance)
+        case spend(Double, label: String)
+    }
+
     let title: String
-    let label: String
     let state: UsageCardState<PlanUsage>
     let note: String?
     /// The figure, picked from the card's reading.
-    let amount: (PlanUsage) -> Double?
+    let figure: (PlanUsage) -> Figure?
+    @Environment(UsageDisplay.self) private var display
 
     var body: some View {
-        UsageCard(title: title, state: state, updated: { _ in nil }) { value in
+        UsageCard(title: title, state: state, updated: \.fetchedAt, showsUpdated: false, refresh: AIUsageService.keyedInterval) { value in
+            let (amount, caption, balance) = parts(figure(value))
             VStack(alignment: .leading, spacing: 1) {
-                Text(amount(value).map(UsageFormat.usd) ?? "–")
+                let big = Text(amount)
                     .font(.system(size: 18, weight: .semibold, design: .rounded).monospacedDigit())
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
+                if balance?.total != nil {
+                    SwitchButton(help: amountHelp(display)) { display.toggleAmount() } label: { big }
+                } else {
+                    big
+                }
                 Group {
                     if let note {
                         Text(note).foregroundStyle(.orange)
                     } else {
-                        Text("\(label) · \(value.fetchedAt, format: .relative(presentation: .numeric, unitsStyle: .narrow))")
+                        Text("\(caption) · \(value.fetchedAt, format: .relative(presentation: .numeric, unitsStyle: .narrow))")
                             .foregroundStyle(.secondary)
                     }
                 }
                 .font(.caption2)
                 .lineLimit(2)
             }
+        }
+    }
+
+    private func parts(_ figure: Figure?) -> (String, String, PlanBalance?) {
+        switch figure {
+        case .balance(let balance):
+            (balance.figure(balance.amount(display.amount)), balance.caption(display.amount), balance)
+        case .spend(let cost, let label):
+            (UsageFormat.usd(cost), label, nil)
+        case nil:
+            ("–", "", nil)
         }
     }
 }

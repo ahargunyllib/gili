@@ -17,12 +17,12 @@ nonisolated struct OpenRouterCredits: Codable, Equatable, Sendable {
         return OpenRouterCredits(totalCredits: credits, totalUsage: usage, fetchedAt: fetchedAt)
     }
 
-    /// The card's reading: one dollar balance, `openrouter.balance`.
+    /// The card's reading: one dollar balance, `openrouter.balance`, out of the credits bought.
     var usage: PlanUsage {
         PlanUsage(
             plan: nil,
             limits: [],
-            balances: [PlanBalance(id: LimitID("openrouter", "balance"), amount: balance, unit: .dollars)],
+            balances: [PlanBalance(id: LimitID("openrouter", "balance"), amount: balance, unit: .dollars, total: totalCredits)],
             fetchedAt: fetchedAt
         )
     }

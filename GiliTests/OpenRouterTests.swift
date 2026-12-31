@@ -17,7 +17,7 @@ struct OpenRouterTests {
     @Test func mapsToOneDollarBalance() throws {
         let data = Data(#"{"data":{"total_credits":100.5,"total_usage":25.75}}"#.utf8)
         let usage = try #require(OpenRouterCredits.parse(data, fetchedAt: Date(timeIntervalSince1970: 7))).usage
-        #expect(usage.balances == [PlanBalance(id: LimitID("openrouter", "balance"), amount: 74.75, unit: .dollars)])
+        #expect(usage.balances == [PlanBalance(id: LimitID("openrouter", "balance"), amount: 74.75, unit: .dollars, total: 100.5)])
         #expect(usage.limits.isEmpty)
         #expect(usage.history.isEmpty)
         #expect(usage.plan == nil)
