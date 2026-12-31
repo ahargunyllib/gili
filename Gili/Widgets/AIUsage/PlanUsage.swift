@@ -190,12 +190,12 @@ nonisolated enum PlanNotice: Equatable, Sendable {
 
     /// Compares two reads of one card. A notice pops only when a line is crossed, so it pops
     /// once, and the first read after launch (no old read) never pops. Limits without a percent
-    /// never pop.
-    static func notices(from old: PlanUsage?, to new: PlanUsage, settings: PlanNoticeSettings) -> [PlanNotice] {
+    /// never pop, and neither do hidden limits, nor anything on a hidden card.
+    static func notices(from old: PlanUsage?, to new: PlanUsage, settings: PlanNoticeSettings, layout: UsageLayout = UsageLayout()) -> [PlanNotice] {
         guard let old else { return [] }
         var notices: [PlanNotice] = []
         let before = Dictionary(old.limits.compactMap { limit in limit.percent.map { (limit.id, $0) } }, uniquingKeysWith: { first, _ in first })
-        for limit in new.limits {
+        for limit in new.limits where layout.isVisible(limit.id) {
             guard let was = before[limit.id], let percent = limit.percent else { continue }
             if settings.ranOut && was < 100 && percent >= 100 {
                 notices.append(.ranOut(limit: limit.title))
@@ -208,7 +208,7 @@ nonisolated enum PlanNotice: Equatable, Sendable {
         }
         if settings.lowBalance {
             let before = Dictionary(old.balances.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
-            for now in new.balances {
+            for now in new.balances where layout.isVisible(now.id) {
                 guard let was = before[now.id], was.isDollars, now.isDollars, was.amount >= 1, now.amount < 1 else { continue }
                 notices.append(.lowBalance(amount: now.amount))
             }

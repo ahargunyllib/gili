@@ -175,9 +175,10 @@ struct PlanUsageTests {
         let service = AIUsageService(storage: storage, island: Island(), t3URL: URL(filePath: "/nonexistent"))
         #expect(!service.notices.anyOn)
         service.notices.ranOut = true
-        service.setShowsPlan(false, id: "codex")
+        service.setShowsCard(false, "codex")
         let again = AIUsageService(storage: storage, island: Island(), t3URL: URL(filePath: "/nonexistent"))
         #expect(again.notices.ranOut)
-        #expect(again.hiddenPlans == ["codex"])
+        let hidden: Set<String> = ["codex"]
+        #expect(again.layout.hiddenCards == hidden)
     }
 }

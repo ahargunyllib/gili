@@ -32,8 +32,10 @@ final class AIUsageService {
     private(set) var needsSignIn: Set<String> = []
     /// The tools set up on this Mac, in card order. Read again when the page opens.
     private(set) var setUpPlans: [any PlanProvider] = []
-    /// Cards turned off in Settings.
-    private(set) var hiddenPlans: Set<String>
+    /// Hidden cards and limits, the card and limit order, and card names. Saved on every change.
+    private(set) var layout: UsageLayout {
+        didSet { storage.encode(layout, for: "layout") }
+    }
     /// The notices for every limit card. All off by default.
     var notices: PlanNoticeSettings {
         didSet {
@@ -47,9 +49,9 @@ final class AIUsageService {
     /// When each card may read again, after an error or a 429.
     let backoff: RefreshBackoff
 
-    /// The plan cards that show: set up, and not hidden.
+    /// The plan cards that show: set up, and not hidden. A hidden tool card isn't read.
     var shownPlans: [any PlanProvider] {
-        setUpPlans.filter { !hiddenPlans.contains($0.id) }
+        setUpPlans.filter { layout.showsCard($0.id) }
     }
 
     private let storage: WidgetStorage
@@ -88,7 +90,9 @@ final class AIUsageService {
         if let cached = LegacyUsageCache.load("anthropicSpend", from: storage, legacy: AnthropicSpend.self) {
             anthropic = .ready(cached)
         }
-        hiddenPlans = Set(storage.decoded([String].self, for: "hiddenPlans") ?? [])
+        // Tool cards hidden before #154 were saved on their own; they become hidden cards.
+        layout = storage.decoded(UsageLayout.self, for: "layout")
+            ?? UsageLayout(hiddenCards: Set(storage.decoded([String].self, for: "hiddenPlans") ?? []))
         notices = storage.decoded(PlanNoticeSettings.self, for: "notices") ?? PlanNoticeSettings()
         for provider in providers {
             if let cached = LegacyUsageCache.loadPlan("plan.\(provider.id)", provider: provider.id, from: storage) {
@@ -158,11 +162,6 @@ final class AIUsageService {
         setUpPlans = providers.filter { $0.isSetUp() }
     }
 
-    func setShowsPlan(_ shows: Bool, id: String) {
-        if shows { hiddenPlans.remove(id) } else { hiddenPlans.insert(id) }
-        storage.encode(hiddenPlans.sorted(), for: "hiddenPlans")
-    }
-
     /// Reads the plans while the page shows. The page's task cancels it when the page goes.
     func readPlansWhileOpen() async {
         findSetUpPlans()
@@ -207,7 +206,7 @@ final class AIUsageService {
                 needsSignIn.remove(provider.id)
                 backoff.succeeded(card)
                 storage.encode(usage, for: "plan.\(provider.id)")
-                popNotices(tool: provider.title, old: old, new: usage)
+                popNotices(card: provider.id, old: old, new: usage)
             } catch {
                 let message: String
                 switch error {
@@ -237,10 +236,118 @@ final class AIUsageService {
         planNotes[id] = note
     }
 
-    private func popNotices(tool: String, old: PlanUsage?, new: PlanUsage) {
-        for notice in PlanNotice.notices(from: old, to: new, settings: notices) {
-            island.pop(notice.pop(tool: tool))
+    /// Pops what crossed a line since the last read, under the card's name. Hidden limits never pop.
+    private func popNotices(card: String, old: PlanUsage?, new: PlanUsage) {
+        for notice in PlanNotice.notices(from: old, to: new, settings: notices, layout: layout) {
+            island.pop(notice.pop(tool: name(of: card)))
         }
+    }
+
+    // MARK: Layout
+
+    /// The cards that are always on the page, in their first order. Tool cards follow.
+    enum Card {
+        static let t3 = "t3"
+        static let claude = ClaudeLimits.provider
+        static let openRouter = "openrouter"
+        static let anthropic = "anthropic"
+        static let fixed = [t3, claude, openRouter, anthropic]
+        /// The small cards, with one dollar figure.
+        static let small: Set<String> = [openRouter, anthropic]
+    }
+
+    /// Every card, hidden or not: the fixed ones, then each tool set up on this Mac.
+    var allCards: [String] {
+        Card.fixed + setUpPlans.map(\.id)
+    }
+
+    /// Every card, hidden or not, in my order. Settings lists these.
+    var orderedCards: [String] {
+        layout.orderedCards(allCards)
+    }
+
+    /// The cards that show, in my order.
+    var shownCards: [String] {
+        layout.shownCards(allCards)
+    }
+
+    /// A card's own name.
+    func defaultName(of card: String) -> String {
+        switch card {
+        case Card.t3: "T3 Code"
+        case Card.claude: "Claude"
+        case Card.openRouter: "OpenRouter"
+        case Card.anthropic: "Anthropic"
+        default: providers.first { $0.id == card }?.title ?? card
+        }
+    }
+
+    /// A card's name: the one I gave it, or its own.
+    func name(of card: String) -> String {
+        layout.name(of: card, default: defaultName(of: card))
+    }
+
+    /// A card's latest reading, with every limit. T3 Code has none.
+    func reading(of card: String) -> PlanUsage? {
+        switch card {
+        case Card.claude: claude.value
+        case Card.openRouter: openRouter.value
+        case Card.anthropic: anthropic.value
+        default: plans[card]?.value
+        }
+    }
+
+    /// A card as the page shows it: hidden limits gone, limits in my order.
+    func shown(_ state: UsageCardState<PlanUsage>, card: String) -> UsageCardState<PlanUsage> {
+        guard case .ready(let usage) = state else { return state }
+        return .ready(layout.apply(to: usage, card: card))
+    }
+
+    /// The limits a card shows, in order.
+    func shownLimits(of card: String) -> [PlanLimit] {
+        reading(of: card).map { layout.apply(to: $0, card: card).limits } ?? []
+    }
+
+    func setShowsCard(_ shows: Bool, _ card: String) {
+        layout.setShowsCard(shows, card)
+    }
+
+    func setShowsLimit(_ shows: Bool, _ id: LimitID) {
+        layout.setShowsLimit(shows, id)
+    }
+
+    func rename(_ card: String, to name: String) {
+        layout.rename(card, to: name, default: defaultName(of: card))
+    }
+
+    /// Moves a shown card one place left (-1) or right (+1).
+    func moveCard(_ card: String, by offset: Int) {
+        layout.moveCard(card, by: offset, in: allCards)
+    }
+
+    /// Moves cards in Settings' list, hidden ones included.
+    func moveCards(fromOffsets source: IndexSet, toOffset destination: Int) {
+        layout.moveCards(allCards, fromOffsets: source, toOffset: destination)
+    }
+
+    /// Every limit of a card's latest reading, hidden or not, in my order.
+    func orderedLimits(of card: String) -> [PlanLimit] {
+        layout.orderedLimits(reading(of: card)?.limits ?? [], card: card)
+    }
+
+    /// Moves a shown limit one place up (-1) or down (+1) in its card.
+    func moveLimit(_ id: LimitID, by offset: Int) {
+        layout.moveLimit(id, by: offset, in: reading(of: id.provider)?.limits.map(\.id) ?? [])
+    }
+
+    /// Moves a card's limits in Settings' list, hidden ones included.
+    func moveLimits(of card: String, fromOffsets source: IndexSet, toOffset destination: Int) {
+        layout.moveLimits(orderedLimits(of: card).map(\.id), card: card, fromOffsets: source, toOffset: destination)
+    }
+
+    /// Gives the open island the keyboard, for the rename field.
+    func takeKeyboard() {
+        island.takeKeyboard()
     }
 
     // MARK: T3 Code
@@ -287,7 +394,7 @@ final class AIUsageService {
             claudeNote = nil
             backoff.succeeded(card)
             storage.encode(usage, for: "claudeLimits")
-            popNotices(tool: "Claude", old: old, new: usage)
+            popNotices(card: Card.claude, old: old, new: usage)
         } catch {
             switch error {
             case .expired:
@@ -330,7 +437,7 @@ final class AIUsageService {
             let usage = try await openRouterClient.fetch(key: key)
             let old = openRouter.value
             openRouter = .ready(usage)
-            popNotices(tool: "OpenRouter", old: old, new: usage)
+            popNotices(card: Card.openRouter, old: old, new: usage)
             openRouterNote = nil
             backoff.succeeded(card)
             storage.encode(usage, for: "openRouterCredits")
