@@ -8,6 +8,9 @@ import Foundation
 nonisolated enum ClaudeLimits {
     /// The provider part of every Claude limit id, like `claude.five_hour`.
     static let provider = "claude"
+    /// Claude Code's own sign-in, run in Terminal. Starting Claude Code asks to sign in when
+    /// it has no sign-in, and renews an expired one itself. Gili never touches the token.
+    static let signIn = SignIn.command("claude")
 
     /// The windows Gili shows, in order, with their titles and lengths.
     static let knownWindows: [(key: String, title: String, window: TimeInterval)] = [

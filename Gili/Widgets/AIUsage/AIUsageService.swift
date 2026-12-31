@@ -30,6 +30,9 @@ final class AIUsageService {
     private(set) var planNotes: [String: String] = [:]
     /// Tools whose card wants a **Sign in** button.
     private(set) var needsSignIn: Set<String> = []
+    /// Why each card couldn't read last time, by card id. Cleared by its next good read.
+    /// A card with no key or no T3 cache isn't set up, so it has no problem.
+    private(set) var problems: [String: UsageProblem] = [:]
     /// The tools set up on this Mac, in card order. Read again when the page opens.
     private(set) var setUpPlans: [any PlanProvider] = []
     /// Hidden cards and limits, the card and limit order, and card names. Saved on every change.
@@ -196,6 +199,7 @@ final class AIUsageService {
         for provider in shownPlans {
             let card = "plan.\(provider.id)"
             if let until = backoff.rateLimitedUntil(card, now: now) {
+                problems[provider.id] = .rateLimited
                 showPlanFailure(provider.id, message: Self.rateLimitMessage(until: until))
                 continue
             }
@@ -207,6 +211,7 @@ final class AIUsageService {
                 let old = plans[provider.id]?.value
                 plans[provider.id] = .ready(usage)
                 planNotes[provider.id] = nil
+                problems[provider.id] = nil
                 needsSignIn.remove(provider.id)
                 backoff.succeeded(card)
                 storage.encode(usage, for: "plan.\(provider.id)")
@@ -227,6 +232,7 @@ final class AIUsageService {
                     message = text
                     backoff.failed(card, now: now)
                 }
+                problems[provider.id] = UsageProblem(error)
                 showPlanFailure(provider.id, message: message)
             }
         }
@@ -318,6 +324,63 @@ final class AIUsageService {
         reading(of: card).map { layout.apply(to: $0, card: card).limits } ?? []
     }
 
+    // MARK: Priority
+
+    /// The shown cards as the priority groups see them: limits, problem and fix.
+    var priorityCards: [PriorityBoard.Card] {
+        shownCards.map { card in
+            PriorityBoard.Card(
+                id: card,
+                name: name(of: card),
+                limits: shownLimits(of: card),
+                problem: problems[card],
+                signIn: signIn(of: card),
+                typedKey: card == Card.openRouter || card == Card.anthropic,
+                message: problemMessage(of: card)
+            )
+        }
+    }
+
+    /// What a card says about its last failed read: its note, or the message it shows instead of a value.
+    func problemMessage(of card: String) -> String? {
+        let state: UsageCardState<PlanUsage>
+        let note: String?
+        switch card {
+        case Card.t3:
+            if case .unavailable(let message) = t3 { return message }
+            return nil
+        case Card.claude: (state, note) = (claude, claudeNote)
+        case Card.openRouter: (state, note) = (openRouter, openRouterNote)
+        case Card.anthropic: (state, note) = (anthropic, anthropicNote)
+        default: (state, note) = (plans[card] ?? .loading, planNotes[card])
+        }
+        if let note { return note }
+        if case .unavailable(let message) = state { return message }
+        return nil
+    }
+
+    /// The priority groups for the shown cards, at the warning notice's level.
+    func priority(now: Date = .now) -> PriorityBoard {
+        PriorityBoard(cards: priorityCards, warningLevel: notices.warningLevel, now: now)
+    }
+
+    /// A card's own sign-in: Claude Code's, or a tool's. Nil for T3 Code and the typed-key cards.
+    func signIn(of card: String) -> SignIn? {
+        switch card {
+        case Card.claude: ClaudeLimits.signIn
+        case Card.t3, Card.openRouter, Card.anthropic: nil
+        default: providers.first { $0.id == card }?.signIn
+        }
+    }
+
+    /// Runs a Needs attention entry's **Fix**: the tool's own sign-in, or Settings to type the key.
+    func perform(_ fix: PriorityBoard.Fix) {
+        switch fix {
+        case .signIn(let signIn): SignInRunner.run(signIn)
+        case .typeKey: island.showSettings(AIUsageWidget.widgetID)
+        }
+    }
+
     func setShowsCard(_ shows: Bool, _ card: String) {
         layout.setShowsCard(shows, card)
     }
@@ -367,12 +430,15 @@ final class AIUsageService {
         guard !showsSample else { return }
         do {
             t3 = .ready(T3UsageReport(try T3Usage.read(from: t3URL)))
+            problems[Card.t3] = nil
         } catch {
             switch error {
             case .missing:
                 t3 = .unavailable("No T3 usage yet. Open the usage view in T3 Code once.")
+                problems[Card.t3] = nil
             case .formatChanged:
                 t3 = .unavailable("T3 format changed. Gili needs an update to read it.")
+                problems[Card.t3] = .formatChanged
             }
         }
     }
@@ -385,6 +451,7 @@ final class AIUsageService {
     private func refreshClaude(skippingBackoff: Bool = false) async -> TimeInterval {
         let card = "claude"
         if let until = backoff.rateLimitedUntil(card) {
+            problems[Card.claude] = .rateLimited
             showClaudeFailure(Self.rateLimitMessage(until: until))
             return max(1, until.timeIntervalSinceNow)
         }
@@ -394,6 +461,7 @@ final class AIUsageService {
         defer { reading.remove(card) }
         guard let credentials = await ClaudeCredentials.load() else {
             showClaudeFailure("Sign in to Claude Code to see your plan limits.")
+            problems[Card.claude] = .signedOut
             backoff.noNewWait(card)
             return ClaudeLimitsPolicy.interval
         }
@@ -402,10 +470,12 @@ final class AIUsageService {
             let old = claude.value
             claude = .ready(usage)
             claudeNote = nil
+            problems[Card.claude] = nil
             backoff.succeeded(card)
             storage.encode(usage, for: "claudeLimits")
             popNotices(card: Card.claude, old: old, new: usage)
         } catch {
+            problems[Card.claude] = UsageProblem(error)
             switch error {
             case .expired:
                 showClaudeFailure("Claude Code's sign-in expired. Use Claude Code once to renew it.")
@@ -435,9 +505,11 @@ final class AIUsageService {
         guard let key = await Keychain.loadGiliSecret(OpenRouterClient.keyAccount) else {
             openRouter = .unavailable("Add a management key in Settings.")
             openRouterNote = nil
+            problems[Card.openRouter] = nil
             return
         }
         if let until = backoff.rateLimitedUntil(card) {
+            problems[Card.openRouter] = .rateLimited
             keepLastValue(&openRouter, note: &openRouterNote, message: Self.rateLimitMessage(until: until))
             return
         }
@@ -449,9 +521,11 @@ final class AIUsageService {
             openRouter = .ready(usage)
             popNotices(card: Card.openRouter, old: old, new: usage)
             openRouterNote = nil
+            problems[Card.openRouter] = nil
             backoff.succeeded(card)
             storage.encode(usage, for: "openRouterCredits")
         } catch {
+            problems[Card.openRouter] = UsageProblem(error)
             keepLastValue(&openRouter, note: &openRouterNote, message: record(error, card: card, keyKind: "management key"))
         }
     }
@@ -471,9 +545,11 @@ final class AIUsageService {
         guard let key = await Keychain.loadGiliSecret(AnthropicSpendClient.keyAccount) else {
             anthropic = .unavailable("Add an Admin key in Settings.")
             anthropicNote = nil
+            problems[Card.anthropic] = nil
             return
         }
         if let until = backoff.rateLimitedUntil(card) {
+            problems[Card.anthropic] = .rateLimited
             keepLastValue(&anthropic, note: &anthropicNote, message: Self.rateLimitMessage(until: until))
             return
         }
@@ -483,9 +559,11 @@ final class AIUsageService {
             let usage = try await anthropicClient.fetch(key: key)
             anthropic = .ready(usage)
             anthropicNote = nil
+            problems[Card.anthropic] = nil
             backoff.succeeded(card)
             storage.encode(usage, for: "anthropicSpend")
         } catch {
+            problems[Card.anthropic] = UsageProblem(error)
             keepLastValue(&anthropic, note: &anthropicNote, message: record(error, card: card, keyKind: "Admin key (sk-ant-admin…)"))
         }
     }
@@ -538,6 +616,8 @@ final class AIUsageService {
 
 extension AIUsageService {
     /// Made-up usage for render mode: a month of T3 Code, the Claude windows and a Codex card.
+    /// The priority groups get one of each: the Claude 5-hour runs out, the Codex weekly is use
+    /// it or lose it, the Anthropic key is refused, and the rest is all clear.
     func loadSample() {
         showsSample = true
         let calendar = Calendar.current
@@ -558,21 +638,23 @@ extension AIUsageService {
         claude = .ready(PlanUsage(
             plan: "Max 5×",
             limits: [
-                PlanLimit(id: LimitID("claude", "five_hour"), title: "5-hour session", percent: 34, resetsAt: .now.addingTimeInterval(2.5 * 3600.0), window: 5 * 3600),
-                PlanLimit(id: LimitID("claude", "seven_day"), title: "Weekly", percent: 58, resetsAt: .now.addingTimeInterval(3 * 86_400.0), window: 7 * 86_400),
+                PlanLimit(id: LimitID("claude", "five_hour"), title: "5-hour session", percent: 82, resetsAt: .now.addingTimeInterval(2.5 * 3600.0), window: 5 * 3600),
+                PlanLimit(id: LimitID("claude", "seven_day"), title: "Weekly", percent: 48, resetsAt: .now.addingTimeInterval(3 * 86_400.0), window: 7 * 86_400),
             ],
             fetchedAt: .now
         ))
         // Read 20 minutes ago, so the render shows the stale clock.
         openRouter = .ready(OpenRouterCredits(totalCredits: 20, totalUsage: 7.35, fetchedAt: .now.addingTimeInterval(-20 * 60)).usage)
         anthropic = .ready(AnthropicSpend(monthUsd: 42.18, through: .now, fetchedAt: .now).usage)
+        anthropicNote = Self.message(for: .rejected, keyKind: "Admin key")
+        problems = [Card.anthropic: .keyRefused]
         setUpPlans = [CodexPlan()]
         needsSignIn = []
         plans = ["codex": .ready(PlanUsage(
             plan: "Plus",
             limits: [
                 PlanLimit(id: LimitID("codex", "primary_window"), title: "5-hour", percent: 21, resetsAt: .now.addingTimeInterval(3 * 3600.0), window: 5 * 3600),
-                PlanLimit(id: LimitID("codex", "secondary_window"), title: "Weekly", percent: 47, resetsAt: .now.addingTimeInterval(4 * 86_400.0), window: 7 * 86_400),
+                PlanLimit(id: LimitID("codex", "secondary_window"), title: "Weekly", percent: 30, resetsAt: .now.addingTimeInterval(20 * 3600.0), window: 7 * 86_400),
             ],
             fetchedAt: .now
         ))]

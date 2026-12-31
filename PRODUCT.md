@@ -320,12 +320,13 @@ Not picked: Gili's own OAuth or device-code sign-ins, the button that spends a b
 - **Pace.** Each limit with a reset has a pace tick: where usage would be now if it were spread evenly over the window. Pointing at a bar shows the projection, like "At this pace: runs out in 1h 8m" or "Ends near 62%".
   - **Burning fast:** the projection says the limit runs out before its reset.
   - **No pace:** a limit gets no tick when its source doesn't give the window's length (like Antigravity), or once it's used up. The first 5% of a window is too early to project, so it is never burning fast.
-- **Priority.** The top of the page sorts every visible limit into one group:
+- **Priority.** The first column of the page, before the cards, sorts every visible limit into one group. The island is short, so a column fits better than a strip on top. When a limit fits several groups, used up wins, then running out, then use it or lose it.
   - **Running out:** at or under the warning level, or burning fast with "Out in 1h 8m".
   - **Use it or lose it:** the reset is under 24 hours away, more than half is left, and the window is longer than a day. Dollar caps never count.
-  - **Needs attention:** the card can't read, with a **Fix** button (sign in, or type the key again).
+  - **Needs attention:** the card can't read, with a **Fix** button (sign in, or type the key again). Rate limited and offline pass on their own, so they don't count, and neither does a card with no key yet. A changed format needs a Gili update, so it has no Fix.
   - **Used up**, then **All clear**, folded.
   - **Each limit** shows as a small ring with its pace tick.
+  - **Empty groups** don't show. When everything is all clear, the column is one short "All clear" line.
 - **Notices.** All off by default. Each one pops once per reset window, and a single drop that crosses two levels pops only the lower one. These replace "nearly used up":
   - **Warning:** at a level I set, 20–70% left (default 30%).
   - **Critical:** at a level I set, 5–25% left (default 10%), at least 5 points under the warning.

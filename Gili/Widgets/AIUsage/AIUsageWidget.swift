@@ -3,7 +3,8 @@ import SwiftUI
 /// AI spend and limits: one card per source.
 @Observable
 final class AIUsageWidget: GiliWidget {
-    nonisolated let id = "aiusage"
+    nonisolated static let widgetID = "aiusage"
+    nonisolated let id = AIUsageWidget.widgetID
     let title = "AI"
     let symbol = "sparkles"
 
