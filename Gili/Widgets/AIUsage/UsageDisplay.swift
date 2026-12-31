@@ -97,6 +97,21 @@ extension PlanLimit {
     }
 }
 
+extension PlanLimit {
+    /// Each account's amount on a merged limit, one line each, like "Claude 2: 40% left".
+    /// Nil on any other limit.
+    func sharesText(_ choice: AmountShown) -> String? {
+        guard let shares, !shares.isEmpty else { return nil }
+        return shares.map { share in
+            var part = self
+            part.used = share.used
+            part.cap = share.cap
+            part.shares = nil
+            return "\(share.name): \(part.amountText(choice))"
+        }.joined(separator: "\n")
+    }
+}
+
 extension PlanBalance {
     /// What the balance really shows. Used needs the total it started from, so a balance
     /// without one, like Codex credits, always shows left.
