@@ -1,60 +1,171 @@
 import SwiftUI
 
-/// The AI tab: the T3 Code card on the left, the other sources stacked beside it, then a
-/// card for each coding tool set up on this Mac. With tool cards, the row scrolls sideways.
+/// The AI tab: a column per card, in my order. T3 Code is the wide one, and the small
+/// OpenRouter and Anthropic cards share a row under the limit card before them.
+/// With tool cards, the row scrolls sideways. Right-click a card or a limit to move,
+/// rename or hide it.
 struct AIUsagePage: View {
     let service: AIUsageService
+    /// The card whose name is being edited.
+    @State private var renaming: String?
+
+    private typealias Card = AIUsageService.Card
 
     var body: some View {
-        let plans = service.shownPlans
+        let columns = UsageColumn.columns(service.shownCards, small: Card.small) { $0 != Card.t3 }
         Group {
-            if plans.isEmpty {
-                mainCards(t3Width: nil)
+            if service.shownPlans.isEmpty {
+                row(columns, flexible: true)
             } else {
                 ScrollView(.horizontal) {
-                    HStack(alignment: .top, spacing: 12) {
-                        mainCards(t3Width: 330)
-                        ForEach(plans, id: \.id) { provider in
-                            PlanCard(
-                                title: provider.title,
-                                state: service.plans[provider.id] ?? .loading,
-                                note: service.planNotes[provider.id],
-                                signIn: service.needsSignIn.contains(provider.id) ? { SignInRunner.run(provider.signIn) } : nil
-                            )
-                            .frame(width: 200)
-                        }
-                    }
-                    .frame(maxHeight: .infinity)
+                    row(columns, flexible: false)
+                        .frame(maxHeight: .infinity)
                 }
                 .scrollIndicators(.never)
             }
         }
         .environment(service.display)
+        .environment(service)
+        .environment(\.renamingCard, $renaming)
         .onAppear { service.refreshT3() }
         .task { await service.readPlansWhileOpen() }
     }
 
-    private func mainCards(t3Width: CGFloat?) -> some View {
+    /// Without tool cards, T3 Code takes the room that's left.
+    private func row(_ columns: [UsageColumn], flexible: Bool) -> some View {
         HStack(alignment: .top, spacing: 12) {
-            T3Card(state: service.t3)
-                .frame(maxWidth: t3Width ?? .infinity, maxHeight: .infinity)
-                .frame(width: t3Width)
-            VStack(spacing: 10) {
-                ClaudeCard(state: service.claude, note: service.claudeNote)
-                HStack(spacing: 10) {
-                    BalanceCard(title: "OpenRouter", state: service.openRouter, note: service.openRouterNote,
-                                figure: { $0.balances.first.map(BalanceCard.Figure.balance) })
-                    // Spend has no cap, so it shows as spend, never used or left.
-                    BalanceCard(title: "Anthropic", state: service.anthropic, note: service.anthropicNote,
-                                figure: { usage in
-                                    usage.history(.thisMonth)?.cost.map { .spend($0, label: Date.now.formatted(.dateTime.month(.abbreviated))) }
-                                })
+            ForEach(columns, id: \.self) { column in
+                let width = width(of: column, flexible: flexible)
+                VStack(spacing: 10) {
+                    if let main = column.main {
+                        card(main)
+                    }
+                    if !column.small.isEmpty {
+                        HStack(spacing: 10) {
+                            ForEach(column.small, id: \.self) { card($0) }
+                        }
+                        .frame(height: 84)
+                    }
+                    if column.main == nil {
+                        Spacer(minLength: 0)
+                    }
                 }
-                .frame(height: 84)
+                .frame(maxWidth: width ?? .infinity, maxHeight: .infinity)
+                .frame(width: width)
             }
-            .frame(width: 236)
         }
-        .frame(maxWidth: t3Width == nil ? .infinity : nil, maxHeight: .infinity)
+        .frame(maxWidth: flexible ? .infinity : nil, maxHeight: .infinity, alignment: .leading)
+    }
+
+    private func width(of column: UsageColumn, flexible: Bool) -> CGFloat? {
+        switch column.main {
+        case Card.t3: flexible ? nil : 330
+        case Card.claude, nil: 236
+        default: 200
+        }
+    }
+
+    @ViewBuilder private func card(_ id: String) -> some View {
+        let name = service.name(of: id)
+        Group {
+            switch id {
+            case Card.t3:
+                T3Card(card: id, title: name, state: service.t3)
+            case Card.claude:
+                ClaudeCard(card: id, name: name, state: service.shown(service.claude, card: id), note: service.claudeNote)
+            case Card.openRouter:
+                BalanceCard(card: id, title: name, state: service.shown(service.openRouter, card: id), note: service.openRouterNote,
+                            figure: { $0.balances.first.map(BalanceCard.Figure.balance) })
+            case Card.anthropic:
+                // Spend has no cap, so it shows as spend, never used or left.
+                BalanceCard(card: id, title: name, state: service.shown(service.anthropic, card: id), note: service.anthropicNote,
+                            figure: { usage in
+                                usage.history(.thisMonth)?.cost.map { .spend($0, label: Date.now.formatted(.dateTime.month(.abbreviated))) }
+                            })
+            default:
+                if let provider = service.setUpPlans.first(where: { $0.id == id }) {
+                    PlanCard(
+                        card: id,
+                        name: name,
+                        state: service.shown(service.plans[id] ?? .loading, card: id),
+                        note: service.planNotes[id],
+                        signIn: service.needsSignIn.contains(id) ? { SignInRunner.run(provider.signIn) } : nil
+                    )
+                }
+            }
+        }
+        .contextMenu {
+            let shown = service.shownCards
+            Button("Rename…") { renaming = id }
+            Button("Move Left") { service.moveCard(id, by: -1) }
+                .disabled(shown.first == id)
+            Button("Move Right") { service.moveCard(id, by: 1) }
+                .disabled(shown.last == id)
+            Divider()
+            Button("Hide \(name)") { service.setShowsCard(false, id) }
+        }
+    }
+}
+
+extension EnvironmentValues {
+    /// The card whose name is being edited on the AI page, if any.
+    @Entry var renamingCard: Binding<String?> = .constant(nil)
+}
+
+/// Right-click on a limit: move it in its card, or hide it.
+private struct LimitMenu: View {
+    let limit: PlanLimit
+    @Environment(AIUsageService.self) private var service: AIUsageService?
+
+    var body: some View {
+        if let service {
+            let card = limit.id.provider
+            let shown = service.shownLimits(of: card).map(\.id)
+            Button("Move Up") { service.moveLimit(limit.id, by: -1) }
+                .disabled(shown.first == limit.id)
+            Button("Move Down") { service.moveLimit(limit.id, by: 1) }
+                .disabled(shown.last == limit.id)
+            Divider()
+            Button("Hide \(limit.title)") { service.setShowsLimit(false, limit.id) }
+        }
+    }
+}
+
+/// The card's name as a field, after Rename…. Return saves, Escape or clicking away cancels.
+/// An empty name goes back to the card's own name.
+private struct RenameField: View {
+    let card: String
+    let service: AIUsageService
+    let done: () -> Void
+
+    @State private var text = ""
+    @State private var wasFocused = false
+    @FocusState private var focused: Bool
+
+    var body: some View {
+        TextField(service.defaultName(of: card), text: $text)
+            .textFieldStyle(.plain)
+            .font(.callout.weight(.semibold))
+            .focused($focused)
+            .onSubmit {
+                service.rename(card, to: text)
+                done()
+            }
+            .onExitCommand(perform: done)
+            .padding(.horizontal, 4)
+            .background(Color.white.opacity(0.1), in: RoundedRectangle(cornerRadius: 4))
+            .onAppear {
+                text = service.name(of: card)
+                service.takeKeyboard()
+                focused = true
+            }
+            .onChange(of: focused) { _, isFocused in
+                if isFocused {
+                    wasFocused = true
+                } else if wasFocused {
+                    done()
+                }
+            }
     }
 }
 
@@ -62,19 +173,21 @@ struct AIUsagePage: View {
 
 /// One coding tool's plan: each limit as a bar with its reset, and credits or balance left.
 struct PlanCard: View {
-    let title: String
+    let card: String
+    /// The tool's name, or the one I gave the card.
+    let name: String
     let state: UsageCardState<PlanUsage>
     let note: String?
     /// Set when the tool needs a sign-in. The button runs the tool's own login.
     let signIn: (() -> Void)?
 
     private var fullTitle: String {
-        guard let plan = state.value?.plan else { return title }
-        return "\(title) \(plan)"
+        guard let plan = state.value?.plan else { return name }
+        return "\(name) \(plan)"
     }
 
     var body: some View {
-        UsageCard(title: fullTitle, state: state, updated: \.fetchedAt, refresh: AIUsageService.pageInterval) { usage in
+        UsageCard(card: card, title: fullTitle, state: state, updated: \.fetchedAt, refresh: AIUsageService.pageInterval) { usage in
             VStack(alignment: .leading, spacing: 7) {
                 ForEach(usage.limits.prefix(3)) { limit in
                     LimitRow(limit: limit)
@@ -110,6 +223,8 @@ struct PlanCard: View {
 /// The frame every source card shares: a title, a "last updated" time, and the content.
 /// With a refresh interval, a clock marks a last good read older than two refreshes.
 struct UsageCard<Value: Equatable, Content: View>: View {
+    /// The card's id, for Rename…. Nil for a card that can't be renamed.
+    var card: String?
     let title: String
     let state: UsageCardState<Value>
     var updated: (Value) -> Date?
@@ -117,11 +232,18 @@ struct UsageCard<Value: Equatable, Content: View>: View {
     var refresh: TimeInterval?
     @ViewBuilder var content: (Value) -> Content
 
+    @Environment(\.renamingCard) private var renaming
+    @Environment(AIUsageService.self) private var service: AIUsageService?
+
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .firstTextBaseline) {
-                Text(title)
-                    .font(.callout.weight(.semibold))
+                if let card, let service, renaming.wrappedValue == card {
+                    RenameField(card: card, service: service) { renaming.wrappedValue = nil }
+                } else {
+                    Text(title)
+                        .font(.callout.weight(.semibold))
+                }
                 Spacer(minLength: 4)
                 if let value = state.value, let date = updated(value) {
                     if let refresh {
@@ -158,10 +280,12 @@ struct UsageCard<Value: Equatable, Content: View>: View {
 // MARK: T3 Code
 
 private struct T3Card: View {
+    let card: String
+    let title: String
     let state: UsageCardState<T3UsageReport>
 
     var body: some View {
-        UsageCard(title: "T3 Code", state: state, updated: \.readAt) { report in
+        UsageCard(card: card, title: title, state: state, updated: \.readAt) { report in
             VStack(alignment: .leading, spacing: 10) {
                 HStack(spacing: 16) {
                     Figure(label: "Today", value: UsageFormat.usd(report.todayUsd))
@@ -232,16 +356,19 @@ private struct Sparkline: View {
 // MARK: Claude plan limits
 
 struct ClaudeCard: View {
+    let card: String
+    /// "Claude", or the name I gave the card.
+    let name: String
     let state: UsageCardState<PlanUsage>
     let note: String?
 
     private var title: String {
-        guard let plan = state.value?.plan else { return "Claude" }
-        return "Claude \(plan)"
+        guard let plan = state.value?.plan else { return name }
+        return "\(name) \(plan)"
     }
 
     var body: some View {
-        UsageCard(title: title, state: state, updated: \.fetchedAt, refresh: ClaudeLimitsPolicy.interval) { usage in
+        UsageCard(card: card, title: title, state: state, updated: \.fetchedAt, refresh: ClaudeLimitsPolicy.interval) { usage in
             VStack(alignment: .leading, spacing: 7) {
                 ForEach(usage.limits.prefix(2)) { limit in
                     LimitRow(limit: limit)
@@ -303,6 +430,7 @@ private struct ModelLimit: View {
             }
             .font(.caption2)
         }
+        .contextMenu { LimitMenu(limit: limit) }
     }
 }
 
@@ -353,6 +481,8 @@ private struct LimitRow: View {
                 ResetText(date: resetsAt)
             }
         }
+        .contentShape(Rectangle())
+        .contextMenu { LimitMenu(limit: limit) }
     }
 }
 
@@ -449,6 +579,7 @@ private struct BalanceCard: View {
         case spend(Double, label: String)
     }
 
+    let card: String
     let title: String
     let state: UsageCardState<PlanUsage>
     let note: String?
@@ -457,7 +588,7 @@ private struct BalanceCard: View {
     @Environment(UsageDisplay.self) private var display
 
     var body: some View {
-        UsageCard(title: title, state: state, updated: \.fetchedAt, showsUpdated: false, refresh: AIUsageService.keyedInterval) { value in
+        UsageCard(card: card, title: title, state: state, updated: \.fetchedAt, showsUpdated: false, refresh: AIUsageService.keyedInterval) { value in
             let (amount, caption, balance) = parts(figure(value))
             VStack(alignment: .leading, spacing: 1) {
                 let big = Text(amount)

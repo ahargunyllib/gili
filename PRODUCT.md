@@ -333,7 +333,7 @@ Not picked: Gili's own OAuth or device-code sign-ins, the button that spends a b
   - **Use it or lose it.**
   - **Kept as they are:** ran out, back after its reset, and balance under $1.
   - **Hidden limits** never pop.
-- **Hide, reorder and rename.** Right-clicking a limit or card gives Hide, and Rename for a card. Settings lists the hidden ones, with a switch to bring each back. Cards and the limits in a card can be dragged into a new order. New ones go at the bottom; nothing is sorted on its own. Hidden limits leave the page, the priority groups, the notices and the island.
+- **Hide, reorder and rename.** Right-clicking a card gives Rename, Move Left, Move Right and Hide; right-clicking a limit gives Move Up, Move Down and Hide. Settings lists every card, and each card's limits, with a switch to hide or bring back each one; dragging a row there moves it. A card can be renamed there too. New ones go at the bottom; nothing is sorted on its own. The small OpenRouter and Anthropic cards share a row under the limit card before them. Hidden limits leave the page, the priority groups, the notices and the island, and a hidden tool card isn't read.
 - **More from each source.** All of these use the same sign-in or key the card already reads.
   - **Claude:** Fable weekly, Extra usage (spend against the monthly limit), and banked limit resets with their expiry dates, shown only. Ultra has no 5-hour row.
   - **Codex:** Spark 5-hour and weekly, credits, the credit limit, banked resets (shown only), and tokens for today, yesterday and the last 30 days.

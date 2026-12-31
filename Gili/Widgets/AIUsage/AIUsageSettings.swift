@@ -25,31 +25,125 @@ struct AIUsageSettings: View {
     }
 }
 
-/// A switch per coding tool card. Only tools set up on this Mac are listed.
+/// Which coding tools have a card. Each one set up on this Mac joins the card list.
 private struct PlanCardsSettings: View {
     let service: AIUsageService
 
     var body: some View {
         let tools = service.setUpPlans
         LabeledContent("Coding tools") {
-            if tools.isEmpty {
-                Text("None set up on this Mac")
-                    .foregroundStyle(.secondary)
-            } else {
-                VStack(alignment: .trailing) {
-                    ForEach(tools, id: \.id) { provider in
-                        Toggle(provider.title, isOn: Binding(
-                            get: { !service.hiddenPlans.contains(provider.id) },
-                            set: { service.setShowsPlan($0, id: provider.id) }
-                        ))
-                    }
-                }
-            }
+            Text(tools.isEmpty ? "None set up on this Mac" : tools.map(\.title).joined(separator: ", "))
+                .foregroundStyle(.secondary)
         }
         Text("A card shows for each tool signed in on this Mac: \(PlanProviders.all.map(\.title).joined(separator: ", ")). Gili reads each sign-in and never changes it.")
             .font(.caption)
             .foregroundStyle(.secondary)
             .onAppear { service.findSetUpPlans() }
+        LayoutSettings(service: service)
+    }
+}
+
+/// The cards in page order, and the limits of each card. Drag a row to move it; the switch
+/// hides or shows it. Hidden cards and limits stay in the lists, so a switch brings each back.
+private struct LayoutSettings: View {
+    let service: AIUsageService
+
+    private static let rowHeight: CGFloat = 30
+
+    var body: some View {
+        let cards = service.orderedCards
+        Text("Cards")
+            .font(.headline)
+        List {
+            ForEach(cards, id: \.self) { card in
+                LayoutRow(title: service.defaultName(of: card), isOn: Binding(
+                    get: { service.layout.showsCard(card) },
+                    set: { service.setShowsCard($0, card) }
+                )) {
+                    CardNameField(card: card, service: service)
+                }
+            }
+            .onMove { service.moveCards(fromOffsets: $0, toOffset: $1) }
+        }
+        .frame(minHeight: CGFloat(cards.count) * Self.rowHeight + 8)
+        Text("Drag a card to move it on the page. Type a name and press Return to rename it; an empty name goes back to its own. A hidden tool card isn't read. You can also right-click a card on the page.")
+            .font(.caption)
+            .foregroundStyle(.secondary)
+
+        ForEach(cards.filter { !service.orderedLimits(of: $0).isEmpty }, id: \.self) { card in
+            let limits = service.orderedLimits(of: card)
+            Text("\(service.name(of: card)) limits")
+                .font(.headline)
+            List {
+                ForEach(limits) { limit in
+                    LayoutRow(title: limit.title, isOn: limitBinding(limit.id)) {
+                        Text(limit.title)
+                    }
+                }
+                .onMove { service.moveLimits(of: card, fromOffsets: $0, toOffset: $1) }
+            }
+            .frame(minHeight: CGFloat(limits.count) * Self.rowHeight + 8)
+        }
+
+        // Hidden limits the latest reads don't have, so they can still come back.
+        let unread = service.layout.hiddenLimits
+            .filter { id in !service.orderedLimits(of: id.provider).contains { $0.id == id } }
+            .sorted { $0.description < $1.description }
+        if !unread.isEmpty {
+            Text("Hidden limits not in the latest read")
+                .font(.headline)
+            ForEach(unread, id: \.self) { id in
+                Toggle("\(service.name(of: id.provider)): \(id.key)", isOn: limitBinding(id))
+            }
+        }
+        Text("Drag a limit to move it in its card. Hidden limits leave the page and never pop. You can also right-click a limit on the page.")
+            .font(.caption)
+            .foregroundStyle(.secondary)
+    }
+
+    private func limitBinding(_ id: LimitID) -> Binding<Bool> {
+        Binding(
+            get: { service.layout.hiddenLimits.contains(id) == false },
+            set: { service.setShowsLimit($0, id) }
+        )
+    }
+}
+
+/// One row in a reorder list: a drag handle, its content, and a show switch.
+private struct LayoutRow<Content: View>: View {
+    let title: String
+    let isOn: Binding<Bool>
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Image(systemName: "line.3.horizontal")
+                .foregroundStyle(.tertiary)
+            content
+                .foregroundStyle(isOn.wrappedValue ? .primary : .secondary)
+            Spacer()
+            Toggle("Show \(title)", isOn: isOn)
+                .toggleStyle(.switch)
+                .controlSize(.small)
+                .labelsHidden()
+        }
+        .padding(.vertical, 2)
+    }
+}
+
+/// A card's name. Return saves it.
+private struct CardNameField: View {
+    let card: String
+    let service: AIUsageService
+    @State private var text = ""
+
+    var body: some View {
+        TextField(service.defaultName(of: card), text: $text, prompt: Text(service.defaultName(of: card)))
+            .textFieldStyle(.plain)
+            .labelsHidden()
+            .onAppear { text = service.layout.names[card] ?? "" }
+            .onChange(of: service.layout.names[card]) { _, name in text = name ?? "" }
+            .onSubmit { service.rename(card, to: text) }
     }
 }
 
