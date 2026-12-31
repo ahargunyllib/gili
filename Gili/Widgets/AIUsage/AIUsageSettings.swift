@@ -152,17 +152,26 @@ private struct NoticesSettings: View {
     @Bindable var service: AIUsageService
 
     var body: some View {
-        Toggle(isOn: $service.notices.nearlyUsed) {
-            Text("Pop when a limit is nearly used up")
-        }
-        if service.notices.nearlyUsed {
-            Stepper(value: $service.notices.threshold, in: 50...99, step: 5) {
-                Text("At \(Int(service.notices.threshold))%")
+        Toggle("Pop at a warning level", isOn: $service.notices.warning)
+        if service.notices.warning {
+            Stepper(value: $service.notices.warningLevel, in: PlanNoticeSettings.warningRange, step: PlanNoticeSettings.levelStep) {
+                Text("At \(Int(service.notices.warningLevel))% left")
             }
         }
+        Toggle("Pop at a critical level", isOn: $service.notices.critical)
+        if service.notices.critical {
+            Stepper(value: $service.notices.criticalLevel, in: service.notices.criticalLevels, step: PlanNoticeSettings.levelStep) {
+                Text("At \(Int(service.notices.criticalLevel))% left")
+            }
+        }
+        Toggle("Pop when a limit is burning fast", isOn: $service.notices.burningFast)
+        Toggle("Pop to use it or lose it", isOn: $service.notices.useItOrLoseIt)
         Toggle("Pop when a limit runs out", isOn: $service.notices.ranOut)
         Toggle("Pop when a limit is back after its reset", isOn: $service.notices.backAfterReset)
         Toggle("Pop when a balance falls under $1", isOn: $service.notices.lowBalance)
+        Text("Critical stays at least 5 points under the warning. Burning fast means the limit runs out before its reset at this pace; it pops again only after the pace falls back to 90%. Use it or lose it pops when a limit with a window longer than a day resets within 24 hours and more than half is left; dollar caps never pop it. Each notice pops once per reset window, and a drop past two levels pops only the lower one.")
+            .font(.caption)
+            .foregroundStyle(.secondary)
         Text("While a notice is on, Gili reads the tool cards every 10 minutes, even with the island closed.")
             .font(.caption)
             .foregroundStyle(.secondary)

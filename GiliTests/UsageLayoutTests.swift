@@ -170,10 +170,11 @@ struct UsageLayoutTests {
         let old = read([limit("five_hour", 50), limit("weekly", 50)])
         let new = read([limit("five_hour", 100), limit("weekly", 100)])
         let expected: [PlanNotice] = [.ranOut(limit: "five_hour")]
-        #expect(PlanNotice.notices(from: old, to: new, settings: settings, layout: layout) == expected)
+        var memory = NoticeMemory()
+        #expect(PlanNotice.notices(from: old, to: new, settings: settings, layout: layout, memory: &memory) == expected)
 
         layout.setShowsCard(false, "openrouter")
         let dollars = { PlanBalance(id: LimitID("openrouter", "balance"), amount: $0, unit: .dollars) }
-        #expect(PlanNotice.notices(from: read([], [dollars(2)]), to: read([], [dollars(0.5)]), settings: settings, layout: layout).isEmpty)
+        #expect(PlanNotice.notices(from: read([], [dollars(2)]), to: read([], [dollars(0.5)]), settings: settings, layout: layout, memory: &memory).isEmpty)
     }
 }

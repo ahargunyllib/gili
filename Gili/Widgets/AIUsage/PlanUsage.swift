@@ -167,69 +167,6 @@ enum PlanProviders {
     static let all: [any PlanProvider] = [CodexPlan(), AntigravityPlan()]
 }
 
-// MARK: Notices
-
-/// The notices for AI limits. All off by default.
-nonisolated struct PlanNoticeSettings: Codable, Equatable, Sendable {
-    var nearlyUsed = false
-    /// The percent at which "nearly used up" pops.
-    var threshold: Double = 80
-    var ranOut = false
-    var backAfterReset = false
-    var lowBalance = false
-
-    var anyOn: Bool { nearlyUsed || ranOut || backAfterReset || lowBalance }
-}
-
-/// One notice to pop.
-nonisolated enum PlanNotice: Equatable, Sendable {
-    case nearlyUsed(limit: String, percent: Double)
-    case ranOut(limit: String)
-    case back(limit: String)
-    case lowBalance(amount: Double)
-
-    /// Compares two reads of one card. A notice pops only when a line is crossed, so it pops
-    /// once, and the first read after launch (no old read) never pops. Limits without a percent
-    /// never pop, and neither do hidden limits, nor anything on a hidden card.
-    static func notices(from old: PlanUsage?, to new: PlanUsage, settings: PlanNoticeSettings, layout: UsageLayout = UsageLayout()) -> [PlanNotice] {
-        guard let old else { return [] }
-        var notices: [PlanNotice] = []
-        let before = Dictionary(old.limits.compactMap { limit in limit.percent.map { (limit.id, $0) } }, uniquingKeysWith: { first, _ in first })
-        for limit in new.limits where layout.isVisible(limit.id) {
-            guard let was = before[limit.id], let percent = limit.percent else { continue }
-            if settings.ranOut && was < 100 && percent >= 100 {
-                notices.append(.ranOut(limit: limit.title))
-            } else if settings.nearlyUsed && was < settings.threshold && percent >= settings.threshold && percent < 100 {
-                notices.append(.nearlyUsed(limit: limit.title, percent: percent))
-            }
-            if settings.backAfterReset && was >= 100 && percent < 100 {
-                notices.append(.back(limit: limit.title))
-            }
-        }
-        if settings.lowBalance {
-            let before = Dictionary(old.balances.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
-            for now in new.balances where layout.isVisible(now.id) {
-                guard let was = before[now.id], was.isDollars, now.isDollars, was.amount >= 1, now.amount < 1 else { continue }
-                notices.append(.lowBalance(amount: now.amount))
-            }
-        }
-        return notices
-    }
-
-    func pop(tool: String) -> Pop {
-        switch self {
-        case .nearlyUsed(let limit, let percent):
-            Pop(source: "aiusage", symbol: "gauge.with.needle", title: "\(tool) \(limit)", detail: "\(Int(percent.rounded()))% used", duration: .seconds(8))
-        case .ranOut(let limit):
-            Pop(source: "aiusage", symbol: "gauge.with.needle.fill", title: "\(tool) \(limit)", detail: "Limit reached", duration: .seconds(8))
-        case .back(let limit):
-            Pop(source: "aiusage", symbol: "arrow.counterclockwise", title: "\(tool) \(limit)", detail: "Back after its reset", duration: .seconds(6))
-        case .lowBalance(let amount):
-            Pop(source: "aiusage", symbol: "dollarsign.circle", title: "\(tool) balance", detail: "\(PlanBalance.dollars(amount)) left", duration: .seconds(8))
-        }
-    }
-}
-
 // MARK: Sign in
 
 enum SignInRunner {
