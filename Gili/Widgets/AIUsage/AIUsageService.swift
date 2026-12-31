@@ -42,6 +42,9 @@ final class AIUsageService {
         }
     }
 
+    /// Used or left, and countdown or exact reset, for every card.
+    let display: UsageDisplay
+
     /// The plan cards that show: set up, and not hidden.
     var shownPlans: [any PlanProvider] {
         setUpPlans.filter { !hiddenPlans.contains($0.id) }
@@ -70,6 +73,7 @@ final class AIUsageService {
         self.storage = storage
         self.island = island
         self.t3URL = t3URL
+        display = UsageDisplay(storage: storage)
         // The storage keys keep their old names, so a cache saved before #150 is still found.
         if let cached = LegacyUsageCache.load("claudeLimits", from: storage, legacy: LegacyUsageCache.Claude.self) {
             claude = .ready(cached)
@@ -366,7 +370,8 @@ extension AIUsageService {
             ],
             fetchedAt: .now
         ))
-        openRouter = .ready(OpenRouterCredits(totalCredits: 20, totalUsage: 7.35, fetchedAt: .now).usage)
+        // Read 20 minutes ago, so the render shows the stale clock.
+        openRouter = .ready(OpenRouterCredits(totalCredits: 20, totalUsage: 7.35, fetchedAt: .now.addingTimeInterval(-20 * 60)).usage)
         anthropic = .ready(AnthropicSpend(monthUsd: 42.18, through: .now, fetchedAt: .now).usage)
         setUpPlans = [CodexPlan()]
         needsSignIn = []

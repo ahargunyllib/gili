@@ -99,6 +99,9 @@ nonisolated struct PlanBalance: Codable, Equatable, Identifiable, Sendable {
     var id: LimitID
     var amount: Double
     var unit: LimitUnit
+    /// What the balance started from, like the credits bought, so it can show as used.
+    /// Nil when the source doesn't say.
+    var total: Double? = nil
 
     /// True for US dollars. Credits and other units never trigger the under-$1 notice.
     var isDollars: Bool { unit == .dollars }
