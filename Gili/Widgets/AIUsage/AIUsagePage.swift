@@ -383,25 +383,35 @@ struct ClaudeCard: View {
 
     var body: some View {
         UsageCard(card: card, title: title, state: state, updated: \.fetchedAt, refresh: ClaudeLimitsPolicy.interval) { usage in
-            VStack(alignment: .leading, spacing: 7) {
-                ForEach(usage.limits.prefix(2)) { limit in
-                    LimitRow(limit: limit)
-                }
-                // The per-model weekly windows, on one line to fit the card. Hover for resets.
-                let models = usage.limits.dropFirst(2)
-                if !models.isEmpty {
-                    HStack(spacing: 10) {
-                        ForEach(models) { limit in
-                            ModelLimit(limit: limit)
-                        }
+            // The card shares its column with the small cards, so it is short. When the
+            // per-model line doesn't fit under the rows, each reset moves beside its bar.
+            ViewThatFits(in: .vertical) {
+                limits(usage, compact: false)
+                limits(usage, compact: true)
+            }
+        }
+    }
+
+    private func limits(_ usage: PlanUsage, compact: Bool) -> some View {
+        VStack(alignment: .leading, spacing: compact ? 5 : 7) {
+            ForEach(usage.limits.prefix(2)) { limit in
+                LimitRow(limit: limit, compact: compact)
+            }
+            // The rest, like the per-model weekly windows and extra usage, on one line to
+            // fit the card. Hover for resets and caps.
+            let models = usage.limits.dropFirst(2)
+            if !models.isEmpty {
+                HStack(spacing: 10) {
+                    ForEach(models) { limit in
+                        ModelLimit(limit: limit)
                     }
                 }
-                if let note {
-                    Text(note)
-                        .font(.caption2)
-                        .foregroundStyle(.orange)
-                        .lineLimit(2)
-                }
+            }
+            if let note {
+                Text(note)
+                    .font(.caption2)
+                    .foregroundStyle(.orange)
+                    .lineLimit(2)
             }
         }
     }
@@ -450,6 +460,8 @@ private struct ModelLimit: View {
 
 private struct LimitRow: View {
     let limit: PlanLimit
+    /// Puts the reset beside the bar instead of under it, for a short card.
+    var compact = false
     @Environment(UsageDisplay.self) private var display
 
     var body: some View {
@@ -466,37 +478,53 @@ private struct LimitRow: View {
                 }
             }
             .font(.caption)
-            // A limit with no cap has nothing to fill, so it shows no bar.
-            // The bar fills what the amount shows; its color always follows what is used.
-            if let percent = limit.percent, let fill = limit.barPercent(display.amount) {
-                // The tick and the projection move with the clock.
-                TimelineView(.everyMinute) { context in
-                    let pace = Pace(limit: limit, now: context.date)
-                    GeometryReader { proxy in
-                        Capsule()
-                            .fill(.white.opacity(0.15))
-                            .overlay(alignment: .leading) {
-                                Capsule()
-                                    .fill(limitTint(percent))
-                                    .frame(width: max(4, proxy.size.width * fill / 100))
-                            }
-                            .overlay(alignment: .leading) {
-                                if let pace {
-                                    PaceTick(percent: pace.tick(display.amount), width: proxy.size.width)
-                                }
-                            }
+            if compact {
+                HStack(spacing: 8) {
+                    bar
+                    // A shared width keeps the bars even; a longer reset still fits.
+                    if let resetsAt = limit.resetsAt {
+                        ResetText(date: resetsAt)
+                            .fixedSize()
+                            .frame(minWidth: 92, alignment: .trailing)
                     }
-                    .frame(height: 5)
-                    .contentShape(Rectangle())
-                    .help(pace?.help(display.amount, now: context.date) ?? "")
                 }
-            }
-            if let resetsAt = limit.resetsAt {
-                ResetText(date: resetsAt)
+            } else {
+                bar
+                if let resetsAt = limit.resetsAt {
+                    ResetText(date: resetsAt)
+                }
             }
         }
         .contentShape(Rectangle())
         .contextMenu { LimitMenu(limit: limit) }
+    }
+
+    /// A limit with no cap has nothing to fill, so it shows no bar.
+    /// The bar fills what the amount shows; its color always follows what is used.
+    @ViewBuilder private var bar: some View {
+        if let percent = limit.percent, let fill = limit.barPercent(display.amount) {
+            // The tick and the projection move with the clock.
+            TimelineView(.everyMinute) { context in
+                let pace = Pace(limit: limit, now: context.date)
+                GeometryReader { proxy in
+                    Capsule()
+                        .fill(.white.opacity(0.15))
+                        .overlay(alignment: .leading) {
+                            Capsule()
+                                .fill(limitTint(percent))
+                                .frame(width: max(4, proxy.size.width * fill / 100))
+                        }
+                        .overlay(alignment: .leading) {
+                            if let pace {
+                                PaceTick(percent: pace.tick(display.amount), width: proxy.size.width)
+                            }
+                        }
+                }
+                .frame(height: 5)
+                .contentShape(Rectangle())
+                .help(pace?.help(display.amount, now: context.date) ?? "")
+            }
+        }
     }
 }
 
